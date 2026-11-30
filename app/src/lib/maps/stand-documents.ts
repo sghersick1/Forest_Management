@@ -18,13 +18,14 @@ export async function getStandDocument(
   projectId: number,
   mapFeatureId: string,
   supabase: SupabaseClient,
+  signal?: AbortSignal,
 ): Promise<StandDocument | null> {
-  const { data, error } = await supabase
+  const query = supabase
     .from("stand_documents")
     .select("project_id, map_feature_id, content, edited_at")
     .eq("project_id", projectId)
-    .eq("map_feature_id", mapFeatureId)
-    .maybeSingle();
+    .eq("map_feature_id", mapFeatureId);
+  const { data, error } = await (signal ? query.abortSignal(signal) : query).maybeSingle();
 
   if (error) throw new Error(error.message);
   if (!data) return null;
@@ -58,10 +59,10 @@ export async function getStandDocuments(
   return documents;
 }
 
-export async function getStandRole(
+export async function getStandAccess(
   projectId: number,
   supabase: SupabaseClient,
-): Promise<"owner" | "editor" | "viewer" | null> {
+) {
   const { data: claims, error: claimsError } = await supabase.auth.getClaims();
   if (claimsError || typeof claims?.claims.sub !== "string") return null;
 
@@ -73,6 +74,12 @@ export async function getStandRole(
     .maybeSingle();
 
   if (error) throw new Error(error.message);
-  const role = (data as { role?: unknown } | null)?.role;
-  return role === "owner" || role === "editor" || role === "viewer" ? role : null;
+  const role = (data as { role?: "owner" | "editor" | "viewer" } | null)?.role;
+  return role === "owner" || role === "editor" || role === "viewer"
+    ? { role, userId: claims.claims.sub }
+    : null;
+}
+
+export async function getStandRole(projectId: number, supabase: SupabaseClient) {
+  return (await getStandAccess(projectId, supabase))?.role ?? null;
 }

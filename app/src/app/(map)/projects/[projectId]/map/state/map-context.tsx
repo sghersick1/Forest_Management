@@ -5,12 +5,9 @@
  * Feature writes go through insert, update, and delete, one feature at a time.
  */
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useCallback, useContext, useState } from "react";
 import type { GeoJSONStoreFeatures } from "terra-draw";
 import type { ProjectAction } from "@/lib/actions/actions";
-import type { OverviewField } from "../../plan/editable-project-overview";
-import type { ProjectDocumentSection } from "@/lib/projects/project-document-sections";
-import { updateProjectOverviewField } from "@/lib/projects/update-project-overview";
 import { highlightedFeatureIds, linkedFeatureIds, type ActionFeatureLink } from "@/lib/actions/action-feature-links";
 import { keptHoverId, keptSelectedId, selectedForTool } from "../sketch/kinds/polygon/hit";
 import { useActionFeatures } from "../data/use-action-features";
@@ -25,14 +22,7 @@ type MapContextValue = {
   projectId: number;
   projectTitle: string;
   canEditStands: boolean;
-  overviewFields: OverviewField[];
-  updateOverviewField: (key: OverviewField["key"], value: string) => Promise<void>;
-  projectDocumentSections: ProjectDocumentSection[];
-  setProjectDocumentSection: (section: ProjectDocumentSection) => void;
-  wholeDocumentOpen: boolean;
-  setWholeDocumentOpen: (open: boolean) => void;
-  standDocuments: Record<string, unknown[]>;
-  setStandDocument: (id: string, content: unknown[]) => void;
+  waitForFeatureWrites: () => Promise<void>;
   contextMenu: MapMenu | null;
   setContextMenu: (menu: MapMenu | null) => void;
   leftSidebarOpen: boolean;
@@ -83,10 +73,8 @@ export function MapProvider({
   initialActions = [],
   initialActionFeatures = [],
   initialSelectedFeature = null,
-  initialStandDocuments = {},
+  projectTitle = "Untitled",
   canEditStands = false,
-  initialOverviewFields = [],
-  initialProjectDocumentSections = [],
   children,
 }: {
   projectId: number;
@@ -94,23 +82,17 @@ export function MapProvider({
   initialActions?: ProjectAction[];
   initialActionFeatures?: ActionFeatureLink[];
   initialSelectedFeature?: string | null;
-  initialStandDocuments?: Record<string, unknown[]>;
+  projectTitle?: string;
   canEditStands?: boolean;
-  initialOverviewFields?: OverviewField[];
-  initialProjectDocumentSections?: ProjectDocumentSection[];
   children: React.ReactNode;
 }) {
-  const [contextMenu, setContextMenu] = useState<MapMenu | null>(null);
+  const [contextMenu, setContextMenuState] = useState<MapMenu | null>(null);
   const [leftSidebarOpen, setLeftSidebarOpen] = useState(true);
   const [rightSidebarOpen, setRightSidebarOpenState] = useState(true);
   const [tool, setToolState] = useState<MapTool>("pointer");
   const [linking, setLinkingState] = useState(false);
   const [renameNewFeature, setRenameNewFeature] = useState<string | null>(null);
   const [selectedFeature, setSelectedFeatureState] = useState<string | null>(initialSelectedFeature);
-  const [standDocuments, setStandDocuments] = useState(initialStandDocuments);
-  const [wholeDocumentOpen, setWholeDocumentOpen] = useState(false);
-  const [overviewFields, setOverviewFields] = useState(initialOverviewFields);
-  const [projectDocumentSections, setProjectDocumentSections] = useState(initialProjectDocumentSections);
   const [hoverFeature, setHoverFeature] = useState<string | null>(null);
   const [hoverAction, setHoverAction] = useState<number | null>(null);
   const [selectedAction, setSelectedActionState] = useState<number | null>(null);
@@ -121,7 +103,7 @@ export function MapProvider({
     projectId,
     initialActionFeatures,
   );
-  const { features, insertFeature: storeFeature, updateFeature, deleteFeature, renameFeature, describeFeature } = useMapFeatures(
+  const { features, insertFeature: storeFeature, updateFeature, deleteFeature: removeFeature, renameFeature, describeFeature, waitForFeatureWrites } = useMapFeatures(
     projectId,
     initialFeatures,
   );
@@ -182,6 +164,14 @@ export function MapProvider({
     }
   };
 
+  const setContextMenu = useCallback((menu: MapMenu | null) => {
+    if (menu?.kind !== "feature" || canEditStands) setContextMenuState(menu);
+  }, [canEditStands]);
+
+  const deleteFeature = useCallback((id: string) => {
+    if (canEditStands) removeFeature(id);
+  }, [canEditStands, removeFeature]);
+
   // Any feature selection reveals its details, including reselecting the same feature.
   const setSelectedFeature = (id: string | null) => {
     setSelectedFeatureState(id);
@@ -217,44 +207,13 @@ export function MapProvider({
     toggleActionFeature(selectedAction, featureId);
   };
 
-  const setStandDocument = (id: string, content: unknown[]) => {
-    setStandDocuments((current) => ({ ...current, [id]: content }));
-  };
-
-  const updateOverviewField = async (key: OverviewField["key"], value: string) => {
-    const previous = overviewFields.find((field) => field.key === key)?.value ?? null;
-    setOverviewFields((current) => current.map((field) => field.key === key ? { ...field, value } : field));
-    try {
-      await updateProjectOverviewField(projectId, key, value);
-    } catch (error) {
-      setOverviewFields((current) => current.map((field) => field.key === key && field.value === value ? { ...field, value: previous } : field));
-      throw error;
-    }
-  };
-
-  const setProjectDocumentSection = (section: ProjectDocumentSection) => {
-    setProjectDocumentSections((current) => {
-      const exists = current.some((item) => item.id === section.id);
-      return exists
-        ? current.map((item) => item.id === section.id ? section : item)
-        : [...current, section];
-    });
-  };
-
   return (
     <MapContext.Provider
       value={{
         projectId,
-        projectTitle: overviewFields.find((field) => field.key === "title")?.value || "Untitled",
+        projectTitle,
         canEditStands,
-        overviewFields,
-        updateOverviewField,
-        projectDocumentSections,
-        setProjectDocumentSection,
-        wholeDocumentOpen,
-        setWholeDocumentOpen,
-        standDocuments,
-        setStandDocument,
+        waitForFeatureWrites,
         contextMenu,
         setContextMenu,
         leftSidebarOpen,

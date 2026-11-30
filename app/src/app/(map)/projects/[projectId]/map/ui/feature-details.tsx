@@ -1,50 +1,29 @@
 "use client";
 
-/*
- * Title and description for the selected feature.
- * The card mounts this only while a feature is selected.
- */
-
-import dynamic from "next/dynamic";
-import Link from "next/link";
+import { ParagraphField } from "@/app/components/texts/paragraph-field";
 import { useMap } from "../state/map-context";
+import { polygonAcres, formatAcres } from "../logic/polygon-acres";
 import { FeatureName } from "./feature-name";
-import { hasDescriptionBlock, readDescription } from "../../plan/stand-document-blocks";
-
-const StandDocumentContent = dynamic(
-  () => import("../../plan/stand-document-content").then((module) => module.StandDocumentContent),
-  { ssr: false, loading: () => <div className="min-h-24" aria-label="Loading stand document" /> },
-);
+import { MapPlanLink } from "./map-plan-link";
+import { StandPlanPreview } from "./stand-plan-preview";
 
 const titleClassName =
-  "template-body-small-emphasized block w-full cursor-text break-words border-0 bg-transparent p-0 text-left whitespace-normal text-text-primary";
+  "template-body-small-emphasized block w-full break-words border-0 bg-transparent p-0 text-left whitespace-normal text-text-primary";
 
 const fieldCardClassName =
   "shrink-0 rounded-[4px] border border-border-map bg-surface-canvas px-2 py-1 focus-within:border-border-selected";
 
-// Title and description for the selected polygon.
 export function FeatureDetails() {
-  const {
-    projectId,
-    canEditStands,
-    standDocuments,
-    setStandDocument,
-    wholeDocumentOpen,
-    setWholeDocumentOpen,
-    features,
-    selectedFeature,
-    describeFeature,
-  } = useMap();
-  if (selectedFeature === null) return null;
-
+  const { projectId, canEditStands, features, selectedFeature, describeFeature } = useMap();
   const feature = features.find((item) => String(item.id) === selectedFeature);
-  const featureName = typeof feature?.properties.name === "string" ? feature.properties.name : "";
-  const description = typeof feature?.properties.description === "string" ? feature.properties.description : "";
-  const content = standDocuments[selectedFeature];
-  const documentDescription = content && hasDescriptionBlock(content) ? readDescription(content) : description;
+  if (selectedFeature === null || !feature) return null;
+
+  const featureName = typeof feature.properties.name === "string" ? feature.properties.name : "";
+  const description = typeof feature.properties.description === "string" ? feature.properties.description : "";
+  const acres = polygonAcres(feature);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-1.5 pt-1.5">
+    <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-1.5 pb-3">
       <div className={fieldCardClassName}>
         <p className="template-label-xs text-text-secondary">Title</p>
         {canEditStands ? (
@@ -54,35 +33,38 @@ export function FeatureDetails() {
             name={featureName}
             features={features}
             activate="click"
-            className={titleClassName}
+            className={`cursor-text ${titleClassName}`}
           />
         ) : (
           <p className={titleClassName}>{featureName}</p>
         )}
+        {acres !== null ? <p className="template-body-small mt-0.5 text-text-secondary">{formatAcres(acres)}</p> : null}
       </div>
-      {wholeDocumentOpen ? null : (
-        <StandDocumentContent
-          projectId={projectId}
-          featureId={selectedFeature}
-          description={documentDescription}
-          initialContent={content}
-          canEdit={canEditStands}
-          onContentChange={(nextContent) => setStandDocument(selectedFeature, nextContent)}
-          onDescriptionChange={(nextDescription) => {
-            if (nextDescription !== description) {
-              describeFeature(selectedFeature, nextDescription);
-            }
-          }}
-          onViewWholeDocument={() => setWholeDocumentOpen(true)}
-          compact
-        />
-      )}
-      <Link
-        href={`/projects/${projectId}/plan?stand=${encodeURIComponent(selectedFeature)}`}
-        className="template-body-small mt-1 rounded-[4px] px-2 py-1 text-text-primary hover:bg-surface-translucent-placeholder-2"
-      >
-        View Stand Plan
-      </Link>
+      <div className={fieldCardClassName}>
+        <p className="template-label-xs text-text-secondary">Description</p>
+        {canEditStands ? (
+          <ParagraphField
+            key={selectedFeature}
+            value={description}
+            className="template-body-small block w-full resize-none border-0 bg-transparent py-1 text-text-primary outline-none placeholder:text-text-secondary field-sizing-content"
+            onText={(change) => describeFeature(selectedFeature, change.action === "delete" ? "" : change.text)}
+          />
+        ) : (
+          <p className="template-body-small whitespace-pre-wrap text-text-primary">{description || "—"}</p>
+        )}
+      </div>
+      {feature.geometry.type === "Polygon" ? (
+        <>
+          <StandPlanPreview key={selectedFeature} projectId={projectId} standId={selectedFeature} description={description} />
+          <MapPlanLink
+            standId={selectedFeature}
+            readOnly
+            className="template-body-small self-start rounded-[4px] bg-(--plan-accent) px-2.5 py-1.5 text-white hover:opacity-90"
+          >
+            View Stand Plan
+          </MapPlanLink>
+        </>
+      ) : null}
     </div>
   );
 }

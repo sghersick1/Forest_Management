@@ -5,11 +5,14 @@ import Link from "next/link";
 import { isTypingTarget } from "../sketch/events/keyboard";
 import { ToolTip, useToolTip } from "./map-toolbar";
 import { useMap } from "../state/map-context";
+import { MapPlanLink } from "./map-plan-link";
 
 // Compact controls for the two independent map sidebars.
 // The project name sits in the center and opens links back to Home, Projects, and this project.
 export function MapTopBar({ projectId }: { projectId: number }) {
-  const { leftSidebarOpen, setLeftSidebarOpen, rightSidebarOpen, setRightSidebarOpen, selectedFeature, projectTitle } = useMap();
+  const { leftSidebarOpen, setLeftSidebarOpen, rightSidebarOpen, setRightSidebarOpen, selectedFeature, features, projectTitle } = useMap();
+  const selectedStand = features.some((feature) => String(feature.id) === selectedFeature && feature.geometry.type === "Polygon")
+    ? selectedFeature : null;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!["a", "f"].includes(event.key.toLowerCase()) || event.repeat || event.metaKey || event.ctrlKey || event.altKey || isTypingTarget(event.target)) return;
@@ -26,11 +29,11 @@ export function MapTopBar({ projectId }: { projectId: number }) {
       <ProjectNav title={projectTitle} projectId={projectId} />
       <div className="ml-auto flex items-center gap-2">
         <div className="flex items-center rounded-[5px] border border-border-map p-0.5">
-          <span className="template-body-small rounded-[3px] bg-surface-neutral px-2 py-0.5 text-text-primary">Map</span>
-          <Link
-            href={`/projects/${projectId}/plan${selectedFeature ? `?stand=${encodeURIComponent(selectedFeature)}` : ""}`}
+          <span aria-current="page" className="template-body-small rounded-[3px] bg-surface-neutral px-2 py-0.5 text-text-primary">Map</span>
+          <MapPlanLink
+            standId={selectedStand}
             className="template-body-small rounded-[3px] px-2 py-0.5 text-text-secondary hover:text-text-primary"
-          >Plan</Link>
+          >Plan</MapPlanLink>
         </div>
         <SidebarToggle side="right" open={rightSidebarOpen} onToggle={() => setRightSidebarOpen(!rightSidebarOpen)} />
       </div>
@@ -62,7 +65,7 @@ function ProjectNav({ title, projectId }: { title: string; projectId: number }) 
   }, [open]);
 
   return (
-    <div ref={rootRef} className="absolute top-1/2 left-1/2 z-10 max-w-[calc(100%-7rem)] -translate-x-1/2 -translate-y-1/2">
+    <div ref={rootRef} className="absolute top-1/2 left-1/2 z-10 max-w-[calc(100%-14rem)] -translate-x-1/2 -translate-y-1/2">
       <button
         type="button"
         aria-expanded={open}

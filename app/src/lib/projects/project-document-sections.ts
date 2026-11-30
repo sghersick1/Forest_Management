@@ -68,6 +68,8 @@ export async function updateProjectDocumentSection(
     .from("project_document_sections")
     .update(update)
     .eq("project_id", projectId)
-    .eq("id", id);
+    .eq("id", id)
+    .select("id")
+    .single();
   if (error) throw new Error(error.message);
 }

@@ -1,0 +1,1 @@
+select count(*) from public.project_document_sections;

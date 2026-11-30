@@ -5,11 +5,9 @@
  * The grip moves the card. The bottom edge changes its height.
  */
 
-import Link from "next/link";
+import { MapPlanLink } from "./map-plan-link";
 import { FeatureDetails } from "./feature-details";
 import { useMap } from "../state/map-context";
-import { FullProjectDocument } from "../../plan/full-project-document";
-import type { MapFeature } from "@/lib/maps/map-features";
 import { ToolTip, useToolTip } from "./map-toolbar";
 import {
   featureDetailsMinHeight,
@@ -23,25 +21,8 @@ const iconButtonClassName =
 
 // The feature details card. It is absent until a feature is selected.
 export function FeatureDetailsPanel() {
-  const {
-    projectId,
-    projectTitle,
-    overviewFields,
-    updateOverviewField,
-    wholeDocumentOpen,
-    setWholeDocumentOpen,
-    canEditStands,
-    standDocuments,
-    setStandDocument,
-    projectDocumentSections,
-    setProjectDocumentSection,
-    features,
-    actions,
-    renameAction,
-    describeAction,
-    describeFeature,
-    selectedFeature,
-  } = useMap();
+  const { selectedFeature, features } = useMap();
+  const selectedStand = features.some((feature) => String(feature.id) === selectedFeature && feature.geometry.type === "Polygon");
   const open = selectedFeature !== null;
   const moveTip = useToolTip();
   const {
@@ -56,30 +37,17 @@ export function FeatureDetailsPanel() {
     onResizePointerDown,
     onResizePointerMove,
     onPointerUp,
-  } = useFeatureDetailsFrame(open && !wholeDocumentOpen);
+  } = useFeatureDetailsFrame(open);
 
-  const documentFeatures = features.flatMap((feature): MapFeature[] => {
-    if (feature.geometry.type !== "Polygon") return [];
-    return [{
-      id: String(feature.id),
-      name: typeof feature.properties.name === "string" ? feature.properties.name : "Untitled stand",
-      description: typeof feature.properties.description === "string" ? feature.properties.description : "",
-      geometry: {
-        type: "Polygon",
-        coordinates: feature.geometry.coordinates as number[][][],
-      },
-    }];
-  });
-
+  if (!open) return null;
   return (
-    <>
-    {open && !wholeDocumentOpen ? <aside
+    <aside
       ref={panelRef}
       aria-label="Feature details"
       style={{ left, top, height, maxHeight: height, width: featureDetailsWidth }}
-      className="absolute z-20 flex min-h-0 flex-col overflow-hidden bg-surface-canvas [background-image:linear-gradient(var(--surface-translucent-placeholder-2),var(--surface-translucent-placeholder-2))]"
+      className="absolute z-20 flex min-h-0 flex-col overflow-hidden rounded-lg border border-border-map bg-surface-canvas shadow-md"
     >
-      <div className="flex h-8 shrink-0 items-center justify-between border-b border-border-map bg-surface-canvas px-1">
+      <div className="flex h-8 shrink-0 items-center justify-between border-b border-border-map bg-surface-actions px-1">
         <button
           type="button"
           aria-label="Move feature details"
@@ -105,13 +73,12 @@ export function FeatureDetailsPanel() {
             />
           ) : null}
         </button>
-        <Link
-          href={`/projects/${projectId}/plan?stand=${encodeURIComponent(selectedFeature)}`}
-          aria-label="Open stand plan"
-          className={`${iconButtonClassName} cursor-pointer`}
-        >
-          <PanelIcon src="/icons/map/open-outline.svg" />
-        </Link>
+        <span className="template-label-small mr-auto ml-1 text-text-secondary uppercase">{selectedStand ? "Stand details" : "Feature details"}</span>
+        {selectedStand ? (
+          <MapPlanLink standId={selectedFeature} readOnly ariaLabel="Open stand plan" className={`${iconButtonClassName} cursor-pointer`}>
+            <PanelIcon src="/icons/map/open-outline.svg" />
+          </MapPlanLink>
+        ) : null}
       </div>
       <FeatureDetails />
       <StuckEdges edges={edges} />
@@ -129,27 +96,8 @@ export function FeatureDetailsPanel() {
         onPointerCancel={onPointerUp}
         className="absolute inset-x-0 bottom-0 z-20 h-2 cursor-row-resize touch-none"
       />
-    </aside> : null}
-    {wholeDocumentOpen ? (
-      <FullProjectDocument
-        projectId={projectId}
-        projectTitle={projectTitle}
-        overviewFields={overviewFields}
-        features={documentFeatures}
-        documents={standDocuments}
-        actions={actions}
-        sections={projectDocumentSections}
-        canEdit={canEditStands}
-        onClose={() => setWholeDocumentOpen(false)}
-        onContentChange={setStandDocument}
-        onDescriptionChange={describeFeature}
-        onSaveOverviewField={updateOverviewField}
-        onRenameAction={async (id, name) => { renameAction(id, name); }}
-        onDescribeAction={async (id, description) => { describeAction(id, description); }}
-        onUpdateSection={setProjectDocumentSection}
-      />
-    ) : null}
-    </>
+    </aside>
+
   );
 }
 

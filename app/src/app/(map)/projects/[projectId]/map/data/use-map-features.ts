@@ -98,7 +98,15 @@ export function useMapFeatures(
     applyChange({ type: "describe", id, description });
   }, [applyChange]);
 
-  return { features, insertFeature, updateFeature, deleteFeature, renameFeature, describeFeature };
+  const waitForFeatureWrites = useCallback(async () => {
+    let queued: Promise<void>;
+    do {
+      queued = saveQueue.current;
+      await queued;
+    } while (queued !== saveQueue.current);
+  }, []);
+
+  return { features, insertFeature, updateFeature, deleteFeature, renameFeature, describeFeature, waitForFeatureWrites };
 }
 
 // Runs feature writes one after another so a later delete waits for an earlier insert.

@@ -84,6 +84,7 @@ export function SketchSession({
 }) {
   const {
     tool,
+    canEditStands,
     features,
     insertFeature,
     updateFeature,
@@ -449,6 +450,7 @@ export function SketchSession({
         return;
       }
       if (gesture === "delete") {
+        if (!canEditStands) return;
         const current = selectionId(draw);
         const selectedId = selectedRef.current ?? (current === null ? null : String(current));
         const decision = deleteCommand({ selectedId });
@@ -522,7 +524,7 @@ export function SketchSession({
       setContainer(null);
       setLabel(null);
     };
-  }, [map]);
+  }, [map, canEditStands]);
 
   useEffect(() => {
     if (!map || !ready || !draw || !draw.enabled) return;

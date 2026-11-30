@@ -1,0 +1,35 @@
+.plan-block-editor .bn-container[data-color-scheme="light"] {
+  --bn-font-family: var(--font-roboto), sans-serif;
+  --bn-colors-editor-background: var(--surface-canvas);
+  --bn-colors-editor-text: var(--text-primary);
+  --bn-colors-menu-background: var(--surface-canvas);
+  --bn-colors-menu-text: var(--text-primary);
+  --bn-colors-hovered-background: var(--surface-actions);
+  --bn-colors-selected-background: var(--plan-selected);
+  --bn-colors-selected-text: var(--plan-accent);
+  --bn-colors-border: var(--border-map);
+  --bn-border-radius-small: 4px;
+  --bn-border-radius-medium: 6px;
+}
+
+.plan-block-editor .bn-editor {
+  padding-inline: 32px;
+  font-size: 0.9375rem;
+}
+
+.plan-block-editor .bn-block-content[data-content-type="heading"] {
+  padding-top: 12px;
+  line-height: 1.45;
+}
+
+.plan-block-editor [data-content-type="heading"][data-level="1"] {
+  --level: 1.4rem;
+}
+
+.plan-block-editor [data-content-type="heading"][data-level="2"] {
+  --level: 1.1rem;
+}
+
+.plan-block-editor [data-content-type="heading"][data-level="3"] {
+  --level: 1rem;
+}

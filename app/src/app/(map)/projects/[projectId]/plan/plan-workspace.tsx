@@ -1,15 +1,15 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ProjectAction } from "@/lib/actions/actions";
 import type { MapFeature } from "@/lib/maps/map-features";
-import { describeMapFeature, renameMapFeature } from "@/lib/maps/map-actions";
+import { renameMapFeature } from "@/lib/maps/map-actions";
 import { describeProjectAction as saveActionDescription, renameProjectAction as saveActionName } from "@/lib/actions/update-action";
 import {
   createProjectDocumentSection,
+  updateProjectDocumentSection,
   type ProjectDocumentSection,
 } from "@/lib/projects/project-document-sections";
 import { updateProjectOverviewField, type ProjectOverviewFieldKey } from "@/lib/projects/update-project-overview";
@@ -18,43 +18,82 @@ import { EditableProjectOverview, type OverviewField } from "./editable-project-
 import { ProjectDocumentSectionEditor } from "./project-document-section-editor";
 import { ProjectActionEditor } from "./project-action-editor";
 
-const StandEditor = dynamic(() => import("./stand-editor").then((module) => module.StandEditor), {
-  ssr: false,
-  loading: () => <div className="min-h-0 flex-1" aria-label="Loading stand plan" />,
-});
+import { StandEditor } from "./stand-editor";
+import { createPlanSaveQueue, type DocumentKey } from "./plan-save-queue";
+import { createClient } from "@/lib/supabase/client";
+import "./plan-workspace.css";
 
 export function PlanWorkspace({
   projectId,
-  projectTitle,
   overviewFields,
   features,
   documents,
   actions,
   sections: initialSections,
   selectedId,
-  canEdit,
+  draftUserId,
+  showEditLink,
+  readOnlyView,
 }: {
   projectId: number;
-  projectTitle: string;
   overviewFields: OverviewField[];
   features: MapFeature[];
   documents: Record<string, unknown[]>;
   actions: ProjectAction[];
   sections: ProjectDocumentSection[];
   selectedId: string | null;
-  canEdit: boolean;
+  draftUserId?: string;
+  showEditLink: boolean;
+  readOnlyView: boolean;
 }) {
   const router = useRouter();
   const [activeId, setActiveId] = useState(selectedId);
-  const [activeSection, setActiveSection] = useState<"property" | "stand" | "actions" | "section">(selectedId ? "stand" : "property");
+  const [activeSection, setActiveSection] = useState<"full" | "property" | "stand" | "actions" | "resources" | "section">(selectedId ? "stand" : "full");
   const [standFeatures, setStandFeatures] = useState(features);
-  const [standDocuments, setStandDocuments] = useState(documents);
   const [sections, setSections] = useState(initialSections);
   const [projectActions, setProjectActions] = useState(actions);
   const [propertyFields, setPropertyFields] = useState(overviewFields);
   const [sectionId, setSectionId] = useState<string | null>(null);
-  const [wholeDocumentOpen, setWholeDocumentOpen] = useState(false);
   const [sectionError, setSectionError] = useState(false);
+  const [addingSection, setAddingSection] = useState(false);
+  const canEdit = Boolean(draftUserId);
+
+  const [saveQueue] = useState(() => createPlanSaveQueue(
+    async (key, content) => {
+      const id = key.slice(key.indexOf(":") + 1);
+      if (key.startsWith("section:")) {
+        await updateProjectDocumentSection(projectId, id, { content });
+        return;
+      }
+      const { error } = await createClient().from("stand_documents").upsert(
+        { project_id: projectId, map_feature_id: id, content, edited_at: new Date().toISOString() },
+        { onConflict: "project_id,map_feature_id" },
+      );
+      if (error) throw error;
+    },
+    Object.fromEntries([
+      ...features.map((feature) => [`stand:${feature.id}`, documents[feature.id]]),
+      ...initialSections.map((section) => [`section:${section.id}`, section.content]),
+    ]),
+    draftUserId ? `forest-plan:${draftUserId}:${projectId}` : undefined,
+  ));
+  const saveState = useSyncExternalStore(saveQueue.subscribe, saveQueue.getSnapshot, saveQueue.getServerSnapshot);
+
+  useEffect(() => {
+    saveQueue.restore();
+    return () => saveQueue.disconnect();
+  }, [saveQueue]);
+
+  useEffect(() => {
+    if (saveState.status === "saved") return;
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!saveQueue.hasPending()) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [saveQueue, saveState.status]);
   const currentProjectTitle = propertyFields.find((field) => field.key === "title")?.value || "Untitled";
   const active = standFeatures.find((feature) => feature.id === activeId) ?? null;
 
@@ -72,32 +111,34 @@ export function PlanWorkspace({
     }
   };
 
-  const describeStand = async (id: string, description: string) => {
-    const feature = standFeatures.find((item) => item.id === id);
-    if (!feature) throw new Error("Stand could not be found.");
-    setStandFeatures((current) => current.map((item) => item.id === id ? { ...item, description } : item));
-    try {
-      await describeMapFeature(projectId, id, description);
-    } catch (error) {
-      setStandFeatures((current) => current.map((item) => item.id === id && item.description === description ? { ...item, description: feature.description } : item));
-      throw error;
-    }
+  const projectHref = `/projects/${projectId}`;
+  const mapHref = `${projectHref}/map${active ? `?stand=${encodeURIComponent(active.id)}` : ""}`;
+  const planHref = (id: string | null, readOnly = readOnlyView) => {
+    const search = new URLSearchParams();
+    if (id) search.set("stand", id);
+    if (readOnly) search.set("view", "read");
+    return `${projectHref}/plan${search.size ? `?${search}` : ""}`;
   };
 
   const selectStand = (id: string) => {
     setActiveId(id);
     setActiveSection("stand");
-    router.replace(`/projects/${projectId}/plan?stand=${encodeURIComponent(id)}`, { scroll: false });
+    window.history.replaceState(null, "", planHref(id));
   };
 
-  const updateDocument = (id: string, content: unknown[]) => {
-    setStandDocuments((current) => ({ ...current, [id]: content }));
+  const saveBeforeNavigation = (href: string) => (event: { preventDefault: () => void }) => {
+    if (!saveQueue.hasPending()) return;
+    event.preventDefault();
+    void saveQueue.saveAll().then((saved) => { if (saved) router.push(href); });
   };
 
-  const updateDescriptionFromDocument = (id: string, description: string) => {
-    const currentDescription = standFeatures.find((feature) => feature.id === id)?.description;
-    if (currentDescription !== description) return describeStand(id, description);
+  const changeDocument = (key: DocumentKey, content: unknown[]) => {
+    if (canEdit) saveQueue.stage(key, content);
   };
+  const sectionWithDraft = (section: ProjectDocumentSection) => ({
+    ...section,
+    content: saveState.content[`section:${section.id}`] ?? section.content,
+  });
 
   const saveOverviewField = async (key: ProjectOverviewFieldKey, value: string) => {
     const previous = propertyFields.find((field) => field.key === key)?.value ?? null;
@@ -135,6 +176,8 @@ export function PlanWorkspace({
   };
 
   const addSection = async () => {
+    if (addingSection) return;
+    setAddingSection(true);
     setSectionError(false);
     try {
       const section = await createProjectDocumentSection(projectId);
@@ -144,154 +187,190 @@ export function PlanWorkspace({
     } catch (error) {
       console.error(error);
       setSectionError(true);
+    } finally {
+      setAddingSection(false);
     }
   };
 
-  const updateSection = (section: ProjectDocumentSection) => {
-    setSections((current) => current.map((item) => item.id === section.id ? section : item));
+  const selectSection = (id: string) => {
+    setSectionId(id);
+    setActiveSection("section");
   };
+  const activeResource = sections.find((section) => section.id === sectionId);
+
+  const heading = activeSection === "stand" ? active?.name
+    : activeSection === "property" ? "Property Overview"
+    : activeSection === "actions" ? "Management Actions"
+    : activeSection === "resources" ? "Resources"
+    : activeSection === "section" ? activeResource?.title : "Full document";
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 bg-surface-canvas">
-      <aside className="flex w-[232px] shrink-0 flex-col border-r border-border-map bg-surface-actions px-2 py-3">
-        <Link href={`/projects/${projectId}`} className="template-body-small mb-3 truncate rounded px-2 py-1 text-text-secondary hover:bg-surface-translucent-placeholder-2">
+    <div className="plan-workspace flex min-h-0 min-w-0 flex-1 flex-col">
+      <header className="plan-toolbar flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border-map px-3 py-1 sm:px-5">
+        <Link href={projectHref} onNavigate={saveBeforeNavigation(projectHref)} className="template-body-medium-emphasized min-w-0 truncate rounded py-1 text-(--plan-accent) hover:underline">
           {currentProjectTitle}
         </Link>
-        <nav aria-label="Plan navigation" className="flex flex-col gap-0.5">
-          <button type="button" onClick={() => setActiveSection("property")} className={`template-body-small rounded px-2 py-1.5 text-left ${activeSection === "property" ? "bg-surface-selected text-text-primary" : "text-text-primary hover:bg-surface-translucent-placeholder-2"}`}>
-            Property Overview
-          </button>
-          <div className="template-label-small mt-3 mb-1 px-2 text-text-secondary">Stands</div>
-          {standFeatures.map((feature) => (
-            <button
-              key={feature.id}
-              type="button"
-              onClick={() => selectStand(feature.id)}
-              className={`template-body-small flex items-center gap-2 rounded px-2 py-1.5 text-left ${feature.id === activeId ? "bg-surface-selected text-text-primary" : "text-text-primary hover:bg-surface-translucent-placeholder-2"}`}
-            >
-              <span aria-hidden="true" className="size-2.5 shrink-0 bg-surface-header [mask-image:url(/icons/map/pentagon.svg)] [mask-size:contain] [mask-repeat:no-repeat]" />
-              <span className="truncate">{feature.name}</span>
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <nav aria-label="Project views" className="flex items-center rounded-[5px] bg-(--plan-control) p-0.5">
+            <Link href={mapHref} prefetch={false} onNavigate={saveBeforeNavigation(mapHref)} className="template-body-small rounded-[3px] px-3 py-1 text-text-primary hover:bg-surface-canvas">Map</Link>
+            <span aria-current="page" className="template-body-small-emphasized rounded-[3px] bg-surface-canvas px-3 py-1 text-(--plan-accent)">Plan</span>
+          </nav>
+          {showEditLink ? (
+            <Link href={planHref(activeId, false)} prefetch={false} className="template-body-small rounded-[4px] bg-(--plan-accent) px-2 py-1 text-white">Edit Plan</Link>
+          ) : null}
+          <p role="status" className={`template-label-small ${saveState.status === "error" && canEdit ? "text-red-700" : "text-(--plan-muted)"}`}>
+            {!canEdit ? "Read-only" : saveStatusLabel[saveState.status]}
+          </p>
+          {canEdit && saveState.status !== "saved" ? (
+            <button type="button" onClick={() => void saveQueue.saveAll()} className="template-body-small rounded px-2 py-1 text-(--plan-accent) hover:bg-(--plan-control)">
+              {saveState.status === "error" ? "Retry save" : "Save now"}
             </button>
-          ))}
-          {standFeatures.length === 0 ? <p className="template-body-small px-2 py-1 text-text-secondary">No stands yet</p> : null}
-          <div className="template-label-small mt-3 mb-1 px-2 text-text-secondary">Project</div>
-          <button type="button" onClick={() => setActiveSection("actions")} className={`template-body-small rounded px-2 py-1.5 text-left ${activeSection === "actions" ? "bg-surface-selected text-text-primary" : "text-text-primary hover:bg-surface-translucent-placeholder-2"}`}>Actions</button>
-          {sections.map((section) => (
-            <button key={section.id} type="button" onClick={() => { setSectionId(section.id); setActiveSection("section"); }} className={`template-body-small rounded px-2 py-1.5 text-left ${activeSection === "section" && sectionId === section.id ? "bg-surface-selected text-text-primary" : "text-text-primary hover:bg-surface-translucent-placeholder-2"}`}>
-              {section.title}
-            </button>
-          ))}
-          <button type="button" onClick={() => void addSection()} disabled={!canEdit} className="template-body-small mt-1 rounded px-2 py-1.5 text-left text-text-secondary hover:bg-surface-translucent-placeholder-2 disabled:cursor-not-allowed disabled:opacity-50">
-            + Add section
-          </button>
-          {sectionError ? <p role="alert" className="template-label-small px-2 text-red-700">Could not add section.</p> : null}
-        </nav>
-      </aside>
+          ) : null}
+        </div>
+      </header>
 
-      <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-8 shrink-0 items-center justify-between border-b border-border-map px-3">
-          <span className="template-body-small truncate text-text-secondary">{projectTitle} / Plan</span>
-          <div className="flex items-center gap-2">
-            <button type="button" aria-label="View whole document" title="View whole document" onClick={() => setWholeDocumentOpen(true)} className="flex size-7 cursor-pointer items-center justify-center rounded-[4px] text-text-secondary hover:bg-surface-translucent-placeholder-2 hover:text-text-primary">
-              <ExpandIcon />
+      <div className="flex min-h-0 min-w-0 flex-1">
+        <aside className="plan-navigation flex w-[min(34vw,232px)] shrink-0 flex-col overflow-y-auto border-r border-border-map px-2 py-4 sm:px-3">
+          <nav aria-label="Plan navigation" className="flex flex-col gap-0.5">
+            <h2 className="template-label-small px-2 pb-2 text-(--plan-muted) uppercase">Management plan</h2>
+            <button type="button" onClick={() => setActiveSection("full")} aria-current={activeSection === "full" ? "page" : undefined} className={navClass(activeSection === "full", "mb-3")}>Full document</button>
+            <button type="button" onClick={() => setActiveSection("property")} aria-current={activeSection === "property" ? "page" : undefined} className={navClass(activeSection === "property")}>
+              Property Overview
             </button>
-            <div className="flex items-center rounded-[5px] border border-border-map p-0.5">
-              <Link href={`/projects/${projectId}/map${active ? `?stand=${encodeURIComponent(active.id)}&details=1` : ""}`} className="template-body-small rounded-[3px] px-2 py-0.5 text-text-secondary hover:text-text-primary">Map</Link>
-              <span className="template-body-small rounded-[3px] bg-surface-neutral px-2 py-0.5 text-text-primary">Plan</span>
-            </div>
-          </div>
-        </header>
+            <div className="template-label-small mt-3 mb-1 px-2 text-text-secondary">Stands</div>
+            {standFeatures.map((feature) => (
+              <button
+                key={feature.id}
+                type="button"
+                onClick={() => selectStand(feature.id)}
+                aria-current={activeSection === "stand" && feature.id === activeId ? "page" : undefined}
+                className={navClass(activeSection === "stand" && feature.id === activeId, "flex items-center gap-2 pl-4")}
+              >
+                <span aria-hidden="true" className="size-2.5 shrink-0 bg-surface-header [mask-image:url(/icons/map/pentagon.svg)] [mask-size:contain] [mask-repeat:no-repeat]" />
+                <span className="truncate">{feature.name}</span>
+              </button>
+            ))}
+            {standFeatures.length === 0 ? <p className="template-body-small px-2 py-1 text-text-secondary">No stands yet</p> : null}
+            <button type="button" onClick={() => setActiveSection("actions")} aria-current={activeSection === "actions" ? "page" : undefined} className={navClass(activeSection === "actions", "mt-3")}>Management Actions</button>
+            <button type="button" onClick={() => setActiveSection("resources")} aria-current={activeSection === "resources" ? "page" : undefined} className={navClass(activeSection === "resources")}>Resources</button>
+            {sections.map((section) => (
+              <button key={section.id} type="button" onClick={() => selectSection(section.id)} aria-current={activeSection === "section" && sectionId === section.id ? "page" : undefined} className={navClass(activeSection === "section" && sectionId === section.id, "truncate pl-5")}>
+                {section.title}
+              </button>
+            ))}
+            {canEdit ? (
+              <button type="button" onClick={() => void addSection()} disabled={addingSection} className="template-body-small mt-1 rounded px-2 py-1.5 text-left text-text-secondary hover:bg-surface-translucent-placeholder-2 disabled:opacity-50">
+                + Add section
+              </button>
+            ) : null}
+            {sectionError ? <p role="alert" className="template-label-small px-2 text-red-700">Could not add section.</p> : null}
+          </nav>
+        </aside>
 
-        {wholeDocumentOpen ? (
-          <FullProjectDocument
-            projectId={projectId}
-            projectTitle={currentProjectTitle}
-            overviewFields={propertyFields}
-            features={standFeatures}
-            documents={standDocuments}
-            actions={projectActions}
-            sections={sections}
-            canEdit={canEdit}
-            onClose={() => setWholeDocumentOpen(false)}
-            onContentChange={updateDocument}
-            onDescriptionChange={updateDescriptionFromDocument}
-            onSaveOverviewField={saveOverviewField}
-            onRenameAction={renameAction}
-            onDescribeAction={describeAction}
-            onUpdateSection={updateSection}
-          />
-        ) : activeSection === "property" ? (
-          <section aria-label="Property Overview" className="min-h-0 flex-1 overflow-y-auto px-6 py-10">
-            <div className="mx-auto w-full max-w-[860px]">
-              <SectionHeading title="Property Overview" onExpand={() => setWholeDocumentOpen(true)} />
-              <div className="mt-6">
-                <EditableProjectOverview fields={propertyFields} canEdit={canEdit} onSave={saveOverviewField} />
-              </div>
-            </div>
-          </section>
-        ) : activeSection === "actions" ? (
-          <section aria-label="Actions" className="min-h-0 flex-1 overflow-y-auto px-6 py-10">
-            <div className="mx-auto w-full max-w-[860px]">
-              <SectionHeading title="Actions" onExpand={() => setWholeDocumentOpen(true)} />
-              {projectActions.length ? (
-                <div className="mt-6 flex flex-col gap-6">
-                  {projectActions.map((action) => <ProjectActionEditor key={action.id} action={action} canEdit={canEdit} onRename={renameAction} onDescribe={describeAction} />)}
+        <main className="plan-canvas flex min-w-0 flex-1 flex-col">
+          <nav aria-label="Plan location" className="template-body-small flex min-h-10 shrink-0 items-center gap-3 px-3 text-(--plan-muted) sm:px-5">
+            {activeSection !== "full" ? (
+              <button type="button" onClick={() => setActiveSection("full")} className="shrink-0 cursor-pointer hover:underline">← Full document</button>
+            ) : <span>Plan</span>}
+            <span aria-hidden="true">/</span>
+            {activeSection === "stand" ? <><span>Stands</span><span aria-hidden="true">/</span></> : null}
+            <span aria-current="page" className="truncate">{heading}</span>
+          </nav>
+          {canEdit && !saveState.ready ? null : activeSection === "full" ? (
+            <FullProjectDocument
+              projectTitle={currentProjectTitle}
+              overviewFields={propertyFields}
+              features={standFeatures}
+              documents={Object.fromEntries(standFeatures.map((feature) => [
+                feature.id, saveState.content[`stand:${feature.id}`] ?? documents[feature.id],
+              ]))}
+              actions={projectActions}
+              sections={sections.map(sectionWithDraft)}
+              canEdit={canEdit}
+              onSelectStand={selectStand}
+              onContentChange={(id, content) => changeDocument(`stand:${id}`, content)}
+              onSectionContentChange={(id, content) => changeDocument(`section:${id}`, content)}
+              onSaveOverviewField={saveOverviewField}
+              onRenameAction={renameAction}
+              onDescribeAction={describeAction}
+            />
+          ) : activeSection === "property" ? (
+            <section aria-label="Property Overview" className="min-h-0 flex-1 overflow-y-auto px-2 sm:px-6">
+              <div className="plan-sheet mx-auto w-full max-w-[860px] px-5 py-8 sm:px-10">
+                <SectionHeading title="Property Overview" />
+                <div className="mt-6">
+                  <EditableProjectOverview fields={propertyFields} canEdit={canEdit} onSave={saveOverviewField} />
                 </div>
-              ) : <p className="template-body-medium mt-6 text-text-secondary">No actions have been added.</p>}
+              </div>
+            </section>
+          ) : activeSection === "actions" ? (
+            <section aria-label="Management Actions" className="min-h-0 flex-1 overflow-y-auto px-2 sm:px-6">
+              <div className="plan-sheet mx-auto w-full max-w-[860px] px-5 py-8 sm:px-10">
+                <SectionHeading title="Management Actions" />
+                {projectActions.length ? (
+                  <div className="mt-6 flex flex-col gap-6">
+                    {projectActions.map((action) => <ProjectActionEditor key={action.id} action={action} canEdit={canEdit} onRename={renameAction} onDescribe={describeAction} />)}
+                  </div>
+                ) : <p className="template-body-medium mt-6 text-text-secondary">No actions have been added.</p>}
+              </div>
+            </section>
+          ) : activeSection === "resources" ? (
+            <section aria-label="Resources" className="min-h-0 flex-1 overflow-y-auto px-2 sm:px-6">
+              <div className="plan-sheet mx-auto w-full max-w-[860px] px-5 py-8 sm:px-10">
+                <SectionHeading title="Resources" />
+                {sections.length ? (
+                  <ul className="mt-4">
+                    {sections.map((section) => (
+                      <li key={section.id}>
+                        <button type="button" className={navClass(false)} onClick={() => selectSection(section.id)}>{section.title}</button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="template-body-medium mt-4 text-text-secondary">No resources have been added.</p>}
+              </div>
+            </section>
+          ) : activeSection === "section" && activeResource ? (
+            <ProjectDocumentSectionEditor
+              key={activeResource.id}
+              projectId={projectId}
+              section={sectionWithDraft(activeResource)}
+              canEdit={canEdit}
+              onRename={(title) => setSections((current) => current.map((section) => section.id === activeResource.id ? { ...section, title } : section))}
+              onContentChange={(content) => changeDocument(`section:${activeResource.id}`, content)}
+            />
+          ) : active ? (
+            <StandEditor
+              key={active.id}
+              feature={active}
+              initialContent={saveState.content[`stand:${active.id}`] ?? documents[active.id]}
+              canEdit={canEdit}
+              mapHref={mapHref}
+              onMapNavigate={saveBeforeNavigation(mapHref)}
+              onRename={renameStand}
+              onContentChange={(id, content) => changeDocument(`stand:${id}`, content)}
+            />
+          ) : (
+            <div className="flex flex-1 items-center justify-center text-text-secondary">
+              <p className="template-body-medium">Create a stand on the map to begin its plan.</p>
             </div>
-          </section>
-        ) : activeSection === "section" ? (
-          (() => {
-            const section = sections.find((item) => item.id === sectionId);
-            return section ? (
-              <ProjectDocumentSectionEditor
-                key={section.id}
-                projectId={projectId}
-                section={section}
-                canEdit={canEdit}
-                onUpdate={updateSection}
-              />
-            ) : <p className="p-8 text-text-secondary">Select or add a document section.</p>;
-          })()
-        ) : active ? (
-          <StandEditor
-            key={active.id}
-            projectId={projectId}
-            feature={active}
-            initialContent={standDocuments[active.id]}
-            canEdit={canEdit}
-            onRename={renameStand}
-            onContentChange={updateDocument}
-            onDescriptionChange={updateDescriptionFromDocument}
-            onViewWholeDocument={() => setWholeDocumentOpen(true)}
-          />
-        ) : (
-          <div className="flex flex-1 items-center justify-center text-text-secondary">
-            <p className="template-body-medium">Create a stand on the map to begin its plan.</p>
-          </div>
-        )}
-      </main>
+          )}
+        </main>
+      </div>
     </div>
   );
 }
 
-function SectionHeading({ title, onExpand }: { title: string; onExpand: () => void }) {
-  const id = title.toLowerCase().replaceAll(" ", "-");
-  return (
-    <div className="flex items-center justify-between border-b border-border-map pb-3">
-      <h1 id={id} className="template-title-large text-text-primary">{title}</h1>
-      <button type="button" aria-label="View whole document" title="View whole document" onClick={onExpand} className="flex size-7 cursor-pointer items-center justify-center rounded-[4px] text-text-secondary hover:bg-surface-translucent-placeholder-2 hover:text-text-primary">
-        <ExpandIcon />
-      </button>
-    </div>
-  );
+const saveStatusLabel = {
+  saved: "All changes saved",
+  saving: "Saving…",
+  error: "Could not save plan changes.",
+  recovered: "Unsaved changes recovered from this tab.",
+};
+
+function navClass(current: boolean, extra = "") {
+  return `template-body-small rounded px-2 py-1.5 text-left ${current ? "bg-(--plan-selected) text-(--plan-accent)" : "text-text-primary hover:bg-surface-translucent-placeholder-2"} ${extra}`;
 }
 
-function ExpandIcon() {
-  return (
-    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 2.75H2.75V6M10 2.75h3.25V6M2.75 10v3.25H6M13.25 10v3.25H10" />
-      <path d="m2.75 2.75 4 4m6.5-4-4 4m-6.5 6.5 4-4m6.5 4-4-4" />
-    </svg>
-  );
+function SectionHeading({ title }: { title: string }) {
+  return <h1 className="template-title-large border-b border-border-map pb-3 text-(--plan-accent)">{title}</h1>;
 }

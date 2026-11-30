@@ -1,17 +1,15 @@
 "use client";
 
-import { useEffect } from "react";
 import type { ProjectAction } from "@/lib/actions/actions";
 import type { MapFeature } from "@/lib/maps/map-features";
-import type { ProjectDocumentSection } from "@/lib/projects/project-document-sections";
 import type { ProjectOverviewFieldKey } from "@/lib/projects/update-project-overview";
-import { StandDocumentContent } from "./stand-document-content";
+import type { ProjectDocumentSection } from "@/lib/projects/project-document-sections";
+import { formatAcres, polygonAcres } from "../map/logic/polygon-acres";
+import { PlanBlockEditor, StandDocumentContent } from "./stand-document-content";
 import { EditableProjectOverview, type OverviewField } from "./editable-project-overview";
-import { ProjectDocumentSectionEditor } from "./project-document-section-editor";
 import { ProjectActionEditor } from "./project-action-editor";
 
 export function FullProjectDocument({
-  projectId,
   projectTitle,
   overviewFields,
   features,
@@ -19,112 +17,79 @@ export function FullProjectDocument({
   actions,
   sections,
   canEdit,
-  onClose,
+  onSelectStand,
   onContentChange,
-  onDescriptionChange,
+  onSectionContentChange,
   onSaveOverviewField,
   onRenameAction,
   onDescribeAction,
-  onUpdateSection,
 }: {
-  projectId: number;
   projectTitle: string;
   overviewFields: OverviewField[];
   features: MapFeature[];
-  documents: Record<string, unknown[]>;
+  documents: Record<string, unknown[] | undefined>;
   actions: ProjectAction[];
   sections: ProjectDocumentSection[];
   canEdit: boolean;
-  onClose: () => void;
+  onSelectStand: (id: string) => void;
   onContentChange: (id: string, content: unknown[]) => void;
-  onDescriptionChange: (id: string, description: string) => void | Promise<void>;
+  onSectionContentChange: (id: string, content: unknown[]) => void;
   onSaveOverviewField: (key: ProjectOverviewFieldKey, value: string) => Promise<void>;
   onRenameAction: (id: number, name: string) => Promise<void>;
   onDescribeAction: (id: number, description: string) => Promise<void>;
-  onUpdateSection: (section: ProjectDocumentSection) => void;
 }) {
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
-
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col bg-surface-canvas">
-      <header className="flex h-12 shrink-0 items-center justify-between border-b border-border-map px-4">
-        <div className="min-w-0">
-          <h1 className="template-body-medium-emphasized truncate text-text-primary">{projectTitle}</h1>
-          <p className="template-label-small text-text-secondary">Whole project document</p>
-        </div>
-        <button
-          type="button"
-          aria-label="Close whole document"
-          onClick={onClose}
-          className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-text-secondary hover:bg-surface-translucent-placeholder-2 hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary"
-        >
-          <CloseIcon />
-        </button>
-      </header>
-      <main className="min-h-0 flex-1 overflow-y-auto px-5 py-8">
-        <article className="mx-auto w-full max-w-[860px]">
-          <section aria-labelledby="whole-property-overview" className="mb-12 border-b border-border-map pb-8">
-            <h2 id="whole-property-overview" className="template-title-large mb-5 text-text-primary">Property Overview</h2>
-            <EditableProjectOverview fields={overviewFields} canEdit={canEdit} onSave={onSaveOverviewField} />
-          </section>
+    <div className="min-h-0 flex-1 overflow-y-auto px-2 sm:px-6">
+      <article className="plan-sheet mx-auto min-h-full w-full max-w-[860px] px-5 py-8 sm:px-10">
+        <header className="mb-7">
+          <p className="template-label-small mb-2 text-(--plan-muted) uppercase">Forest management plan</p>
+          <h1 className="template-headline-medium break-words text-(--plan-accent)">{projectTitle}</h1>
+        </header>
 
-          {features.map((feature, index) => (
-            <section key={feature.id} aria-labelledby={`whole-stand-${feature.id}`} className="mb-12 border-b border-border-map pb-8">
-              <h2 id={`whole-stand-${feature.id}`} className="template-title-large mb-4 text-text-primary">
-                {feature.name || `Stand ${index + 1}`}
-              </h2>
-              <StandDocumentContent
-                projectId={projectId}
-                featureId={feature.id}
-                description={feature.description}
-                initialContent={documents[feature.id]}
-                canEdit={canEdit}
-                onContentChange={(content) => onContentChange(feature.id, content)}
-                onDescriptionChange={(description) => onDescriptionChange(feature.id, description)}
-                continuous
-                showViewWholeDocument={false}
-              />
-            </section>
-          ))}
+        <section aria-labelledby="whole-property-overview" className="mb-8 border-b border-border-map pb-7">
+          <h2 id="whole-property-overview" className="template-title-medium mb-4 text-(--plan-accent)">Property Overview</h2>
+          <EditableProjectOverview fields={overviewFields} canEdit={canEdit} onSave={onSaveOverviewField} />
+        </section>
 
-          <section aria-labelledby="whole-actions">
-            <h2 id="whole-actions" className="template-title-large mb-5 text-text-primary">Actions</h2>
-            {actions.length ? (
-              <div className="flex flex-col gap-6">
-                {actions.map((action) => (
-                  <ProjectActionEditor key={action.id} action={action} canEdit={canEdit} onRename={onRenameAction} onDescribe={onDescribeAction} />
-                ))}
-              </div>
-            ) : (
-              <p className="template-body-medium text-text-secondary">No actions have been added.</p>
-            )}
+        <section aria-labelledby="whole-stands" className="mb-8 border-b border-border-map pb-7">
+          <h2 id="whole-stands" className="template-title-medium mb-4 text-(--plan-accent)">Stands</h2>
+          {features.length ? features.map((feature) => {
+            const acres = polygonAcres(feature);
+            return (
+              <section key={feature.id} aria-labelledby={`whole-stand-${feature.id}`} className="mb-7 last:mb-0">
+                <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h3 id={`whole-stand-${feature.id}`} className="template-title-medium text-(--plan-accent)">{feature.name}</h3>
+                    {acres !== null ? <p className="template-body-small mt-0.5 text-(--plan-muted)">{formatAcres(acres)}</p> : null}
+                  </div>
+                  <button type="button" onClick={() => onSelectStand(feature.id)} aria-label={`Focus section for ${feature.name}`} className="template-body-small shrink-0 cursor-pointer rounded bg-(--plan-control) px-2 py-1 text-(--plan-accent) hover:bg-(--plan-selected)">Focus section</button>
+                </div>
+                <StandDocumentContent
+                  description={feature.description}
+                  initialContent={documents[feature.id]}
+                  canEdit={canEdit}
+                  onContentChange={(content) => onContentChange(feature.id, content)}
+                />
+              </section>
+            );
+          }) : <p className="template-body-medium text-text-secondary">Create a stand on the map to begin its plan.</p>}
+        </section>
+
+        <section aria-labelledby="whole-actions">
+          <h2 id="whole-actions" className="template-title-medium mb-4 text-(--plan-accent)">Management Actions</h2>
+          {actions.length ? (
+            <div className="flex flex-col gap-6">
+              {actions.map((action) => <ProjectActionEditor key={action.id} action={action} canEdit={canEdit} onRename={onRenameAction} onDescribe={onDescribeAction} />)}
+            </div>
+          ) : <p className="template-body-medium text-text-secondary">No actions have been added.</p>}
+        </section>
+        {sections.map((section) => (
+          <section key={section.id} className="mt-7 border-t border-border-map pt-7">
+            <h2 className="template-title-medium mb-3 text-(--plan-accent)">{section.title}</h2>
+            <PlanBlockEditor initialContent={section.content} canEdit={canEdit} onChange={(content) => onSectionContentChange(section.id, content)} />
           </section>
-          {sections.map((section) => (
-            <ProjectDocumentSectionEditor
-              key={section.id}
-              projectId={projectId}
-              section={section}
-              canEdit={canEdit}
-              continuous
-              onUpdate={onUpdateSection}
-            />
-          ))}
-        </article>
-      </main>
+        ))}
+      </article>
     </div>
-  );
-}
-
-function CloseIcon() {
-  return (
-    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round">
-      <path d="m3 3 10 10M13 3 3 13" />
-    </svg>
   );
 }

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getProjectActions } from "@/lib/actions/actions";
 import { getMap } from "@/lib/maps/maps";
 import { getProjectDocumentSections } from "@/lib/projects/project-document-sections";
-import { getStandDocuments, getStandRole } from "@/lib/maps/stand-documents";
+import { getStandAccess, getStandDocuments } from "@/lib/maps/stand-documents";
 import { getProject } from "@/lib/projects/projects";
 import { createClient } from "@/lib/supabase/server";
 import { PlanWorkspace } from "./plan-workspace";
@@ -14,7 +14,7 @@ export default function PlanPage({
   searchParams,
 }: {
   params: Promise<{ projectId: string }>;
-  searchParams: Promise<{ stand?: string }>;
+  searchParams: Promise<{ stand?: string; view?: string }>;
 }) {
   return (
     <Suspense fallback={<main className="min-h-0 min-w-0 flex-1 bg-surface-canvas" />}>
@@ -28,7 +28,7 @@ async function PlanLoader({
   searchParams,
 }: {
   params: Promise<{ projectId: string }>;
-  searchParams: Promise<{ stand?: string }>;
+  searchParams: Promise<{ stand?: string; view?: string }>;
 }) {
   await connection();
   const { projectId } = await params;
@@ -36,26 +36,32 @@ async function PlanLoader({
   if (!Number.isInteger(id) || id <= 0) notFound();
 
   const supabase = await createClient();
-  const [project, map, role, documents, actions, sections] = await Promise.all([
+  const [project, map, access] = await Promise.all([
     getProject(id, supabase),
     getMap(id, supabase),
-    getStandRole(id, supabase),
+    getStandAccess(id, supabase),
+  ]);
+  if (!project || !map || !access) notFound();
+
+  const [documents, actions, sections] = await Promise.all([
     getStandDocuments(id, supabase),
     getProjectActions(id, supabase),
     getProjectDocumentSections(id),
   ]);
-  if (!project || !map || !role) notFound();
 
   const query = await searchParams;
   const requestedStand = typeof query.stand === "string" ? query.stand : null;
   const selectedId = requestedStand && map.features.some((feature) => feature.id === requestedStand)
     ? requestedStand
-    : map.features[0]?.id ?? null;
+    : null;
+
+  const readOnly = query.view === "read";
+  const canEdit = access.role === "owner" || access.role === "editor";
 
   return (
     <PlanWorkspace
+      key={`${id}:${access.userId}:${readOnly}`}
       projectId={id}
-      projectTitle={project.title ?? "Untitled"}
       overviewFields={[
         { key: "title", label: "Property name", value: project.title },
         { key: "address", label: "Address", value: project.address },
@@ -69,7 +75,9 @@ async function PlanLoader({
       actions={actions}
       sections={sections}
       selectedId={selectedId}
-      canEdit={role === "owner" || role === "editor"}
+      draftUserId={canEdit && !readOnly ? access.userId : undefined}
+      showEditLink={canEdit && readOnly}
+      readOnlyView={readOnly}
     />
   );
 }

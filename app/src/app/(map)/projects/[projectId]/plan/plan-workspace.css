@@ -1,0 +1,20 @@
+.plan-workspace {
+  --plan-muted: #526257;
+  --plan-control: #e9eee5;
+  --plan-selected: #dce6d8;
+  --plan-rail: #edf0e8;
+  --plan-background: #f8f9f6;
+}
+
+.plan-toolbar,
+.plan-canvas {
+  background-color: var(--plan-background);
+}
+
+.plan-navigation {
+  background-color: var(--plan-rail);
+}
+
+.plan-sheet {
+  background-color: var(--surface-canvas);
+}
