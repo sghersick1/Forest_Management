@@ -3,8 +3,9 @@
 import { useActionState } from "react";
 import { signIn, type SignInState } from "@/lib/auth/login";
 
-const initialState: SignInState = { error: null }; const fieldClass =
-  "template-body-large rounded-[6px] border border-border-map bg-surface-canvas px-4 py-4 text-text-primary outline-none";
+const initialState: SignInState = { error: null };
+const fieldClass =
+  "template-title-medium rounded-[6px] border border-border-map bg-surface-canvas px-4 py-4 text-text-primary outline-none";
 
 export function SignInForm({ next }: { next: string }) {
   const [state, formAction, pending] = useActionState(signIn, initialState);

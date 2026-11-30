@@ -2,11 +2,11 @@
 
 /*
  * A description that grows with its text.
- * A click opens the field. Enter closes it. Shift+Enter adds a line.
+ * Focus opens the field. Enter closes it. Shift+Enter adds a line.
  * Text edits directly on the canvas without input chrome.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { keepMapSelection, textFieldChange, type TextFieldChange } from "@/app/components/texts/text-field-change";
 
 const fieldClassName =
@@ -31,15 +31,6 @@ export function ParagraphField({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
   const canceling = useRef(false);
-  const fieldRef = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    const field = fieldRef.current;
-    if (!field || readOnly) return;
-    if (!editing) return;
-    field.focus();
-    const end = field.value.length;
-    field.setSelectionRange(end, end);
-  }, [editing, readOnly]);
   if (readOnly) {
     return (
       <p aria-label={ariaLabel} className={className ?? fieldClassName}>
@@ -79,13 +70,12 @@ export function ParagraphField({
   return (
     <div>
       <textarea
-        ref={fieldRef}
         aria-label={ariaLabel}
         readOnly={!editing}
         rows={1}
         value={editing ? draft : value}
         placeholder={placeholder}
-        onClick={() => {
+        onFocus={() => {
           if (editing) return;
           canceling.current = false;
           setDraft(value);

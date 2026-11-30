@@ -5,7 +5,7 @@ import { signUp, type SignUpState } from "@/lib/auth/signup";
 
 const initialState: SignUpState = { error: null };
 const fieldClass =
-  "template-body-large rounded-[6px] border border-border-map bg-surface-canvas px-4 py-4 text-text-primary outline-none";
+  "template-title-medium rounded-[6px] border border-border-map bg-surface-canvas px-4 py-4 text-text-primary outline-none";
 
 export function SignUpForm() {
   const [state, formAction, pending] = useActionState(signUp, initialState);

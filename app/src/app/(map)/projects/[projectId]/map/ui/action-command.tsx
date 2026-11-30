@@ -5,19 +5,21 @@
  * A row opens that action. The header switches to the open action.
  */
 
+import Image from "next/image";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import type { ActionStatus } from "@/lib/actions/action-status";
+import { adjacentVisibleActions } from "../logic/action-navigation";
+import { editedLabel } from "../logic/action-edited";
 import { useMap } from "../state/map-context";
 import { ActionDetails } from "./action-details";
 import { ActionStatusButton } from "./action-status";
-import { editedLabel } from "../logic/action-edited";
 
 const headerButtonClass =
   "flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-text-primary transition-colors duration-200 ease-in-out hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary";
 
 // Every action. A row opens that action's details.
 export function ActionList({ featureId }: { featureId?: string } = {}) {
-  const { actions, selectedAction, hoverAction, setHoverAction, setSelectedAction, createAction, setStatusAction, setContextMenu, actionFeatureLinks, features, selectedFeature, canEdit, linking, setLinking } = useMap();
+  const { actions, selectedAction, hoverAction, setHoverAction, setSelectedAction, createAction, setStatusAction, setContextMenu, actionFeatureLinks, features, selectedFeature, canEdit } = useMap();
 
   const [actionFilterIds, setActionFilterIds] = useState<string[]>([]);
   const [renameNewAction, setRenameNewAction] = useState<number | null>(null);
@@ -29,6 +31,7 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
   const activeFilterIds = [...new Set([...manualFilterIds, ...(automaticFilterId === null ? [] : [automaticFilterId])])].filter((id) => features.some((feature) => String(feature.id) === id));
   const linkedActionIds = new Set(actionFeatureLinks.filter((link) => activeFilterIds.includes(link.featureId)).map((link) => link.actionId));
   const visibleActions = actions.filter((action) => (activeFilterIds.length === 0 || linkedActionIds.has(action.id)) && action.name.toLowerCase().includes(actionQuery.trim().toLowerCase()));
+  const { previous: previousAction, next: nextAction } = adjacentVisibleActions(visibleActions, selectedAction);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
@@ -47,7 +50,7 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
 
   return (
     <>
-      <div className={`flex shrink-0 items-center ${featureId === undefined ? "border-b border-surface-translucent-placeholder px-4 py-2" : "px-2 py-1"}`}>
+      <div className={`flex shrink-0 items-center ${featureId === undefined ? "border-b border-border-map bg-surface-canvas px-4 py-2" : "px-2 py-1"}`}>
         {featureId === undefined ? <p className="template-body-medium-emphasized whitespace-nowrap text-text-primary">
           Actions
         </p> : <div className="flex min-w-0 flex-1 items-center gap-1 rounded-[4px] bg-surface-canvas px-1 focus-within:outline-1 focus-within:outline-border-selected">
@@ -55,20 +58,24 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
           <input aria-label="Search stand actions" placeholder="Search actions…" value={actionQuery} onChange={(event) => setActionQuery(event.target.value)} className="template-body-small min-w-0 flex-1 border-0 bg-transparent py-1 text-text-primary outline-none placeholder:text-text-tertiary" />
         </div>}
         {selectedAction !== null ? (
-          <div className="ml-auto flex items-center gap-1">
-            {canEdit ? (
-              <button
-                type="button"
-                aria-label="Add keyframes"
-                aria-pressed={linking}
-                onClick={() => setLinking(!linking)}
-                className={`${headerButtonClass} aria-pressed:bg-surface-action-linked aria-pressed:hover:bg-surface-action-linked`}
-              >
-                <span aria-hidden="true" className="size-[18px] bg-current text-text-primary [mask-image:url(/icons/map/add-keyframes.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]" />
-              </button>
-            ) : null}
-            <button type="button" aria-label="Close action" onClick={() => setSelectedAction(null)} className={headerButtonClass}>
-              <img src="/icons/map/close-outline.svg" alt="" width={18} height={18} />
+          <div role="group" aria-label="Action navigation" className="ml-auto flex items-center gap-1">
+            <button
+              type="button"
+              aria-label="Previous action"
+              disabled={!previousAction}
+              onClick={() => previousAction && setSelectedAction(previousAction.id)}
+              className={`${headerButtonClass} disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent`}
+            >
+              <Image src="/icons/map/action-previous.svg" alt="" width={20} height={20} />
+            </button>
+            <button
+              type="button"
+              aria-label="Next action"
+              disabled={!nextAction}
+              onClick={() => nextAction && setSelectedAction(nextAction.id)}
+              className={`${headerButtonClass} disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent`}
+            >
+              <Image src="/icons/map/action-next.svg" alt="" width={20} height={20} />
             </button>
           </div>
         ) : (
@@ -109,7 +116,7 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
         )}
       </div>
       {createError ? <p role="alert" className="template-body-small px-4 py-2 text-text-primary">{createError}</p> : null}
-      {selectedAction !== null ? <div className="min-h-0 flex-1"><ActionDetails renameNewAction={renameNewAction} setRenameNewAction={setRenameNewAction} /></div> : <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto bg-transparent px-2 py-2">
+      {selectedAction !== null ? <div className="min-h-0 flex-1"><ActionDetails key={selectedAction} renameNewAction={renameNewAction} setRenameNewAction={setRenameNewAction} /></div> : <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto bg-transparent px-2 py-2">
         {visibleActions.map((action) => {
           const hovered = hoverAction === action.id;
           return (

@@ -50,7 +50,7 @@ export function ProjectEditor({
         <div className="flex w-full items-center justify-between">
           <div className="px-2">
             <div className="flex items-center justify-center py-1">
-              <h2 className="template-body-large whitespace-nowrap text-text-primary">
+              <h2 className="template-body-medium text-text-tertiary">
                 Timeline
               </h2>
             </div>
@@ -88,7 +88,7 @@ function ProjectField({ value }: { value: string }) {
   return (
     <div className="flex items-center justify-center gap-2">
       <span aria-hidden="true" className="size-4 shrink-0 bg-surface-neutral" />
-      <span className="template-body-large whitespace-nowrap text-text-tertiary">
+      <span className="template-title-medium whitespace-nowrap text-text-tertiary">
         {value}
       </span>
     </div>

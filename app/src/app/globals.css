@@ -171,6 +171,23 @@ html.panel-moving * {
   letter-spacing: 0.15px;
 }
 
+/* Inside stroke and Figma's Drop Shadow/100, with a tint over the pill surface. */
+.action-detail-pill {
+  --action-pill-tint: transparent;
+  background-image: linear-gradient(var(--action-pill-tint), var(--action-pill-tint));
+  box-shadow: inset 0 0 0 0.75px var(--border-map), 0 1px 4px rgb(12 12 13 / 5%);
+}
+
+.action-detail-pill[aria-expanded="true"] {
+  --action-pill-tint: var(--surface-translucent-placeholder-2);
+}
+
+@media (hover: hover) {
+  .action-detail-pill:hover {
+    --action-pill-tint: var(--surface-translucent-placeholder-2);
+  }
+}
+
 .template-body-large {
   font-family: var(--font-roboto), sans-serif;
   font-size: 18px;
@@ -207,7 +224,7 @@ html.panel-moving * {
   font-family: var(--font-roboto), sans-serif;
   font-size: 14px;
   font-weight: 400;
-  line-height: 20px;
+  line-height: 24px;
   letter-spacing: 0.25px;
 }
 

@@ -22,14 +22,14 @@ export function linkedFeatureIds(
   return featureIds.filter((id) => linked.has(id));
 }
 
-// Features for the action under the pointer, or the selected action when nothing is hovered.
+// Selected action wins. Hover only previews links while the list is open (nothing selected).
 export function highlightedFeatureIds(
   links: readonly ActionFeatureLink[],
   selectedAction: number | null,
   hoverAction: number | null,
   featureIds: readonly string[],
 ): string[] {
-  return linkedFeatureIds(links, hoverAction ?? selectedAction, featureIds);
+  return linkedFeatureIds(links, selectedAction ?? hoverAction, featureIds);
 }
 
 // Adds the link, or removes it when it is already there.

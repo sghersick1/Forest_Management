@@ -25,9 +25,11 @@ describe("action feature links", () => {
     expect(linkedFeatureIds(links, otherActionId, [first, second])).toEqual([first]);
   });
 
-  it("shows only the hovered action, and the selected action when nothing is hovered", () => {
+  it("keeps the selected action while open, and previews hover only when none is selected", () => {
     expect(highlightedFeatureIds(links, actionId, otherActionId, [first, second, gone])).toEqual([
       first,
+      second,
+      gone,
     ]);
     expect(highlightedFeatureIds(links, actionId, actionId, [first, second])).toEqual([first, second]);
     expect(highlightedFeatureIds(links, null, otherActionId, [first, second])).toEqual([first]);

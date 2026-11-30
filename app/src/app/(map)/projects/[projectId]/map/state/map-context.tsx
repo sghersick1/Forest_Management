@@ -144,6 +144,7 @@ export function MapProvider({
   const featureLinks = linkedFeatureIds(links, selectedAction, featureIds);
   const activeHoverFeature = contextMenu?.kind === "feature" ? contextMenu.id : hoverFeature;
   const activeHoverAction = contextMenu?.kind === "action" ? contextMenu.id : hoverAction;
+  // Only preview hovered actions while the list is open.
   const highlightedLinks = highlightedFeatureIds(links, selectedAction, activeHoverAction, featureIds);
 
   // Hiding Actions also clears action selection and map highlights.
@@ -173,7 +174,7 @@ export function MapProvider({
   const setSelectedAction = (id: number | null) => {
     setSelectedActionState(id);
     setLinkingState(false);
-    if (id === null) setHoverAction(null);
+    setHoverAction(null);
   };
 
   // Turns link mode on for the selected action. Clears the feature selection first.
