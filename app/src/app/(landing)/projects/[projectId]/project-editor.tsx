@@ -88,7 +88,7 @@ function ProjectField({ value }: { value: string }) {
   return (
     <div className="flex items-center justify-center gap-2">
       <span aria-hidden="true" className="size-4 shrink-0 bg-surface-neutral" />
-      <span className="template-body-large whitespace-nowrap text-text-secondary">
+      <span className="template-body-large whitespace-nowrap text-text-tertiary">
         {value}
       </span>
     </div>

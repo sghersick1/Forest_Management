@@ -12,7 +12,7 @@ export function SignUpForm() {
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
-      <label className="template-body-small flex flex-col gap-2 text-text-secondary">
+      <label className="template-body-small flex flex-col gap-2 text-text-tertiary">
         Email
         <input
           name="email"
@@ -22,7 +22,7 @@ export function SignUpForm() {
           className={fieldClass}
         />
       </label>
-      <label className="template-body-small flex flex-col gap-2 text-text-secondary">
+      <label className="template-body-small flex flex-col gap-2 text-text-tertiary">
         Password
         <input
           name="password"
@@ -32,7 +32,7 @@ export function SignUpForm() {
           className={fieldClass}
         />
       </label>
-      <label className="template-body-small flex flex-col gap-2 text-text-secondary">
+      <label className="template-body-small flex flex-col gap-2 text-text-tertiary">
         Confirm password
         <input
           name="confirm-password"

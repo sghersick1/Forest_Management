@@ -132,7 +132,7 @@ export function ProjectBrowser({
             viewBox="0 0 17.6 17.6"
             fill="none"
             aria-hidden="true"
-            className="ml-2 shrink-0 text-text-secondary"
+            className="ml-2 shrink-0 text-text-tertiary"
           >
             <path
               d="M15.0222 7.9111C15.0222 11.8385 11.8385 15.0222 7.9111 15.0222C3.98375 15.0222 0.8 11.8385 0.8 7.9111C0.8 3.98375 3.98375 0.8 7.9111 0.8C11.8385 0.8 15.0222 3.98375 15.0222 7.9111Z"
@@ -161,14 +161,14 @@ export function ProjectBrowser({
             }}
             placeholder="Search projects"
             aria-label="Search projects"
-            className="template-body-small min-w-0 flex-1 bg-transparent px-2 text-text-primary outline-none placeholder:text-text-secondary"
+            className="template-body-small min-w-0 flex-1 bg-transparent px-2 text-text-primary outline-none placeholder:text-text-tertiary"
           />
         </label>
         <NewProjectButton />
       </div>
       {visible.length === 0 ? (
         loading ? null : (
-          <p className="template-body-medium pt-16 text-text-secondary">
+          <p className="template-body-medium pt-16 text-text-tertiary">
             {needle ? `No projects match “${query.trim()}”.` : "No projects yet."}
           </p>
         )
@@ -250,7 +250,7 @@ export function ProjectBrowser({
                 {deletingIds.has(menu.projectId) ? "Deleting…" : "Delete"}
               </button>
               {error?.projectId === menu.projectId ? (
-                <p role="alert" className="template-body-small px-2 py-1 text-text-secondary">
+                <p role="alert" className="template-body-small px-2 py-1 text-text-tertiary">
                   {error.message}
                 </p>
               ) : null}
@@ -420,7 +420,7 @@ function ProjectCard({
           )}
           <span
             suppressHydrationWarning
-            className={`template-body-small shrink-0 text-text-secondary group-hover:invisible group-focus-within:invisible ${menuOpen || renaming ? "invisible" : ""}`}
+            className={`template-body-small shrink-0 text-text-tertiary group-hover:invisible group-focus-within:invisible ${menuOpen || renaming ? "invisible" : ""}`}
           >
             <span className="sr-only">edited </span>
             {editedLabel(new Date(project.editedAt), new Date())}
@@ -435,7 +435,7 @@ function ProjectCard({
                 const bounds = event.currentTarget.getBoundingClientRect();
                 onOpenMenu(bounds.right - 160, bounds.bottom + 4);
               }}
-              className={`absolute right-0 bottom-0 flex size-4 cursor-pointer items-center justify-center rounded-[4px] text-text-secondary group-hover:opacity-100 group-focus-within:opacity-100 hover:text-text-primary focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary ${menuOpen ? "opacity-100" : "opacity-0"}`}
+              className={`absolute right-0 bottom-0 flex size-4 cursor-pointer items-center justify-center rounded-[4px] text-text-tertiary group-hover:opacity-100 group-focus-within:opacity-100 hover:text-text-primary focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary ${menuOpen ? "opacity-100" : "opacity-0"}`}
             >
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
                 <circle cx="3" cy="8" r="1.5" />
@@ -451,7 +451,7 @@ function ProjectCard({
         </span>
       )}
       {titleError ? (
-        <p role="alert" className="template-body-small text-text-secondary">
+        <p role="alert" className="template-body-small text-text-tertiary">
           {titleError}
         </p>
       ) : null}

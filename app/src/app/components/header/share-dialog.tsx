@@ -191,7 +191,7 @@ export function ShareDialog({
               aria-label="Email"
               autoFocus
               required
-              className={`template-body-small h-full min-w-0 flex-1 bg-transparent px-2 outline-none placeholder:text-text-secondary ${ink}`}
+              className={`template-body-small h-full min-w-0 flex-1 bg-transparent px-2 outline-none placeholder:text-text-tertiary ${ink}`}
             />
             {showInviteRole ? (
               <RoleMenu
@@ -218,7 +218,7 @@ export function ShareDialog({
             className={`template-body-small h-8 shrink-0 rounded-[4px] px-3 ${
               inviteReady
                 ? "cursor-pointer bg-border-selected text-white hover:bg-[color-mix(in_srgb,var(--border-selected)_85%,black)] disabled:cursor-default disabled:opacity-40"
-                : "cursor-default bg-text-secondary text-white"
+                : "cursor-default bg-text-tertiary text-white"
             }`}
           >
             {inviting ? "Inviting…" : "Invite"}
@@ -228,14 +228,14 @@ export function ShareDialog({
           <p className={`template-body-small ${ink}`}>{inviteError}</p>
         ) : null}
         {inviteNotice ? (
-          <p className="template-body-small text-text-secondary">{inviteNotice}</p>
+          <p className="template-body-small text-text-tertiary">{inviteNotice}</p>
         ) : null}
       </form>
-      <h3 className="template-label-xs px-4 pt-4 pb-2 text-text-secondary">
+      <h3 className="template-label-xs px-4 pt-4 pb-2 text-text-tertiary">
         Who has access
       </h3>
       {loading ? (
-        <p className="template-body-small px-4 pb-4 text-text-secondary">
+        <p className="template-body-small px-4 pb-4 text-text-tertiary">
           Loading…
         </p>
       ) : null}
@@ -274,7 +274,7 @@ export function ShareDialog({
                 <span className="template-body-small min-w-0 flex-1 truncate">
                   {memberLabel(member.name, member.email)}
                   {yours ? (
-                    <span className="text-text-secondary"> (you)</span>
+                    <span className="text-text-tertiary"> (you)</span>
                   ) : null}
                 </span>
                 {canChange ? (
@@ -395,7 +395,7 @@ function Chevron() {
       height="12"
       viewBox="0 0 12 12"
       aria-hidden="true"
-      className="size-3 shrink-0 text-text-secondary"
+      className="size-3 shrink-0 text-text-tertiary"
     >
       <path
         d="M3 4.5 6 7.5 9 4.5"

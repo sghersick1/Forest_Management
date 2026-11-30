@@ -33,7 +33,7 @@ const scrollbar = `
   background-clip: padding-box;
 }
 *::-webkit-scrollbar-thumb:hover {
-  background-color: var(--text-secondary);
+  background-color: var(--text-tertiary);
 }
 .feature-details-scroll {
   --feature-details-pad: 0.375rem;

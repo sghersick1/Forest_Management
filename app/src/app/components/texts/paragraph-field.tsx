@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { keepMapSelection, textFieldChange, type TextFieldChange } from "@/app/components/texts/text-field-change";
 
 const fieldClassName =
-  "template-body-medium box-border block w-full resize-none overflow-hidden border-0 bg-transparent shadow-none px-2 py-2 text-left leading-5 text-text-primary outline-none placeholder:text-text-secondary field-sizing-content";
+  "template-body-medium box-border block w-full resize-none overflow-hidden border-0 bg-transparent shadow-none px-2 py-2 text-left leading-5 text-text-primary outline-none placeholder:text-text-tertiary field-sizing-content";
 
 // The saved description. The parent stores it through onText.
 export function ParagraphField({

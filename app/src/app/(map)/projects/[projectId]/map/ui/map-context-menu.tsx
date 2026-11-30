@@ -46,6 +46,6 @@ export function MapContextMenu() {
         setContextMenu(null);
       } catch { setError(true); setDeleting(false); }
     }}>{deleting ? "Deleting…" : "Delete"}</button>
-    {error ? <p role="alert" className="template-body-small px-2 py-1 text-text-secondary">Could not delete. Try again.</p> : null}
+    {error ? <p role="alert" className="template-body-small px-2 py-1 text-text-tertiary">Could not delete. Try again.</p> : null}
   </div>, document.body);
 }

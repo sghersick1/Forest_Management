@@ -13,7 +13,7 @@ import {
   type ActionStatus,
 } from "@/lib/actions/action-status";
 
-const gray = "var(--text-secondary)";
+const gray = "var(--text-tertiary)";
 const progress = "#F2C94C";
 const done = "#159C5C";
 
@@ -289,7 +289,7 @@ function ActionStatusMenu({
             >
               <ActionStatusIcon status={status.id} />
               <span className="template-body-medium min-w-0 flex-1 text-text-primary">{status.label}</span>
-              <span className="flex items-center gap-1.5 text-text-secondary">
+              <span className="flex items-center gap-1.5 text-text-tertiary">
                 {selected ? <CheckIcon /> : <span className="size-4" aria-hidden="true" />}
                 <span className="template-body-small w-3 text-center">{status.shortcut}</span>
               </span>

@@ -16,7 +16,7 @@ import {
 } from "../state/use-feature-details-frame";
 
 const iconButtonClassName =
-  "relative flex size-6 shrink-0 items-center justify-center rounded-[4px] text-text-secondary transition-colors hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary";
+  "relative flex size-6 shrink-0 items-center justify-center rounded-[4px] text-text-tertiary transition-colors hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary";
 
 // The feature details card. It is absent until a feature is selected.
 export function FeatureDetailsPanel() {
@@ -66,7 +66,7 @@ export function FeatureDetailsPanel() {
           <PanelIcon src="/icons/map/grip-vertical.svg" />
           {moveTip.current ? (
             <ToolTip
-              label={<span>Drag <span className="text-text-secondary">to move</span></span>}
+              label={<span>Drag <span className="text-text-tertiary">to move</span></span>}
               animate={moveTip.current.animate}
               align="left"
             />

@@ -14,7 +14,7 @@ export default function LoginPage({
         </Suspense>
         <Link
           href="/auth/signup"
-          className="template-body-small text-text-secondary underline"
+          className="template-body-small text-text-tertiary underline"
         >
           Create an account
         </Link>

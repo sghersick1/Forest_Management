@@ -52,7 +52,7 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
           Actions
         </p> : <div className="flex min-w-0 flex-1 items-center gap-1 rounded-[4px] bg-surface-canvas px-1 focus-within:outline-1 focus-within:outline-border-selected">
           <img src="/icons/map/search-outline.svg" alt="" width={20} height={20} />
-          <input aria-label="Search stand actions" placeholder="Search actions…" value={actionQuery} onChange={(event) => setActionQuery(event.target.value)} className="template-body-small min-w-0 flex-1 border-0 bg-transparent py-1 text-text-primary outline-none placeholder:text-text-secondary" />
+          <input aria-label="Search stand actions" placeholder="Search actions…" value={actionQuery} onChange={(event) => setActionQuery(event.target.value)} className="template-body-small min-w-0 flex-1 border-0 bg-transparent py-1 text-text-primary outline-none placeholder:text-text-tertiary" />
         </div>}
         {selectedAction !== null ? (
           <div className="ml-auto flex items-center gap-1">
@@ -79,11 +79,11 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
             {activeFilterIds.length > 0 ? <span aria-hidden="true" className="absolute right-0.5 top-0.5 size-1.5 rounded-full bg-red-500" /> : null}
           </button>
           {filterOpen ? <div role="dialog" aria-label="Filter actions by feature" className="absolute right-0 top-full z-30 mt-1 w-56 max-w-[80vw] rounded-[8px] border border-border-map bg-surface-canvas p-2 shadow-lg">
-            <div className="flex items-center justify-between px-2 py-1"><p className="template-label-xs text-text-secondary">Features</p><button type="button" onClick={() => setActionFilterIds([])} className="template-body-small cursor-pointer text-text-secondary hover:text-text-primary">Clear</button></div>
+            <div className="flex items-center justify-between px-2 py-1"><p className="template-label-xs text-text-tertiary">Features</p><button type="button" onClick={() => setActionFilterIds([])} className="template-body-small cursor-pointer text-text-tertiary hover:text-text-primary">Clear</button></div>
             <div className="max-h-64 overflow-y-auto">{features.map((feature) => {
               const id = String(feature.id);
               const name = typeof feature.properties.name === "string" ? feature.properties.name : id;
-              return <label key={id} className="template-body-small flex cursor-pointer items-center gap-2 rounded-[4px] px-2 py-1 hover:bg-surface-translucent-placeholder-2"><input type="checkbox" checked={manualFilterIds.includes(id)} onChange={(event) => setActionFilterIds(event.target.checked ? [...manualFilterIds, id] : manualFilterIds.filter((value) => value !== id))} className="size-3.5 shrink-0 appearance-none rounded-[2px] border border-text-secondary bg-surface-canvas checked:border-border-selected checked:bg-border-selected checked:bg-[url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%2016%22%3E%3Cpath%20d=%22m3.5%208%203%203%206-6%22%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E')] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected" /><span className="min-w-0 flex-1 truncate">{name}</span>{automaticFilterId === id ? <span className="template-label-xs shrink-0 rounded-[4px] bg-surface-selected px-1.5 py-0.5 text-border-selected">Selected</span> : null}</label>;
+              return <label key={id} className="template-body-small flex cursor-pointer items-center gap-2 rounded-[4px] px-2 py-1 hover:bg-surface-translucent-placeholder-2"><input type="checkbox" checked={manualFilterIds.includes(id)} onChange={(event) => setActionFilterIds(event.target.checked ? [...manualFilterIds, id] : manualFilterIds.filter((value) => value !== id))} className="size-3.5 shrink-0 appearance-none rounded-[2px] border border-text-tertiary bg-surface-canvas checked:border-border-selected checked:bg-border-selected checked:bg-[url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%2016%22%3E%3Cpath%20d=%22m3.5%208%203%203%206-6%22%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E')] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected" /><span className="min-w-0 flex-1 truncate">{name}</span>{automaticFilterId === id ? <span className="template-label-xs shrink-0 rounded-[4px] bg-surface-selected px-1.5 py-0.5 text-border-selected">Selected</span> : null}</label>;
             })}</div>
           </div> : null}
         </div>
@@ -192,7 +192,7 @@ function ActionRow({
       <div aria-hidden="true" className="action-row-fade" data-hovered={hovered ? "" : undefined} />
       <div className="min-w-0 flex-1 overflow-hidden">
         <p className="template-body-medium-emphasized overflow-hidden whitespace-nowrap text-text-primary">{name}</p>
-        {description.trim() ? <p className="template-body-small overflow-hidden whitespace-nowrap text-text-secondary">{description}</p> : null}
+        {description.trim() ? <p className="template-body-small overflow-hidden whitespace-nowrap text-text-tertiary">{description}</p> : null}
       </div>
       {/* w-7 matches size-7 header buttons. -ml-1 overlaps the text by 4px under the status button. */}
       <div className="relative z-[2] -ml-1 flex w-7 shrink-0 flex-col items-center gap-0.5">
@@ -203,7 +203,7 @@ function ActionRow({
             syncHoverFromPointer();
           }}
         />
-        <p suppressHydrationWarning className="template-body-small text-text-secondary">
+        <p suppressHydrationWarning className="template-body-small text-text-tertiary">
           <span className="sr-only">edited </span>
           {editedLabel(new Date(editedAt), new Date())}
         </p>

@@ -40,7 +40,7 @@ export function FeatureDetails() {
     <div className="relative min-h-0 flex-1">
       <div ref={scrollerRef} className="feature-details-scroll flex h-full min-h-0 flex-col gap-1.5 overflow-y-auto pt-1.5">
         <div className={fieldCardClassName}>
-          <p className="template-label-xs text-text-secondary">Title</p>
+          <p className="template-label-xs text-text-tertiary">Title</p>
           <FeatureName
             key={selectedFeature}
             id={selectedFeature}
@@ -51,7 +51,7 @@ export function FeatureDetails() {
           />
         </div>
         <div className={fieldCardClassName}>
-          <p className="template-label-xs text-text-secondary">Description</p>
+          <p className="template-label-xs text-text-tertiary">Description</p>
           <ParagraphField
             key={selectedFeature}
             value={description}

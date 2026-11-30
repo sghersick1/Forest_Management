@@ -10,12 +10,13 @@
   /* Solid stand-in for canvas + placeholder-2 wash — used by list fade gradients. */
   --surface-row-hover: #f4f4f5;
   --surface-control: #e0e0e0;
-  --surface-neutral: #d9d9d9;
+  --surface-neutral: #f9f9fa;
   --surface-selected: #e5f4ff;
   --border-selected: #0d99ff;
   --border-map: rgb(120 120 120 / 20%);
   --text-primary: #000000;
-  --text-secondary: #86868b;
+  --text-secondary: #2f2f31;
+  --text-tertiary: #86868b;
   --map-action-linked: #eab308;
   --surface-action-linked: #fef3c7;
   --map-polygon: #007ac2;
@@ -40,6 +41,7 @@
   --color-border-map: var(--border-map);
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
+  --color-text-tertiary: var(--text-tertiary);
   --color-map-action-linked: var(--map-action-linked);
   --color-surface-action-linked: var(--surface-action-linked);
   --color-map-polygon: var(--map-polygon);
@@ -171,10 +173,10 @@ html.panel-moving * {
 
 .template-body-large {
   font-family: var(--font-roboto), sans-serif;
-  font-size: 16px;
-  font-weight: 400;
+  font-size: 18px;
+  font-weight: 600;
   line-height: 24px;
-  letter-spacing: 0.15px;
+  letter-spacing: -0.25px;
 }
 
 .template-body-large-light {
@@ -194,6 +196,14 @@ html.panel-moving * {
 }
 
 .template-body-medium {
+  font-family: var(--font-roboto), sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  letter-spacing: 0.25px;
+}
+
+.template-body-medium-paragraph {
   font-family: var(--font-roboto), sans-serif;
   font-size: 14px;
   font-weight: 400;

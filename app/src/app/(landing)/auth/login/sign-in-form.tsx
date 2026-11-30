@@ -12,7 +12,7 @@ export function SignInForm({ next }: { next: string }) {
   return (
     <form action={formAction} className="flex flex-col gap-4">
       <input type="hidden" name="next" value={next} />
-      <label className="template-body-small flex flex-col gap-2 text-text-secondary">
+      <label className="template-body-small flex flex-col gap-2 text-text-tertiary">
         Email
         <input
           name="email"
@@ -22,7 +22,7 @@ export function SignInForm({ next }: { next: string }) {
           className={fieldClass}
         />
       </label>
-      <label className="template-body-small flex flex-col gap-2 text-text-secondary">
+      <label className="template-body-small flex flex-col gap-2 text-text-tertiary">
         Password
         <input
           name="password"
