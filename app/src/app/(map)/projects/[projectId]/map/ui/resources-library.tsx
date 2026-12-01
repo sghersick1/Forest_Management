@@ -22,10 +22,13 @@ const iconButtonClassName =
 const panelClassName =
   "fixed z-50 flex w-[280px] flex-col overflow-hidden bg-surface-canvas shadow-[0px_8px_24px_0px_rgba(0,0,0,0.12)]";
 
-const fieldClassName =
-  "template-body-small min-w-0 flex-1 rounded-[4px] border-[0.5px] border-border-map bg-surface-translucent-placeholder-2 px-2 py-1.5 text-text-primary outline-none placeholder:text-text-tertiary focus:border-border-selected";
+const fieldBoxClassName = "template-body-small border-[0.5px] py-1";
 
-const fieldRowClassName = "flex items-center gap-2";
+const fieldClassName = `${fieldBoxClassName} w-full min-w-0 rounded-[4px] border-border-map bg-surface-translucent-placeholder-2 px-2 text-text-primary outline-none placeholder:text-text-tertiary focus:border-border-selected`;
+
+const fieldRowClassName = "grid grid-cols-[3rem_minmax(0,1fr)] items-start gap-2";
+
+const fieldLabelClassName = "template-body-small text-text-tertiary";
 
 // Create sits flush on the left of the library. When create is open, library
 // shifts right if needed so both panels stay on screen.
@@ -155,7 +158,7 @@ export function ResourcesLibrary({
           >
             Resources
           </p>
-          <div className="flex items-center">
+          <div className="flex items-center gap-0.5">
             <button
               type="button"
               aria-label="Add resource"
@@ -168,7 +171,7 @@ export function ResourcesLibrary({
             >
               <span
                 aria-hidden="true"
-                className="size-4 bg-current [mask-mode:alpha] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
+                className="size-[18px] bg-current [mask-mode:alpha] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
                 style={{ maskImage: "url(/icons/map/add-outline.svg)" }}
               />
             </button>
@@ -180,7 +183,7 @@ export function ResourcesLibrary({
             >
               <span
                 aria-hidden="true"
-                className="size-4 bg-current [mask-mode:alpha] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
+                className="size-[18px] bg-current [mask-mode:alpha] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
                 style={{ maskImage: "url(/icons/map/close-outline.svg)" }}
               />
             </button>
@@ -189,6 +192,7 @@ export function ResourcesLibrary({
         <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border-map px-3">
           <Image src="/icons/map/search-outline.svg" alt="" width={14} height={14} />
           <input
+            autoFocus
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search"
@@ -206,11 +210,7 @@ export function ResourcesLibrary({
               onClick={() => {
                 if (!item.attached) attachResource(item.id);
               }}
-              className={`flex w-full cursor-pointer items-center gap-1 rounded-[6px] p-0.5 text-left ${
-                item.attached
-                  ? "bg-surface-translucent-placeholder-2"
-                  : "hover:bg-surface-translucent-placeholder-2"
-              }`}
+              className="flex w-full cursor-pointer items-center gap-1 rounded-[6px] p-0.5 text-left transition-colors hover:bg-surface-translucent-placeholder-2"
             >
               <span className="flex size-6 shrink-0 items-center justify-center">
                 <Image src="/icons/map/action-resources.svg" alt="" width={14} height={14} />
@@ -249,14 +249,14 @@ export function ResourcesLibrary({
             >
               <span
                 aria-hidden="true"
-                className="size-4 bg-current [mask-mode:alpha] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
+                className="size-[18px] bg-current [mask-mode:alpha] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
                 style={{ maskImage: "url(/icons/map/close-outline.svg)" }}
               />
             </button>
           </div>
           <form onSubmit={onSave} className="flex flex-col gap-2 px-3 py-3">
             <label className={fieldRowClassName}>
-              <span className="template-body-small shrink-0 text-text-tertiary">Link</span>
+              <span className={fieldLabelClassName}>Link</span>
               <input
                 required
                 autoFocus
@@ -269,7 +269,7 @@ export function ResourcesLibrary({
               />
             </label>
             <label className={fieldRowClassName}>
-              <span className="template-body-small shrink-0 text-text-tertiary">Name</span>
+              <span className={fieldLabelClassName}>Name</span>
               <input
                 required
                 value={title}
@@ -283,11 +283,11 @@ export function ResourcesLibrary({
                 {error}
               </p>
             ) : null}
-            <div className="flex items-center justify-end pt-1">
+            <div className="flex items-center justify-end pt-2">
               <button
                 type="submit"
                 disabled={saving}
-                className="template-body-small h-8 shrink-0 cursor-pointer rounded-[4px] bg-border-selected px-3 text-white hover:bg-[color-mix(in_srgb,var(--border-selected)_85%,black)] disabled:cursor-default disabled:opacity-40"
+                className={`${fieldBoxClassName} shrink-0 cursor-pointer rounded-[4px] border-transparent bg-border-selected px-2 text-white hover:bg-[color-mix(in_srgb,var(--border-selected)_85%,black)] disabled:cursor-default disabled:opacity-40`}
               >
                 {saving ? "Creating…" : "Create resource"}
               </button>

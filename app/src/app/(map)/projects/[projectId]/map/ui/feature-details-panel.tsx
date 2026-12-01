@@ -20,7 +20,7 @@ const iconButtonClassName =
 
 // The feature details card. It is absent until a feature is selected.
 export function FeatureDetailsPanel() {
-  const { selectedFeature } = useMap();
+  const { selectedFeature, setSelectedFeature } = useMap();
   const open = selectedFeature !== null;
   const moveTip = useToolTip();
   const {
@@ -72,9 +72,19 @@ export function FeatureDetailsPanel() {
             />
           ) : null}
         </button>
-        <button type="button" aria-label="Open document" className={`${iconButtonClassName} cursor-pointer`}>
-          <PanelIcon src="/icons/map/open-outline.svg" />
-        </button>
+        <div className="flex items-center gap-0.5">
+          <button type="button" aria-label="Open document" className={`${iconButtonClassName} cursor-pointer`}>
+            <PanelIcon src="/icons/map/open-document.svg" size="size-[22px]" />
+          </button>
+          <button
+            type="button"
+            aria-label="Close feature details"
+            onClick={() => setSelectedFeature(null)}
+            className={`${iconButtonClassName} cursor-pointer`}
+          >
+            <PanelIcon src="/icons/map/close-outline.svg" size="size-[18px]" />
+          </button>
+        </div>
       </div>
       <FeatureDetails />
       <StuckEdges edges={edges} />
@@ -108,11 +118,11 @@ function StuckEdges({ edges }: { edges: FeatureDetailsEdges }) {
   );
 }
 
-function PanelIcon({ src }: { src: string }) {
+function PanelIcon({ src, size = "size-4" }: { src: string; size?: string }) {
   return (
     <span
       aria-hidden="true"
-      className="size-4 bg-current [mask-mode:alpha] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
+      className={`${size} bg-current [mask-mode:alpha] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]`}
       style={{ maskImage: `url(${src})` }}
     />
   );

@@ -30,6 +30,7 @@ test.describe("action resources", () => {
     await expect(library).toBeVisible();
     await expect(library.getByText("Resources", { exact: true })).toBeVisible();
     await expect(library.getByPlaceholder("Search")).toBeVisible();
+    await expect(library.getByPlaceholder("Search")).toBeFocused();
     await expect(library.getByRole("button", { name: "Add resource" })).toBeVisible();
     await expect(library.getByRole("button", { name: "Close resources" })).toBeVisible();
   });
