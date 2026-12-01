@@ -2,16 +2,49 @@
 
 /*
  * Personal Resources library popup for the open action.
+ * Plus opens a second create panel with the same chrome.
  */
 
 import Image from "next/image";
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { useLayoutEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import {
   filterLibraryBySearch,
   libraryItemsWithAttached,
 } from "@/lib/resources/action-resource-links";
 import { useMap } from "../state/map-context";
+
+const PANEL_WIDTH = 280;
+
+const iconButtonClassName =
+  "relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-text-primary transition-colors hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary";
+
+const panelClassName =
+  "fixed z-50 flex w-[280px] flex-col overflow-hidden bg-surface-canvas shadow-[0px_8px_24px_0px_rgba(0,0,0,0.12)]";
+
+const fieldClassName =
+  "template-body-small min-w-0 flex-1 rounded-[4px] border-[0.5px] border-border-map bg-surface-translucent-placeholder-2 px-2 py-1.5 text-text-primary outline-none placeholder:text-text-tertiary focus:border-border-selected";
+
+const fieldRowClassName = "flex items-center gap-2";
+
+// Create sits flush on the left of the library. When create is open, library
+// shifts right if needed so both panels stay on screen.
+function panelPositions(anchor: HTMLElement, creating: boolean) {
+  const box = anchor.getBoundingClientRect();
+  const top = Math.min(box.bottom + 8, window.innerHeight - 320);
+  let libraryLeft = Math.min(
+    Math.max(8, box.right - PANEL_WIDTH),
+    window.innerWidth - PANEL_WIDTH - 8,
+  );
+  if (creating) {
+    libraryLeft = Math.max(libraryLeft, PANEL_WIDTH);
+    libraryLeft = Math.min(libraryLeft, window.innerWidth - PANEL_WIDTH - 8);
+  }
+  return {
+    library: { top, left: libraryLeft },
+    create: { top, left: libraryLeft - PANEL_WIDTH },
+  };
+}
 
 export function ResourcesLibrary({
   anchor,
@@ -28,16 +61,17 @@ export function ResourcesLibrary({
     attachResource,
     createAndAttachResource,
   } = useMap();
-  const titleId = useId();
-  const panelRef = useRef<HTMLDivElement>(null);
+  const libraryTitleId = useId();
+  const createTitleId = useId();
+  const libraryRef = useRef<HTMLDivElement>(null);
+  const createRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState("");
   const [url, setUrl] = useState("");
-  const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [position, setPosition] = useState({ top: 0, left: 0 });
+  const [layoutTick, setLayoutTick] = useState(0);
 
   const library = useMemo(
     () =>
@@ -49,28 +83,30 @@ export function ResourcesLibrary({
   const filtered = filterLibraryBySearch(library, query);
   const items = libraryItemsWithAttached(filtered, actionResourceLinks, selectedAction);
 
-  useEffect(() => {
-    function place() {
-      if (!anchor) return;
-      const box = anchor.getBoundingClientRect();
-      const width = 280;
-      const left = Math.min(Math.max(8, box.right - width), window.innerWidth - width - 8);
-      const top = Math.min(box.bottom + 8, window.innerHeight - 320);
-      setPosition({ top, left });
+  useLayoutEffect(() => {
+    function onResize() {
+      setLayoutTick((tick) => tick + 1);
     }
-    place();
-    window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
-  }, [anchor]);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
+      if (event.key !== "Escape") return;
+      if (creating) {
+        setCreating(false);
+        setError(null);
+        return;
+      }
+      onClose();
     }
     function onPointer(event: PointerEvent) {
-      if (!panelRef.current?.contains(event.target as Node) && event.target !== anchor) {
-        onClose();
-      }
+      const target = event.target as Node;
+      if (libraryRef.current?.contains(target)) return;
+      if (createRef.current?.contains(target)) return;
+      if (target === anchor) return;
+      onClose();
     }
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointer);
@@ -78,14 +114,17 @@ export function ResourcesLibrary({
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onPointer);
     };
-  }, [anchor, onClose]);
+  }, [anchor, creating, onClose]);
 
   async function onSave(event: FormEvent) {
     event.preventDefault();
     setSaving(true);
     setError(null);
     try {
-      await createAndAttachResource({ title, url, description });
+      await createAndAttachResource({ title, url });
+      setCreating(false);
+      setTitle("");
+      setUrl("");
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save resource.");
@@ -94,140 +133,169 @@ export function ResourcesLibrary({
     }
   }
 
-  if (typeof document === "undefined") return null;
+  if (typeof document === "undefined" || !anchor) return null;
+
+  void layoutTick;
+  const { library: libraryPos, create: createPos } = panelPositions(anchor, creating);
 
   return createPortal(
-    <div
-      ref={panelRef}
-      role="dialog"
-      aria-labelledby={titleId}
-      data-testid="resources-library"
-      style={{ top: position.top, left: position.left }}
-      className="fixed z-50 flex w-[280px] flex-col overflow-hidden rounded-[8px] border border-border-map bg-surface-canvas shadow-[0px_8px_24px_0px_rgba(0,0,0,0.12)]"
-    >
-      <div className="flex h-8 shrink-0 items-center gap-0.5 border-b border-border-map py-0 pr-1 pl-3">
-        <p id={titleId} className="template-body-small min-w-0 flex-1 text-text-primary">
-          Resources
-        </p>
-        <button
-          type="button"
-          aria-label="Add resource"
-          onClick={() => {
-            setCreating(true);
-            setError(null);
-          }}
-          className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-text-primary hover:bg-surface-translucent-placeholder-2"
-        >
-          <span
-            aria-hidden="true"
-            className="size-4 bg-current mask-[url(/icons/map/add-outline.svg)] mask-center mask-no-repeat mask-size-contain"
-          />
-        </button>
-        <button
-          type="button"
-          aria-label="Close resources"
-          onClick={onClose}
-          className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[4px] bg-surface-translucent-placeholder-2 text-text-primary"
-        >
-          <span
-            aria-hidden="true"
-            className="size-4 bg-current mask-[url(/icons/map/action-close.svg)] mask-center mask-no-repeat mask-size-contain"
-          />
-        </button>
-      </div>
-      {creating ? (
-        <form onSubmit={onSave} className="flex flex-col gap-2 px-3 py-3">
-          <label className="template-body-small flex flex-col gap-1 text-text-tertiary">
-            Resource title
-            <input
-              required
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              className="template-body-small rounded-[4px] border border-border-map bg-surface-canvas px-2 py-1.5 text-text-primary outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected"
-            />
-          </label>
-          <label className="template-body-small flex flex-col gap-1 text-text-tertiary">
-            Resource URL
-            <input
-              required
-              type="url"
-              value={url}
-              onChange={(event) => setUrl(event.target.value)}
-              placeholder="https://"
-              className="template-body-small rounded-[4px] border border-border-map bg-surface-canvas px-2 py-1.5 text-text-primary outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected"
-            />
-          </label>
-          <label className="template-body-small flex flex-col gap-1 text-text-tertiary">
-            Description
-            <textarea
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              rows={2}
-              className="template-body-small resize-none rounded-[4px] border border-border-map bg-surface-canvas px-2 py-1.5 text-text-primary outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected"
-            />
-          </label>
-          {error ? (
-            <p role="alert" className="template-body-small text-text-primary">
-              {error}
-            </p>
-          ) : null}
-          <div className="flex items-center justify-end gap-2 pt-1">
+    <>
+      <div
+        ref={libraryRef}
+        role="dialog"
+        aria-labelledby={libraryTitleId}
+        data-testid="resources-library"
+        style={{ top: libraryPos.top, left: libraryPos.left }}
+        className={panelClassName}
+      >
+        <div className="flex h-8 shrink-0 items-center justify-between border-b border-border-map bg-surface-canvas px-1">
+          <p
+            id={libraryTitleId}
+            className="template-body-small min-w-0 flex-1 truncate px-2 text-text-primary"
+          >
+            Resources
+          </p>
+          <div className="flex items-center">
             <button
               type="button"
-              onClick={() => setCreating(false)}
-              className="template-body-small cursor-pointer rounded-[4px] px-2 py-1 text-text-tertiary hover:text-text-primary"
+              aria-label="Add resource"
+              aria-pressed={creating}
+              onClick={() => {
+                setCreating(true);
+                setError(null);
+              }}
+              className={iconButtonClassName}
             >
-              Cancel
+              <span
+                aria-hidden="true"
+                className="size-4 bg-current [mask-mode:alpha] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
+                style={{ maskImage: "url(/icons/map/add-outline.svg)" }}
+              />
             </button>
             <button
-              type="submit"
-              disabled={saving}
-              className="template-body-small cursor-pointer rounded-[4px] bg-text-primary px-2 py-1 text-surface-canvas disabled:opacity-60"
+              type="button"
+              aria-label="Close resources"
+              onClick={onClose}
+              className={iconButtonClassName}
             >
-              {saving ? "Saving…" : "Save resource"}
+              <span
+                aria-hidden="true"
+                className="size-4 bg-current [mask-mode:alpha] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
+                style={{ maskImage: "url(/icons/map/close-outline.svg)" }}
+              />
             </button>
           </div>
-        </form>
-      ) : (
-        <>
-          <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border-map px-3">
-            <Image src="/icons/map/search-outline.svg" alt="" width={14} height={14} />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search"
-              aria-label="Search resources"
-              className="template-body-small min-w-0 flex-1 border-0 bg-transparent text-text-primary outline-none placeholder:text-text-tertiary"
-            />
+        </div>
+        <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border-map px-3">
+          <Image src="/icons/map/search-outline.svg" alt="" width={14} height={14} />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search"
+            aria-label="Search resources"
+            className="template-body-small min-w-0 flex-1 border-0 bg-transparent text-text-primary outline-none placeholder:text-text-tertiary"
+          />
+        </div>
+        <div className="flex max-h-64 min-h-[120px] flex-col gap-0.5 overflow-y-auto px-1.5 py-2">
+          {items.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              data-testid="resources-library-item"
+              data-attached={item.attached ? "true" : "false"}
+              onClick={() => {
+                if (!item.attached) attachResource(item.id);
+              }}
+              className={`flex w-full cursor-pointer items-center gap-1 rounded-[6px] p-0.5 text-left ${
+                item.attached
+                  ? "bg-surface-translucent-placeholder-2"
+                  : "hover:bg-surface-translucent-placeholder-2"
+              }`}
+            >
+              <span className="flex size-6 shrink-0 items-center justify-center">
+                <Image src="/icons/map/action-resources.svg" alt="" width={14} height={14} />
+              </span>
+              <span className="template-body-small min-w-0 flex-1 truncate text-text-primary">
+                {item.title}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+      {creating ? (
+        <div
+          ref={createRef}
+          role="dialog"
+          aria-labelledby={createTitleId}
+          data-testid="resources-create"
+          style={{ top: createPos.top, left: createPos.left }}
+          className={panelClassName}
+        >
+          <div className="flex h-8 shrink-0 items-center justify-between border-b border-border-map bg-surface-canvas px-1">
+            <p
+              id={createTitleId}
+              className="template-body-small min-w-0 flex-1 truncate px-2 text-text-primary"
+            >
+              Resource
+            </p>
+            <button
+              type="button"
+              aria-label="Close create resource"
+              onClick={() => {
+                setCreating(false);
+                setError(null);
+              }}
+              className={iconButtonClassName}
+            >
+              <span
+                aria-hidden="true"
+                className="size-4 bg-current [mask-mode:alpha] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
+                style={{ maskImage: "url(/icons/map/close-outline.svg)" }}
+              />
+            </button>
           </div>
-          <div className="flex max-h-64 min-h-[120px] flex-col gap-0.5 overflow-y-auto px-1.5 py-2">
-            {items.map((item) => (
+          <form onSubmit={onSave} className="flex flex-col gap-2 px-3 py-3">
+            <label className={fieldRowClassName}>
+              <span className="template-body-small shrink-0 text-text-tertiary">Link</span>
+              <input
+                required
+                autoFocus
+                type="url"
+                value={url}
+                onChange={(event) => setUrl(event.target.value)}
+                aria-label="Resource URL"
+                placeholder="https://"
+                className={fieldClassName}
+              />
+            </label>
+            <label className={fieldRowClassName}>
+              <span className="template-body-small shrink-0 text-text-tertiary">Name</span>
+              <input
+                required
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                aria-label="Resource title"
+                className={fieldClassName}
+              />
+            </label>
+            {error ? (
+              <p role="alert" className="template-body-small text-text-primary">
+                {error}
+              </p>
+            ) : null}
+            <div className="flex items-center justify-end pt-1">
               <button
-                key={item.id}
-                type="button"
-                data-testid="resources-library-item"
-                data-attached={item.attached ? "true" : "false"}
-                onClick={() => {
-                  if (!item.attached) attachResource(item.id);
-                }}
-                className={`flex w-full cursor-pointer items-center gap-1 rounded-[6px] p-0.5 text-left ${
-                  item.attached
-                    ? "bg-surface-translucent-placeholder-2"
-                    : "hover:bg-surface-translucent-placeholder-2"
-                }`}
+                type="submit"
+                disabled={saving}
+                className="template-body-small h-8 shrink-0 cursor-pointer rounded-[4px] bg-border-selected px-3 text-white hover:bg-[color-mix(in_srgb,var(--border-selected)_85%,black)] disabled:cursor-default disabled:opacity-40"
               >
-                <span className="flex size-6 shrink-0 items-center justify-center">
-                  <Image src="/icons/map/action-resources.svg" alt="" width={14} height={14} />
-                </span>
-                <span className="template-body-small min-w-0 flex-1 truncate text-text-primary">
-                  {item.title}
-                </span>
+                {saving ? "Creating…" : "Create resource"}
               </button>
-            ))}
-          </div>
-        </>
-      )}
-    </div>,
+            </div>
+          </form>
+        </div>
+      ) : null}
+    </>,
     document.body,
   );
 }

@@ -76,9 +76,9 @@ export function ActionDetails({
               ref={resourcesButtonRef}
               type="button"
               aria-label="Resources"
-              aria-pressed={resourcesOpen}
+              aria-expanded={resourcesOpen}
               onClick={() => setResourcesOpen((open) => !open)}
-              className={`${toolButtonClass} action-detail-pill cursor-pointer bg-surface-canvas aria-pressed:bg-surface-action-linked`}
+              className={`${toolButtonClass} action-detail-pill cursor-pointer bg-surface-canvas`}
             >
               <Image src="/icons/map/action-resources.svg" alt="" width={14} height={14} />
             </button>

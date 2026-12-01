@@ -45,7 +45,7 @@ test.describe("action resources", () => {
     await page.getByRole("button", { name: "Add resource" }).click();
     await page.getByLabel("Resource title").fill(title);
     await page.getByLabel("Resource URL").fill(url);
-    await page.getByRole("button", { name: "Save resource" }).click();
+    await page.getByRole("button", { name: "Create resource" }).click();
 
     const card = page.getByTestId("action-resource-card").filter({ hasText: title });
     await expect(card).toBeVisible();
@@ -65,7 +65,7 @@ test.describe("action resources", () => {
     await page.getByRole("button", { name: "Add resource" }).click();
     await page.getByLabel("Resource title").fill(title);
     await page.getByLabel("Resource URL").fill(url);
-    await page.getByRole("button", { name: "Save resource" }).click();
+    await page.getByRole("button", { name: "Create resource" }).click();
 
     await page.getByRole("button", { name: "Unlink resource" }).click();
     await expect(page.getByTestId("action-resource-card").filter({ hasText: title })).toHaveCount(
@@ -96,7 +96,7 @@ test.describe("action resources", () => {
     await page.getByRole("button", { name: "Add resource" }).click();
     await page.getByLabel("Resource title").fill(title);
     await page.getByLabel("Resource URL").fill(url);
-    await page.getByRole("button", { name: "Save resource" }).click();
+    await page.getByRole("button", { name: "Create resource" }).click();
 
     const card = page.getByTestId("action-resource-card").filter({ hasText: title });
     await expect(card).toBeVisible();
@@ -122,7 +122,7 @@ test.describe("action resources", () => {
     await page.getByRole("button", { name: "Add resource" }).click();
     await page.getByLabel("Resource title").fill(title);
     await page.getByLabel("Resource URL").fill(url);
-    await page.getByRole("button", { name: "Save resource" }).click();
+    await page.getByRole("button", { name: "Create resource" }).click();
     await expect(page.getByTestId("action-resource-card").filter({ hasText: title })).toBeVisible();
 
     await page.context().clearCookies();
