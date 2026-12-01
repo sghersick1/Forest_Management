@@ -5,8 +5,10 @@
  * The right sidebar shows this in place of the action list.
  */
 
-import { ParagraphField } from "@/app/components/texts/paragraph-field";
+import { ActionDescriptionField } from "../../actions/action-description";
+import { AssociatedStands } from "../../actions/associated-stands";
 import { SentenceField } from "@/app/components/texts/sentence-field";
+import { useState } from "react";
 import type { TextFieldChange } from "@/app/components/texts/text-field-change";
 import { useMap } from "../state/map-context";
 import { FeatureListRow } from "./feature-list-row";
@@ -17,6 +19,7 @@ const headerButtonClass =
 // Name, then either the description or the feature list.
 export function ActionDetails() {
   const {
+    canEditStands,
     actions,
     features,
     selectedAction,
@@ -25,7 +28,8 @@ export function ActionDetails() {
     linking,
     setLinking,
     linkedFeatureIds,
-    toggleLinkedFeature,
+    setActionStandLinked,
+    actionLinkError,
     hoverFeature,
     setHoverFeature,
   } = useMap();
@@ -35,31 +39,44 @@ export function ActionDetails() {
   const action = actions.find((item) => item.id === selectedAction);
   if (!action) return null;
 
+  const stands = features.flatMap((feature) => feature.geometry.type === "Polygon" ? [{
+    id: String(feature.id),
+    name: typeof feature.properties.name === "string" ? feature.properties.name : String(feature.id),
+  }] : []);
+
   return (
     <div className="flex h-full min-h-0 w-full flex-col">
       <ActionHeader
         actionId={action.id}
         name={action.name}
         featuresOpen={linking}
-        onToggleFeatures={() => setLinking(!linking)}
-        onName={(change) => saveName(action.id, action.name, change, renameAction)}
+        onToggleFeatures={canEditStands ? () => setLinking(!linking) : undefined}
+        onName={canEditStands ? (change) => saveName(action.id, action.name, change, renameAction) : undefined}
       />
-      {linking ? (
-        <ActionFeatures
-          features={features}
-          linkedFeatureIds={linkedFeatureIds}
-          hoverFeature={hoverFeature}
-          onUnlink={toggleLinkedFeature}
-          onHoverStart={setHoverFeature}
-          onHoverEnd={() => setHoverFeature(null)}
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-2 py-2">
+        {linking ? (
+          <ActionFeatures
+            features={features}
+            linkedFeatureIds={linkedFeatureIds}
+            hoverFeature={hoverFeature}
+            onUnlink={(standId) => setActionStandLinked(action.id, standId, false)}
+            onHoverStart={setHoverFeature}
+            onHoverEnd={() => setHoverFeature(null)}
+          />
+        ) : (
+          <ActionDescriptionField
+            name={action.name}
+            value={action.description}
+            onSave={canEditStands ? (description) => describeAction(action.id, description) : undefined}
+          />
+        )}
+        <AssociatedStands
+          stands={stands}
+          selectedIds={linkedFeatureIds.filter((id) => stands.some((stand) => stand.id === id))}
+          onChange={canEditStands ? (standId, linked) => setActionStandLinked(action.id, standId, linked) : undefined}
         />
-      ) : (
-        <ActionDescription
-          actionId={action.id}
-          value={action.description}
-          onText={(change) => saveDescription(action.id, change, describeAction)}
-        />
-      )}
+        {actionLinkError ? <p role="alert" className="template-label-small text-red-700">Could not update associated stands.</p> : null}
+      </div>
     </div>
   );
 }
@@ -75,44 +92,48 @@ function ActionHeader({
   actionId: number;
   name: string;
   featuresOpen: boolean;
-  onToggleFeatures: () => void;
-  onName: (change: TextFieldChange) => void;
+  onToggleFeatures?: () => void;
+  onName?: (change: TextFieldChange) => Promise<void>;
 }) {
   const { renameNewAction, setRenameNewAction } = useMap();
+  const [nameFailed, setNameFailed] = useState(false);
   return (
     <header className="flex w-full shrink-0 items-center gap-2  px-2 pt-2">
       <div className="min-w-0 flex-1">
-        <SentenceField key={actionId} value={name} ariaLabel="Action name" onText={onName} autoEdit={renameNewAction === actionId} onEditFocus={() => { if (renameNewAction === actionId) setRenameNewAction(null); }} />
+        {onName ? (
+          <SentenceField
+            key={actionId}
+            value={name}
+            ariaLabel="Action name"
+            onText={async (change) => {
+              setNameFailed(false);
+              try {
+                await onName(change);
+              } catch {
+                setNameFailed(true);
+              }
+            }}
+            autoEdit={renameNewAction === actionId}
+            onEditFocus={() => { if (renameNewAction === actionId) setRenameNewAction(null); }}
+          />
+        ) : <p className="template-body-medium-emphasized px-2">{name}</p>}
+        {nameFailed ? <p role="alert" className="template-label-small px-2 text-red-700">Could not save action name.</p> : null}
       </div>
-      <div className="flex shrink-0 items-center gap-2 px-2">
-      <button
-        type="button"
-        aria-label="Add keyframes"
-        aria-pressed={featuresOpen}
-        onClick={onToggleFeatures}
-        className={`${headerButtonClass} aria-pressed:bg-surface-action-linked aria-pressed:hover:bg-surface-action-linked`}
-      >
-        <span aria-hidden="true" className="size-[18px] bg-current text-text-primary [mask-image:url(/icons/map/add-keyframes.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]" />
-      </button>
-      </div>
+      {onToggleFeatures ? (
+        <div className="flex shrink-0 items-center gap-2 px-2">
+          <button
+            type="button"
+            aria-label="Link stands on map"
+            title="Link stands on map"
+            aria-pressed={featuresOpen}
+            onClick={onToggleFeatures}
+            className={`${headerButtonClass} aria-pressed:bg-surface-action-linked aria-pressed:hover:bg-surface-action-linked`}
+          >
+            <span aria-hidden="true" className="size-[18px] bg-current text-text-primary [mask-image:url(/icons/map/add-keyframes.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]" />
+          </button>
+        </div>
+      ) : null}
     </header>
-  );
-}
-
-// The description under the header.
-function ActionDescription({
-  actionId,
-  value,
-  onText,
-}: {
-  actionId: number;
-  value: string;
-  onText: (change: TextFieldChange) => void;
-}) {
-  return (
-    <section aria-label="Action description" className="shrink-0 px-2">
-      <ParagraphField key={actionId} value={value} onText={onText} />
-    </section>
   );
 }
 
@@ -128,10 +149,11 @@ function ActionFeatures({
   features: ReturnType<typeof useMap>["features"];
   linkedFeatureIds: string[];
   hoverFeature: string | null;
-  onUnlink: (id: string) => void;
+  onUnlink: (id: string) => Promise<void>;
   onHoverStart: (id: string) => void;
   onHoverEnd: () => void;
 }) {
+  const [unlinkFailed, setUnlinkFailed] = useState(false);
   const rows = linkedFeatureIds.flatMap((id) => {
     const feature = features.find((item) => String(item.id) === id);
     if (!feature) return [];
@@ -149,33 +171,31 @@ function ActionFeatures({
           features={features}
           pressed={false}
           hovered={hoverFeature === row.id}
-          onRemove={() => onUnlink(row.id)}
+          onRemove={async () => {
+            setUnlinkFailed(false);
+            try {
+              await onUnlink(row.id);
+            } catch {
+              setUnlinkFailed(true);
+            }
+          }}
           removeLabel={`Unlink ${row.name}`}
           onHoverStart={() => onHoverStart(row.id)}
           onHoverEnd={onHoverEnd}
         />
       ))}
+      {unlinkFailed ? <p role="alert" className="template-label-small text-red-700">Could not unlink the stand.</p> : null}
     </section>
   );
 }
 
 // A blank name stays as it is. Delete does not clear an action name.
-function saveName(
+async function saveName(
   id: number,
   name: string,
   change: TextFieldChange,
-  renameAction: (id: number, name: string) => void,
+  renameAction: (id: number, name: string) => Promise<void>,
 ) {
-  if (change.action === "delete") return;
-  if (change.text.toLowerCase() === name.toLowerCase()) return;
-  renameAction(id, change.text);
-}
-
-// An empty description is stored as an empty string.
-function saveDescription(
-  id: number,
-  change: TextFieldChange,
-  describeAction: (id: number, description: string) => void,
-) {
-  describeAction(id, change.action === "delete" ? "" : change.text);
+  if (change.action === "delete" || change.text === name) return;
+  await renameAction(id, change.text);
 }

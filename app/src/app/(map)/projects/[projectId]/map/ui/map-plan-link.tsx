@@ -19,7 +19,7 @@ export function MapPlanLink({
   children: ReactNode;
 }) {
   const router = useRouter();
-  const { projectId, waitForFeatureWrites } = useMap();
+  const { projectId, waitForFeatureWrites, waitForActionWrites } = useMap();
   const query = new URLSearchParams();
   if (standId) query.set("stand", standId);
   if (readOnly) query.set("view", "read");
@@ -33,8 +33,10 @@ export function MapPlanLink({
       className={className}
       onNavigate={(event) => {
         event.preventDefault();
-        // A newly drawn polygon or rename may still be queued for Supabase.
-        void waitForFeatureWrites().then(() => router.push(href));
+        // Wait for pending polygon and action changes before Plan loads its snapshot.
+        void Promise.all([waitForFeatureWrites(), waitForActionWrites()]).then(([, actionsSaved]) => {
+          if (actionsSaved) router.push(href);
+        });
       }}
     >
       {children}

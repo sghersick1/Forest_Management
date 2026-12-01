@@ -9,9 +9,9 @@ export type TextFieldChange =
   | { action: "delete" };
 
 // Picks create, update, or delete. An unchanged value writes nothing.
-export function textFieldChange(saved: string, draft: string): TextFieldChange | null {
-  const previous = saved.trim();
-  const next = draft.trim();
+export function textFieldChange(saved: string, draft: string, preserveWhitespace = false): TextFieldChange | null {
+  const previous = preserveWhitespace ? saved : saved.trim();
+  const next = preserveWhitespace ? draft : draft.trim();
   if (next === previous) return null;
   if (next === "") return { action: "delete" };
   if (previous === "") return { action: "create", text: next };

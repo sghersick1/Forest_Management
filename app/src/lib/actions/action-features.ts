@@ -27,7 +27,8 @@ export async function getActionFeatures(
     .from("action_features")
     .select("action_id, map_feature_id")
     .eq("project_id", projectId)
-    .order("action_id", { ascending: true });
+    .order("action_id", { ascending: true })
+    .order("map_feature_id", { ascending: true });
 
   if (error) {
     throw new Error(error.message);
@@ -47,11 +48,10 @@ export async function linkActionFeature(
   supabase: SupabaseClient,
 ): Promise<void> {
   assertLink(projectId, actionId, featureId);
-  const { error } = await supabase.from("action_features").insert({
-    action_id: actionId,
-    project_id: projectId,
-    map_feature_id: featureId,
-  });
+  const { error } = await supabase.from("action_features").upsert(
+    { action_id: actionId, project_id: projectId, map_feature_id: featureId },
+    { onConflict: "action_id,map_feature_id", ignoreDuplicates: true },
+  );
   if (error) {
     throw new Error(error.message);
   }

@@ -1,6 +1,8 @@
 "use client";
 
 import { ParagraphField } from "@/app/components/texts/paragraph-field";
+import { actionsForStand } from "@/lib/actions/action-feature-links";
+import { StandManagementActions } from "../../actions/stand-management-actions";
 import { useMap } from "../state/map-context";
 import { polygonAcres, formatAcres } from "../logic/polygon-acres";
 import { FeatureName } from "./feature-name";
@@ -14,7 +16,10 @@ const fieldCardClassName =
   "shrink-0 rounded-[4px] border border-border-map bg-surface-canvas px-2 py-1 focus-within:border-border-selected";
 
 export function FeatureDetails() {
-  const { projectId, canEditStands, features, selectedFeature, describeFeature } = useMap();
+  const {
+    projectId, canEditStands, features, selectedFeature, describeFeature, actions, actionFeatureLinks,
+    setRightSidebarOpen, setSelectedAction, setHoverAction,
+  } = useMap();
   const feature = features.find((item) => String(item.id) === selectedFeature);
   if (selectedFeature === null || !feature) return null;
 
@@ -56,6 +61,16 @@ export function FeatureDetails() {
       {feature.geometry.type === "Polygon" ? (
         <>
           <StandPlanPreview key={selectedFeature} projectId={projectId} standId={selectedFeature} description={description} />
+          <div className={fieldCardClassName} onKeyDown={(event) => event.stopPropagation()} onKeyUp={(event) => event.stopPropagation()}>
+            <StandManagementActions
+              actions={actionsForStand(actions, actionFeatureLinks, selectedFeature)}
+              onOpenAction={(id) => {
+                setRightSidebarOpen(true);
+                setSelectedAction(id);
+              }}
+              onHoverAction={setHoverAction}
+            />
+          </div>
           <MapPlanLink
             standId={selectedFeature}
             readOnly

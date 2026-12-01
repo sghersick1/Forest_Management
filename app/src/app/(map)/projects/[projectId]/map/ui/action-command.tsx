@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useMap } from "../state/map-context";
+import { ActionDescription } from "../../actions/action-description";
 import { ActionDetails } from "./action-details";
 import { editedLabel } from "../logic/action-edited";
 
@@ -15,7 +16,7 @@ const headerButtonClass =
 
 // Every action. A row opens that action's details.
 export function ActionList({ featureId }: { featureId?: string } = {}) {
-  const { actions, selectedAction, hoverAction, setHoverAction, setSelectedAction, createAction, setContextMenu, actionFeatureLinks, features, selectedFeature, actionFilterIds, setActionFilterIds } = useMap();
+  const { canEditStands, actions, selectedAction, hoverAction, setHoverAction, setSelectedAction, createAction, setContextMenu, actionFeatureLinks, features, selectedFeature, actionFilterIds, setActionFilterIds } = useMap();
 
   const [actionQuery, setActionQuery] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
@@ -70,6 +71,7 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
             })}</div>
           </div> : null}
         </div>
+        {canEditStands ? (
         <button
           type="button"
           aria-label="Add action"
@@ -85,11 +87,12 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
         >
           <img src="/icons/map/add-outline.svg" alt="" width={18} height={18} className="shrink-0" />
         </button>
+        ) : null}
           </>
         )}
       </div>
       {createError ? <p role="alert" className="template-body-small px-4 py-2 text-text-primary">{createError}</p> : null}
-      {selectedAction !== null ? <div className="min-h-0 flex-1"><ActionDetails /></div> : <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto bg-transparent px-2 py-2">
+      {selectedAction !== null ? <div className="min-h-0 flex-1"><ActionDetails key={selectedAction} /></div> : <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto bg-transparent px-2 py-2">
         {visibleActions.map((action) => {
           const hovered = hoverAction === action.id;
           return (
@@ -99,7 +102,7 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
               tabIndex={0}
               onMouseEnter={() => setHoverAction(action.id)}
               onMouseLeave={() => setHoverAction(null)}
-              onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); setContextMenu({ kind: "action", id: action.id, x: event.clientX, y: event.clientY }); }}
+              onContextMenu={canEditStands ? (event) => { event.preventDefault(); event.stopPropagation(); setContextMenu({ kind: "action", id: action.id, x: event.clientX, y: event.clientY }); } : undefined}
               onClick={() => setSelectedAction(action.id)}
               onKeyDown={(event) => {
                 if (event.target !== event.currentTarget) return;
@@ -117,9 +120,9 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
                   <span className="sr-only">edited </span>
                   {editedLabel(new Date(action.editedAt), new Date())}
                 </p>
-                <ActionRowMenu id={action.id} name={action.name} open={hovered} />
+                {canEditStands ? <ActionRowMenu id={action.id} name={action.name} open={hovered} /> : null}
               </div>
-              {action.description.trim() ? <p className="template-body-small line-clamp-2 w-full text-text-secondary">{action.description}</p> : null}
+              <ActionDescription value={action.description} />
             </div>
           );
         })}

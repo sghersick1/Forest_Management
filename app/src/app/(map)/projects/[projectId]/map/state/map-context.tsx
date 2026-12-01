@@ -10,8 +10,7 @@ import type { GeoJSONStoreFeatures } from "terra-draw";
 import type { ProjectAction } from "@/lib/actions/actions";
 import { highlightedFeatureIds, linkedFeatureIds, type ActionFeatureLink } from "@/lib/actions/action-feature-links";
 import { keptHoverId, keptSelectedId, selectedForTool } from "../sketch/kinds/polygon/hit";
-import { useActionFeatures } from "../data/use-action-features";
-import { useMapActions } from "../data/use-map-actions";
+import { useProjectActions } from "@/lib/actions/use-project-actions";
 import { useMapFeatures } from "../data/use-map-features";
 
 export type MapTool = "pointer" | "polygon" | "point";
@@ -23,6 +22,7 @@ type MapContextValue = {
   projectTitle: string;
   canEditStands: boolean;
   waitForFeatureWrites: () => Promise<void>;
+  waitForActionWrites: () => Promise<boolean>;
   contextMenu: MapMenu | null;
   setContextMenu: (menu: MapMenu | null) => void;
   leftSidebarOpen: boolean;
@@ -52,8 +52,8 @@ type MapContextValue = {
   createAction: (featureId?: string) => Promise<void>;
   renameNewAction: number | null;
   setRenameNewAction: (id: number | null) => void;
-  renameAction: (id: number, name: string) => void;
-  describeAction: (id: number, description: string) => void;
+  renameAction: (id: number, name: string) => Promise<void>;
+  describeAction: (id: number, description: string) => Promise<void>;
   selectedAction: number | null;
   setSelectedAction: (id: number | null) => void;
   linking: boolean;
@@ -62,6 +62,8 @@ type MapContextValue = {
   linkedFeatureIds: string[];
   highlightedFeatureIds: string[];
   toggleLinkedFeature: (featureId: string) => void;
+  setActionStandLinked: (actionId: number, standId: string, linked: boolean) => Promise<void>;
+  actionLinkError: boolean;
 };
 
 const MapContext = createContext<MapContextValue | null>(null);
@@ -98,41 +100,48 @@ export function MapProvider({
   const [selectedAction, setSelectedActionState] = useState<number | null>(null);
   const [actionFilterIds, setActionFilterIds] = useState<string[]>([]);
   const [renameNewAction, setRenameNewAction] = useState<number | null>(null);
-  const { actions, renameAction, describeAction, createAction: insertAction, deleteAction } = useMapActions(projectId, initialActions);
-  const { links, toggleLinkedFeature: toggleActionFeature, linkFeature } = useActionFeatures(
-    projectId,
-    initialActionFeatures,
-  );
+  const [failedLinkAction, setFailedLinkAction] = useState<number | null>(null);
   const { features, insertFeature: storeFeature, updateFeature, deleteFeature: removeFeature, renameFeature, describeFeature, waitForFeatureWrites } = useMapFeatures(
     projectId,
     initialFeatures,
   );
+
+  const {
+    actions, links, renameAction, describeAction, createAction: insertAction,
+    deleteAction, setFeatureLinked, waitForActionWrites,
+  } = useProjectActions(projectId, initialActions, initialActionFeatures, waitForFeatureWrites);
 
   // Finish drawing by opening the new feature for naming.
   const insertFeature = async (feature: GeoJSONStoreFeatures) => {
     const id = String(feature.id);
     if (features.some((item) => String(item.id) === id)) return;
     const linkingAction = linking ? selectedAction : null;
-    const saved = storeFeature(feature);
+    void storeFeature(feature);
     setToolState("pointer");
     if (linkingAction === null) setLinkingState(false);
     setSelectedFeatureState(id);
     setRenameNewFeature(id);
     if (linkingAction !== null) {
       try {
-        await saved;
-        toggleActionFeature(linkingAction, id);
-      } catch (error) { console.error(error); }
+        await setFeatureLinked(linkingAction, id, true);
+      } catch { setFailedLinkAction(linkingAction); }
     }
   };
 
   const createAction = async (featureId?: string) => {
     const featureToLink = featureId ?? selectedFeature;
     const id = await insertAction();
-    if (featureToLink !== null) await linkFeature(id, featureToLink);
     setSelectedActionState(id);
     setLinkingState(false);
     setRenameNewAction(id);
+    setFailedLinkAction(null);
+    if (featureToLink !== null) {
+      try {
+        await setFeatureLinked(id, featureToLink, true);
+      } catch {
+        setFailedLinkAction(id);
+      }
+    }
   };
 
   const featureIds = features.map((feature) => String(feature.id));
@@ -165,7 +174,7 @@ export function MapProvider({
   };
 
   const setContextMenu = useCallback((menu: MapMenu | null) => {
-    if (menu?.kind !== "feature" || canEditStands) setContextMenuState(menu);
+    if (menu === null || canEditStands) setContextMenuState(menu);
   }, [canEditStands]);
 
   const deleteFeature = useCallback((id: string) => {
@@ -188,12 +197,13 @@ export function MapProvider({
   const setSelectedAction = (id: number | null) => {
     setSelectedActionState(id);
     setLinkingState(false);
+    setFailedLinkAction(null);
     if (id === null) setHoverAction(null);
   };
 
   // Turns link mode on for the selected action. Clears the feature selection first.
   const setLinking = (next: boolean) => {
-    if (next && selectedAction === null) return;
+    if (next && (!canEditStands || selectedAction === null)) return;
     if (next) {
       setSelectedFeature(null);
       setToolState("pointer");
@@ -203,8 +213,9 @@ export function MapProvider({
 
   // Links or unlinks one feature on the selected action.
   const toggleLinkedFeature = (featureId: string) => {
-    if (selectedAction === null) return;
-    toggleActionFeature(selectedAction, featureId);
+    if (!canEditStands || selectedAction === null) return;
+    setFailedLinkAction(null);
+    void setFeatureLinked(selectedAction, featureId).catch(() => setFailedLinkAction(selectedAction));
   };
 
   return (
@@ -214,6 +225,7 @@ export function MapProvider({
         projectTitle,
         canEditStands,
         waitForFeatureWrites,
+        waitForActionWrites,
         contextMenu,
         setContextMenu,
         leftSidebarOpen,
@@ -253,6 +265,8 @@ export function MapProvider({
         linkedFeatureIds: featureLinks,
         highlightedFeatureIds: highlightedLinks,
         toggleLinkedFeature,
+        setActionStandLinked: setFeatureLinked,
+        actionLinkError: failedLinkAction !== null && failedLinkAction === selectedAction,
       }}
     >
       {children}

@@ -19,12 +19,14 @@ export function ParagraphField({
   placeholder = "Add a description",
   ariaLabel = "Description",
   className,
+  preserveWhitespace = false,
 }: {
   value: string;
   onText: (change: TextFieldChange) => void;
   placeholder?: string;
   ariaLabel?: string;
   className?: string;
+  preserveWhitespace?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
@@ -47,7 +49,7 @@ export function ParagraphField({
       setEditing(false);
       return;
     }
-    const change = textFieldChange(value, draft);
+    const change = textFieldChange(value, draft, preserveWhitespace);
     setEditing(false);
     if (change) onText(change);
   }

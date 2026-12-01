@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import type { ProjectAction } from "@/lib/actions/actions";
+import { StandManagementActions } from "../actions/stand-management-actions";
 import type { MapFeature } from "@/lib/maps/map-features";
 import { SentenceField } from "@/app/components/texts/sentence-field";
 import { polygonAcres, formatAcres } from "../map/logic/polygon-acres";
@@ -9,6 +11,7 @@ import { StandDocumentContent } from "./stand-document-content";
 
 export function StandEditor({
   feature,
+  actions,
   initialContent,
   canEdit,
   mapHref,
@@ -17,6 +20,7 @@ export function StandEditor({
   onContentChange,
 }: {
   feature: MapFeature;
+  actions: ProjectAction[];
   initialContent: unknown[] | undefined;
   canEdit: boolean;
   mapHref: string;
@@ -68,6 +72,9 @@ export function StandEditor({
           canEdit={canEdit}
           onContentChange={(content) => onContentChange(feature.id, content)}
         />
+        <div className="mt-6 border-t border-border-map px-8 pt-4">
+          <StandManagementActions actions={actions} />
+        </div>
       </div>
     </section>
   );

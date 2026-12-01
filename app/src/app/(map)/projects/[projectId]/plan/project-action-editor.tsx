@@ -2,17 +2,29 @@
 
 import { useState } from "react";
 import type { ProjectAction } from "@/lib/actions/actions";
-import { ParagraphField } from "@/app/components/texts/paragraph-field";
+import { linkedFeatureIds, type ActionFeatureLink } from "@/lib/actions/action-feature-links";
+import { ActionDescriptionField } from "../actions/action-description";
+import { AssociatedStands, type StandOption } from "../actions/associated-stands";
 import { SentenceField } from "@/app/components/texts/sentence-field";
 
 export function ProjectActionEditor({
   action,
   canEdit,
+  autoEdit,
+  onEditFocus,
+  stands,
+  links,
+  onLink,
   onRename,
   onDescribe,
 }: {
   action: ProjectAction;
   canEdit: boolean;
+  autoEdit: boolean;
+  onEditFocus: () => void;
+  stands: StandOption[];
+  links: ActionFeatureLink[];
+  onLink: (id: number, standId: string, linked: boolean) => Promise<void>;
   onRename: (id: number, name: string) => Promise<void>;
   onDescribe: (id: number, description: string) => Promise<void>;
 }) {
@@ -34,6 +46,8 @@ export function ProjectActionEditor({
         <SentenceField
           value={action.name}
           ariaLabel="Action name"
+          autoEdit={autoEdit}
+          onEditFocus={onEditFocus}
           className="template-body-large-emphasized rounded px-1 text-left text-text-primary"
           onText={(change) => {
             if (change.action !== "delete" && change.text.trim() && change.text !== action.name) {
@@ -44,24 +58,18 @@ export function ProjectActionEditor({
       ) : (
         <h3 className="template-body-large-emphasized text-text-primary">{action.name}</h3>
       )}
-      {canEdit ? (
-        <div className="mt-2">
-          <ParagraphField
-            value={action.description}
-            ariaLabel={`Description for ${action.name}`}
-            placeholder="Add action details"
-            className="template-body-medium min-h-8 w-full resize-y rounded border border-transparent bg-transparent px-1 py-1 text-text-secondary hover:border-border-map focus:border-border-selected focus:outline-none"
-            onText={(change) => {
-              const description = change.action === "delete" ? "" : change.text;
-              if (description !== action.description) {
-                void save(() => onDescribe(action.id, description));
-              }
-            }}
-          />
-        </div>
-      ) : action.description ? (
-        <p className="template-body-medium mt-2 whitespace-pre-wrap text-text-secondary">{action.description}</p>
-      ) : null}
+      <div className="mt-2 space-y-2">
+        <ActionDescriptionField
+          value={action.description}
+          name={action.name}
+          onSave={canEdit ? (description) => onDescribe(action.id, description) : undefined}
+        />
+        <AssociatedStands
+          stands={stands}
+          selectedIds={linkedFeatureIds(links, action.id, stands.map((stand) => stand.id))}
+          onChange={canEdit ? (standId, linked) => onLink(action.id, standId, linked) : undefined}
+        />
+      </div>
       {error ? <p role="alert" className="template-label-small mt-1 text-red-700">Could not save this action.</p> : null}
     </section>
   );

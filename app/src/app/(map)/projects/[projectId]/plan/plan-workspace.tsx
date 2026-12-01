@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import type { ProjectAction } from "@/lib/actions/actions";
 import type { MapFeature } from "@/lib/maps/map-features";
 import { renameMapFeature } from "@/lib/maps/map-actions";
-import { describeProjectAction as saveActionDescription, renameProjectAction as saveActionName } from "@/lib/actions/update-action";
+import { actionsForStand, type ActionFeatureLink } from "@/lib/actions/action-feature-links";
+import { useProjectActions } from "@/lib/actions/use-project-actions";
 import {
   createProjectDocumentSection,
   updateProjectDocumentSection,
@@ -29,6 +30,7 @@ export function PlanWorkspace({
   features,
   documents,
   actions,
+  actionLinks,
   sections: initialSections,
   selectedId,
   draftUserId,
@@ -40,6 +42,7 @@ export function PlanWorkspace({
   features: MapFeature[];
   documents: Record<string, unknown[]>;
   actions: ProjectAction[];
+  actionLinks: ActionFeatureLink[];
   sections: ProjectDocumentSection[];
   selectedId: string | null;
   draftUserId?: string;
@@ -51,11 +54,17 @@ export function PlanWorkspace({
   const [activeSection, setActiveSection] = useState<"full" | "property" | "stand" | "actions" | "resources" | "section">(selectedId ? "stand" : "full");
   const [standFeatures, setStandFeatures] = useState(features);
   const [sections, setSections] = useState(initialSections);
-  const [projectActions, setProjectActions] = useState(actions);
+  const {
+    actions: projectActions, links, renameAction, describeAction,
+    createAction, setFeatureLinked, hasPendingWrites, waitForActionWrites,
+  } = useProjectActions(projectId, actions, actionLinks);
   const [propertyFields, setPropertyFields] = useState(overviewFields);
   const [sectionId, setSectionId] = useState<string | null>(null);
   const [sectionError, setSectionError] = useState(false);
   const [addingSection, setAddingSection] = useState(false);
+  const [addingAction, setAddingAction] = useState(false);
+  const [actionCreateError, setActionCreateError] = useState(false);
+  const [newActionId, setNewActionId] = useState<number | null>(null);
   const canEdit = Boolean(draftUserId);
 
   const [saveQueue] = useState(() => createPlanSaveQueue(
@@ -127,9 +136,11 @@ export function PlanWorkspace({
   };
 
   const saveBeforeNavigation = (href: string) => (event: { preventDefault: () => void }) => {
-    if (!saveQueue.hasPending()) return;
+    if (!saveQueue.hasPending() && !hasPendingWrites()) return;
     event.preventDefault();
-    void saveQueue.saveAll().then((saved) => { if (saved) router.push(href); });
+    void Promise.all([saveQueue.saveAll(), waitForActionWrites()]).then(([planSaved, actionsSaved]) => {
+      if (planSaved && actionsSaved) router.push(href);
+    });
   };
 
   const changeDocument = (key: DocumentKey, content: unknown[]) => {
@@ -151,30 +162,6 @@ export function PlanWorkspace({
     }
   };
 
-  const renameAction = async (id: number, name: string) => {
-    const previous = projectActions.find((action) => action.id === id);
-    if (!previous) throw new Error("Action could not be found.");
-    setProjectActions((current) => current.map((action) => action.id === id ? { ...action, name } : action));
-    try {
-      await saveActionName(projectId, id, name);
-    } catch (error) {
-      setProjectActions((current) => current.map((action) => action.id === id && action.name === name ? { ...action, name: previous.name } : action));
-      throw error;
-    }
-  };
-
-  const describeAction = async (id: number, description: string) => {
-    const previous = projectActions.find((action) => action.id === id);
-    if (!previous) throw new Error("Action could not be found.");
-    setProjectActions((current) => current.map((action) => action.id === id ? { ...action, description } : action));
-    try {
-      await saveActionDescription(projectId, id, description);
-    } catch (error) {
-      setProjectActions((current) => current.map((action) => action.id === id && action.description === description ? { ...action, description: previous.description } : action));
-      throw error;
-    }
-  };
-
   const addSection = async () => {
     if (addingSection) return;
     setAddingSection(true);
@@ -192,11 +179,60 @@ export function PlanWorkspace({
     }
   };
 
+  const addAction = async () => {
+    if (!canEdit || addingAction) return;
+    setAddingAction(true);
+    setActionCreateError(false);
+    try {
+      setNewActionId(await createAction());
+    } catch {
+      setActionCreateError(true);
+    } finally {
+      setAddingAction(false);
+    }
+  };
+
   const selectSection = (id: string) => {
     setSectionId(id);
     setActiveSection("section");
   };
   const activeResource = sections.find((section) => section.id === sectionId);
+
+  const actionEditors = (
+    <>
+      {canEdit ? (
+        <div className="mb-4">
+          <button
+            type="button"
+            disabled={addingAction}
+            onClick={() => void addAction()}
+            className="template-body-small cursor-pointer rounded-[4px] bg-(--plan-control) px-3 py-1.5 text-(--plan-accent) hover:bg-(--plan-selected) disabled:opacity-50"
+          >
+            {addingAction ? "Adding action…" : "Add action"}
+          </button>
+          {actionCreateError ? <p role="alert" className="template-label-small mt-1 text-red-700">Could not create action. Please try again.</p> : null}
+        </div>
+      ) : null}
+      {projectActions.length ? (
+        <div className="flex flex-col gap-6">
+          {projectActions.map((action) => (
+            <ProjectActionEditor
+              key={action.id}
+              action={action}
+              canEdit={canEdit}
+              autoEdit={action.id === newActionId}
+              onEditFocus={() => setNewActionId(null)}
+              stands={standFeatures}
+              links={links}
+              onLink={setFeatureLinked}
+              onRename={renameAction}
+              onDescribe={describeAction}
+            />
+          ))}
+        </div>
+      ) : <p className="template-body-medium text-text-secondary">No actions have been added.</p>}
+    </>
+  );
 
   const heading = activeSection === "stand" ? active?.name
     : activeSection === "property" ? "Property Overview"
@@ -285,14 +321,14 @@ export function PlanWorkspace({
                 feature.id, saveState.content[`stand:${feature.id}`] ?? documents[feature.id],
               ]))}
               actions={projectActions}
+              links={links}
+              actionEditors={actionEditors}
               sections={sections.map(sectionWithDraft)}
               canEdit={canEdit}
               onSelectStand={selectStand}
               onContentChange={(id, content) => changeDocument(`stand:${id}`, content)}
               onSectionContentChange={(id, content) => changeDocument(`section:${id}`, content)}
               onSaveOverviewField={saveOverviewField}
-              onRenameAction={renameAction}
-              onDescribeAction={describeAction}
             />
           ) : activeSection === "property" ? (
             <section aria-label="Property Overview" className="min-h-0 flex-1 overflow-y-auto px-2 sm:px-6">
@@ -307,11 +343,7 @@ export function PlanWorkspace({
             <section aria-label="Management Actions" className="min-h-0 flex-1 overflow-y-auto px-2 sm:px-6">
               <div className="plan-sheet mx-auto w-full max-w-[860px] px-5 py-8 sm:px-10">
                 <SectionHeading title="Management Actions" />
-                {projectActions.length ? (
-                  <div className="mt-6 flex flex-col gap-6">
-                    {projectActions.map((action) => <ProjectActionEditor key={action.id} action={action} canEdit={canEdit} onRename={renameAction} onDescribe={describeAction} />)}
-                  </div>
-                ) : <p className="template-body-medium mt-6 text-text-secondary">No actions have been added.</p>}
+                <div className="mt-6">{actionEditors}</div>
               </div>
             </section>
           ) : activeSection === "resources" ? (
@@ -342,6 +374,7 @@ export function PlanWorkspace({
             <StandEditor
               key={active.id}
               feature={active}
+              actions={actionsForStand(projectActions, links, active.id)}
               initialContent={saveState.content[`stand:${active.id}`] ?? documents[active.id]}
               canEdit={canEdit}
               mapHref={mapHref}

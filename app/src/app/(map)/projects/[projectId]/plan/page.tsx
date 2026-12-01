@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { getActionFeatures } from "@/lib/actions/action-features";
 import { getProjectActions } from "@/lib/actions/actions";
 import { getMap } from "@/lib/maps/maps";
 import { getProjectDocumentSections } from "@/lib/projects/project-document-sections";
@@ -43,9 +44,10 @@ async function PlanLoader({
   ]);
   if (!project || !map || !access) notFound();
 
-  const [documents, actions, sections] = await Promise.all([
+  const [documents, actions, actionLinks, sections] = await Promise.all([
     getStandDocuments(id, supabase),
     getProjectActions(id, supabase),
+    getActionFeatures(id, supabase),
     getProjectDocumentSections(id),
   ]);
 
@@ -73,6 +75,7 @@ async function PlanLoader({
       features={map.features}
       documents={documents}
       actions={actions}
+      actionLinks={actionLinks}
       sections={sections}
       selectedId={selectedId}
       draftUserId={canEdit && !readOnly ? access.userId : undefined}

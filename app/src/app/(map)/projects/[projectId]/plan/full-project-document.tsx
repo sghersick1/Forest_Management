@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+import { actionsForStand, type ActionFeatureLink } from "@/lib/actions/action-feature-links";
 import type { ProjectAction } from "@/lib/actions/actions";
 import type { MapFeature } from "@/lib/maps/map-features";
 import type { ProjectOverviewFieldKey } from "@/lib/projects/update-project-overview";
@@ -7,7 +9,7 @@ import type { ProjectDocumentSection } from "@/lib/projects/project-document-sec
 import { formatAcres, polygonAcres } from "../map/logic/polygon-acres";
 import { PlanBlockEditor, StandDocumentContent } from "./stand-document-content";
 import { EditableProjectOverview, type OverviewField } from "./editable-project-overview";
-import { ProjectActionEditor } from "./project-action-editor";
+import { StandManagementActions } from "../actions/stand-management-actions";
 
 export function FullProjectDocument({
   projectTitle,
@@ -15,28 +17,28 @@ export function FullProjectDocument({
   features,
   documents,
   actions,
+  links,
+  actionEditors,
   sections,
   canEdit,
   onSelectStand,
   onContentChange,
   onSectionContentChange,
   onSaveOverviewField,
-  onRenameAction,
-  onDescribeAction,
 }: {
   projectTitle: string;
   overviewFields: OverviewField[];
   features: MapFeature[];
   documents: Record<string, unknown[] | undefined>;
   actions: ProjectAction[];
+  links: ActionFeatureLink[];
+  actionEditors: ReactNode;
   sections: ProjectDocumentSection[];
   canEdit: boolean;
   onSelectStand: (id: string) => void;
   onContentChange: (id: string, content: unknown[]) => void;
   onSectionContentChange: (id: string, content: unknown[]) => void;
   onSaveOverviewField: (key: ProjectOverviewFieldKey, value: string) => Promise<void>;
-  onRenameAction: (id: number, name: string) => Promise<void>;
-  onDescribeAction: (id: number, description: string) => Promise<void>;
 }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-2 sm:px-6">
@@ -70,6 +72,9 @@ export function FullProjectDocument({
                   canEdit={canEdit}
                   onContentChange={(content) => onContentChange(feature.id, content)}
                 />
+                <div className="mt-4 px-8">
+                  <StandManagementActions actions={actionsForStand(actions, links, feature.id)} />
+                </div>
               </section>
             );
           }) : <p className="template-body-medium text-text-secondary">Create a stand on the map to begin its plan.</p>}
@@ -77,11 +82,7 @@ export function FullProjectDocument({
 
         <section aria-labelledby="whole-actions">
           <h2 id="whole-actions" className="template-title-medium mb-4 text-(--plan-accent)">Management Actions</h2>
-          {actions.length ? (
-            <div className="flex flex-col gap-6">
-              {actions.map((action) => <ProjectActionEditor key={action.id} action={action} canEdit={canEdit} onRename={onRenameAction} onDescribe={onDescribeAction} />)}
-            </div>
-          ) : <p className="template-body-medium text-text-secondary">No actions have been added.</p>}
+          {actionEditors}
         </section>
         {sections.map((section) => (
           <section key={section.id} className="mt-7 border-t border-border-map pt-7">

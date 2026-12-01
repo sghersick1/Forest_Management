@@ -60,7 +60,9 @@ export async function renameProjectAction(
       edited_at: new Date().toISOString(),
     })
     .eq("id", id)
-    .eq("project_id", projectId);
+    .eq("project_id", projectId)
+    .select("id")
+    .single();
 
   if (error) {
     throw new Error(error.message);
@@ -81,11 +83,13 @@ export async function describeProjectAction(
   const { error } = await supabase
     .from("actions")
     .update({
-      description: description.trim(),
+      description,
       edited_at: new Date().toISOString(),
     })
     .eq("id", id)
-    .eq("project_id", projectId);
+    .eq("project_id", projectId)
+    .select("id")
+    .single();
 
   if (error) {
     throw new Error(error.message);
