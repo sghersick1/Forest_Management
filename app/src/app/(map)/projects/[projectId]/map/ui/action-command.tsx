@@ -183,6 +183,7 @@ function ActionRow({
       ref={rowRef}
       role="button"
       tabIndex={0}
+      data-testid="action-list-item"
       onMouseEnter={() => onHover(id)}
       onMouseLeave={() => onHover(null)}
       onContextMenu={onContextMenu}

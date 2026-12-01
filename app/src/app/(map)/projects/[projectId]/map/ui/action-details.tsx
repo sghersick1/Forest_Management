@@ -12,8 +12,10 @@ import { keepMapSelection } from "@/app/components/texts/text-field-change";
 import { actionTitleForEditor, actionTitleRename } from "@/lib/actions/action-title";
 import { useMap } from "../state/map-context";
 import { useActionEdits } from "../state/action-edits";
+import { ActionResourceCards } from "./action-resource-cards";
 import { ActionStatusButton } from "./action-status";
 import { FeatureListRow } from "./feature-list-row";
+import { ResourcesLibrary } from "./resources-library";
 
 const toolButtonClass =
   "flex size-6 shrink-0 items-center justify-center rounded-full text-text-tertiary focus-visible:outline-offset-2 focus-visible:outline-2 focus-visible:outline-border-selected";
@@ -48,6 +50,8 @@ export function ActionDetails({
   } = useMap();
   const { renameAction, describeAction } = useActionEdits();
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
+  const [resourcesOpen, setResourcesOpen] = useState(false);
+  const resourcesButtonRef = useRef<HTMLButtonElement>(null);
   const cancelTitle = useRef(false);
 
   if (selectedAction === null) return null;
@@ -68,7 +72,14 @@ export function ActionDetails({
         />
         {canEdit ? (
           <>
-            <button type="button" aria-label="Resources" aria-disabled="true" tabIndex={-1} className={`${toolButtonClass} action-detail-pill bg-surface-canvas`}>
+            <button
+              ref={resourcesButtonRef}
+              type="button"
+              aria-label="Resources"
+              aria-pressed={resourcesOpen}
+              onClick={() => setResourcesOpen((open) => !open)}
+              className={`${toolButtonClass} action-detail-pill cursor-pointer bg-surface-canvas aria-pressed:bg-surface-action-linked`}
+            >
               <Image src="/icons/map/action-resources.svg" alt="" width={14} height={14} />
             </button>
             <button
@@ -131,17 +142,26 @@ export function ActionDetails({
             onHoverEnd={() => setHoverFeature(null)}
           />
         ) : (
-          <section aria-label="Action description" className="mt-1">
-            <ParagraphField
-              value={action.description}
-              placeholder="Add description..."
-              readOnly={!canEdit}
-              onText={(change) => describeAction(action.id, change.action === "delete" ? "" : change.text)}
-              className={descriptionClass}
-            />
-          </section>
+          <>
+            <section aria-label="Action description" className="mt-1">
+              <ParagraphField
+                value={action.description}
+                placeholder="Add description..."
+                readOnly={!canEdit}
+                onText={(change) => describeAction(action.id, change.action === "delete" ? "" : change.text)}
+                className={descriptionClass}
+              />
+            </section>
+            <ActionResourceCards />
+          </>
         )}
       </div>
+      {resourcesOpen ? (
+        <ResourcesLibrary
+          anchor={resourcesButtonRef.current}
+          onClose={() => setResourcesOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

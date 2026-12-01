@@ -28,6 +28,8 @@ export async function signIn(page: Page, email: string, password: string, nextPa
 
 export async function openMapAsEditor(page: Page) {
   const env = e2eEnv();
+  const { clearProjectActionResources } = await import("./clear-action-resources");
+  await clearProjectActionResources(env.projectId);
   const path = `/projects/${env.projectId}/map`;
   await signIn(page, env.editorEmail, env.editorPassword, path);
   return env;
