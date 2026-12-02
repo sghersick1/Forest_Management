@@ -14,6 +14,7 @@ import {
   libraryItemsWithAttached,
 } from "@/lib/resources/action-resource-links";
 import { useMap } from "../state/map-context";
+import { POPUP_OVERLAP, placeBesideSidebar, trackBesideSidebar } from "./sidebar-popup-position";
 
 const PANEL_WIDTH = 280;
 
@@ -31,26 +32,6 @@ const fieldClassName = `${fieldBoxClassName} w-full min-w-0 rounded-[4px] border
 const fieldRowClassName = "grid grid-cols-[3rem_minmax(0,1fr)] items-start gap-2";
 
 const fieldLabelClassName = "template-body-small text-text-tertiary";
-
-// Library opens under the button, left edges aligned, same gap and margin as
-// the status menu. Create sits flush on the left of the library. When create is
-// open, library shifts right if needed so both panels stay on screen.
-function panelPositions(anchor: HTMLElement, creating: boolean) {
-  const box = anchor.getBoundingClientRect();
-  const top = Math.min(box.bottom + 6, window.innerHeight - 320);
-  let libraryLeft = Math.min(
-    Math.max(8, box.left),
-    window.innerWidth - PANEL_WIDTH - 8,
-  );
-  if (creating) {
-    libraryLeft = Math.max(libraryLeft, PANEL_WIDTH);
-    libraryLeft = Math.min(libraryLeft, window.innerWidth - PANEL_WIDTH - 8);
-  }
-  return {
-    library: { top, left: libraryLeft },
-    create: { top, left: libraryLeft - PANEL_WIDTH },
-  };
-}
 
 export function ResourcesLibrary({
   anchor,
@@ -77,7 +58,6 @@ export function ResourcesLibrary({
   const [url, setUrl] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [layoutTick, setLayoutTick] = useState(0);
 
   const library = useMemo(
     () =>
@@ -90,16 +70,18 @@ export function ResourcesLibrary({
   const items = libraryItemsWithAttached(filtered, actionResourceLinks, selectedAction);
 
   useLayoutEffect(() => {
-    function onResize() {
-      setLayoutTick((tick) => tick + 1);
-    }
-    window.addEventListener("resize", onResize);
-    window.addEventListener("scroll", onResize, true);
-    return () => {
-      window.removeEventListener("resize", onResize);
-      window.removeEventListener("scroll", onResize, true);
-    };
-  }, []);
+    const library = libraryRef.current;
+    if (!anchor || !library) return;
+    return trackBesideSidebar(anchor, library, () => {
+      const pos = placeBesideSidebar(anchor, library, creating ? PANEL_WIDTH : 0);
+      library.style.top = `${pos.top}px`;
+      library.style.left = `${pos.left}px`;
+      const create = createRef.current;
+      if (!create) return;
+      create.style.top = `${pos.top}px`;
+      create.style.left = `${pos.left - create.offsetWidth + POPUP_OVERLAP}px`;
+    });
+  }, [anchor, creating]);
 
   useLayoutEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -145,9 +127,6 @@ export function ResourcesLibrary({
 
   if (typeof document === "undefined" || !anchor) return null;
 
-  void layoutTick;
-  const { library: libraryPos, create: createPos } = panelPositions(anchor, creating);
-
   return createPortal(
     <>
       <PopupContainer
@@ -155,7 +134,6 @@ export function ResourcesLibrary({
         role="dialog"
         aria-labelledby={libraryTitleId}
         data-testid="resources-library"
-        style={{ top: libraryPos.top, left: libraryPos.left }}
         className={panelClassName}
       >
         <div className={panelHeaderClassName}>
@@ -237,7 +215,6 @@ export function ResourcesLibrary({
           role="dialog"
           aria-labelledby={createTitleId}
           data-testid="resources-create"
-          style={{ top: createPos.top, left: createPos.left }}
           className={panelClassName}
         >
           <div className={panelHeaderClassName}>

@@ -50,12 +50,12 @@ type Tip = { id: ToolId; animate: boolean };
 
 // The tool radio group and its sliding thumb.
 export function MapToolbar() {
-  const { tool, setTool, linking, selectedAction, canEdit } = useMap();
+  const { tool, setTool, selectedAction, canEdit } = useMap();
   const index = tools.findIndex((item) => item.id === tool);
   const thumbX = useCriticallyDamped(index * cell);
   const tip = useToolTip();
 
-  if (!canEdit || (selectedAction !== null && !linking)) return null;
+  if (!canEdit || selectedAction !== null) return null;
 
   // Moves the tool with the arrow keys.
   function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
@@ -84,7 +84,7 @@ export function MapToolbar() {
     >
       <span
         aria-hidden
-        className={`pointer-events-none absolute top-1 left-1 size-8 rounded-[4px] will-change-transform ${linking ? "bg-map-action-linked" : "bg-border-selected"}`}
+        className="pointer-events-none absolute top-1 left-1 size-8 rounded-[4px] bg-border-selected will-change-transform"
         style={{ transform: `translate3d(${thumbX}px,0,0)` }}
       />
       {tools.map((item) => {

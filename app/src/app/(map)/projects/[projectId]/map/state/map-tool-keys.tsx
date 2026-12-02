@@ -3,6 +3,7 @@
 /*
  * Keyboard shortcuts for the map tools.
  * Lowercase v, p, and j work from anywhere on the map page.
+ * While linking, those keys do nothing.
  * Enter and Escape leave link mode.
  */
 
@@ -23,6 +24,12 @@ export function exitsLinking(key: string) {
   return key === "Enter" || key === "Escape";
 }
 
+// v, p, and j change the tool. While linking they do nothing.
+export function toolChangeForKey(key: string, linking: boolean): MapTool | null {
+  if (linking) return null;
+  return toolForKey(key);
+}
+
 // Listens on the window and selects the matching tool.
 export function MapToolKeys() {
   const { tool, setTool, linking, setLinking, canEdit } = useMap();
@@ -39,7 +46,7 @@ export function MapToolKeys() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
       if (isTypingTarget(event.target)) return;
-      const next = toolForKey(event.key);
+      const next = toolChangeForKey(event.key, linkingRef.current);
       if (!next || (!canEditRef.current && next !== "pointer")) return;
       setTool(next);
     };

@@ -97,6 +97,7 @@ export function SketchSession({
     hoverFeature,
     setHoverFeature,
     linking,
+    setLinking,
     highlightedFeatureIds,
     toggleLinkedFeature,
     setContextMenu,
@@ -117,6 +118,7 @@ export function SketchSession({
   const contextMenuRef = useRef(setContextMenu);
   useEffect(() => { contextMenuRef.current = setContextMenu; }, [setContextMenu]);
   const toggleLinkedRef = useRef(toggleLinkedFeature);
+  const setLinkingRef = useRef(setLinking);
   const featuresRef = useRef(features);
   featuresRef.current = features;
   const storedIdsRef = useRef<string[]>([]);
@@ -170,6 +172,10 @@ export function SketchSession({
   useEffect(() => {
     toggleLinkedRef.current = toggleLinkedFeature;
   }, [toggleLinkedFeature]);
+
+  useEffect(() => {
+    setLinkingRef.current = setLinking;
+  }, [setLinking]);
 
   useEffect(() => {
     if (!map) return;
@@ -354,6 +360,7 @@ export function SketchSession({
       pointerDown = containerPoint(host, event);
     };
     // Selects the polygon under a settled pointer click.
+    // In link mode a polygon toggles its link, and a miss leaves link mode.
     const onClick = (event: MouseEvent) => {
       const gesture = pointerGesture({
         kind: "click",
@@ -369,7 +376,10 @@ export function SketchSession({
         if (event.detail > 1) return;
         const dragged = pointerDown ? Math.hypot(point.x - pointerDown.x, point.y - pointerDown.y) : 0;
         if (event.button !== 0 || dragged > clickSlop) return;
-        if (hit === null) return;
+        if (hit === null) {
+          setLinkingRef.current(false);
+          return;
+        }
         toggleLinkedRef.current(String(hit));
         return;
       }

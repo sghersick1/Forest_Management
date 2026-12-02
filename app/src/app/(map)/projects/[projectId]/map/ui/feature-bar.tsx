@@ -79,7 +79,7 @@ export function FeatureBar() {
           </>
         )}
       </header>
-      <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto py-2">
+      <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1.5 py-2">
         {visibleFeatures.map((feature) => {
           const id = String(feature.id);
           const name = typeof feature.properties.name === "string" ? feature.properties.name : id;
