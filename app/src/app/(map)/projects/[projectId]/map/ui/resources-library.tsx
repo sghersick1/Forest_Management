@@ -18,7 +18,7 @@ import { useMap } from "../state/map-context";
 const PANEL_WIDTH = 280;
 
 const iconButtonClassName =
-  "relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-text-primary transition-colors hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary";
+  "relative flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-text-primary transition-colors duration-200 ease-in-out hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary";
 
 const panelClassName = "fixed z-50 flex w-[280px] flex-col overflow-hidden";
 
