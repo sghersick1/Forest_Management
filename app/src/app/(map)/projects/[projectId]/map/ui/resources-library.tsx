@@ -32,13 +32,14 @@ const fieldRowClassName = "grid grid-cols-[3rem_minmax(0,1fr)] items-start gap-2
 
 const fieldLabelClassName = "template-body-small text-text-tertiary";
 
-// Create sits flush on the left of the library. When create is open, library
-// shifts right if needed so both panels stay on screen.
+// Library opens under the button, left edges aligned, same gap and margin as
+// the status menu. Create sits flush on the left of the library. When create is
+// open, library shifts right if needed so both panels stay on screen.
 function panelPositions(anchor: HTMLElement, creating: boolean) {
   const box = anchor.getBoundingClientRect();
-  const top = Math.min(box.bottom + 8, window.innerHeight - 320);
+  const top = Math.min(box.bottom + 6, window.innerHeight - 320);
   let libraryLeft = Math.min(
-    Math.max(8, box.right - PANEL_WIDTH),
+    Math.max(8, box.left),
     window.innerWidth - PANEL_WIDTH - 8,
   );
   if (creating) {
@@ -93,7 +94,11 @@ export function ResourcesLibrary({
       setLayoutTick((tick) => tick + 1);
     }
     window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    window.addEventListener("scroll", onResize, true);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", onResize, true);
+    };
   }, []);
 
   useLayoutEffect(() => {
