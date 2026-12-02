@@ -1,5 +1,6 @@
 /*
- * Database reads and writes for project resources.
+ * Database reads and writes for resources.
+ * A resource belongs to its owner, not to a project. Projects only link to it.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -25,6 +26,8 @@ type ResourceRow = {
   edited_at: string;
 };
 
+const resourceColumns = "id, owner_id, kind, title, description, url, created_at, edited_at";
+
 function mapRow(row: ResourceRow): ProjectResource {
   return {
     id: row.id,
@@ -38,20 +41,16 @@ function mapRow(row: ResourceRow): ProjectResource {
   };
 }
 
-// Resources the caller owns in this project (personal library).
+// Resources the caller owns, across every project (personal library).
 export async function getOwnedResources(
-  projectId: number,
   ownerId: string,
   supabase: SupabaseClient,
 ): Promise<ProjectResource[]> {
-  if (!Number.isInteger(projectId) || !ownerId) {
-    throw new Error("Resources need a project and owner.");
-  }
+  if (!ownerId) throw new Error("Resources need an owner.");
 
   const { data, error } = await supabase
     .from("resources")
-    .select("id, owner_id, kind, title, description, url, created_at, edited_at")
-    .eq("project_id", projectId)
+    .select(resourceColumns)
     .eq("owner_id", ownerId)
     .order("id", { ascending: true });
 
@@ -59,31 +58,48 @@ export async function getOwnedResources(
   return ((data ?? []) as ResourceRow[]).map(mapRow);
 }
 
-// Resources visible in the project (owned or linked to an action).
-export async function getProjectResources(
+// Resources attached to an action in this project, whoever owns them.
+export async function getLinkedProjectResources(
   projectId: number,
   supabase: SupabaseClient,
 ): Promise<ProjectResource[]> {
-  if (!Number.isInteger(projectId)) {
-    throw new Error("Resources need a project.");
-  }
+  if (!Number.isInteger(projectId)) throw new Error("Resources need a project.");
 
   const { data, error } = await supabase
-    .from("resources")
-    .select("id, owner_id, kind, title, description, url, created_at, edited_at")
-    .eq("project_id", projectId)
-    .order("id", { ascending: true });
+    .from("action_resources")
+    .select(`resources(${resourceColumns})`)
+    .eq("project_id", projectId);
 
   if (error) throw new Error(error.message);
-  return ((data ?? []) as ResourceRow[]).map(mapRow);
+
+  const resources: ProjectResource[] = [];
+  for (const row of (data ?? []) as unknown as { resources: ResourceRow | ResourceRow[] | null }[]) {
+    const resource = Array.isArray(row.resources) ? row.resources[0] : row.resources;
+    if (resource) resources.push(mapRow(resource));
+  }
+  return resources;
+}
+
+// Everything the map needs: the caller's library plus what is linked in this project.
+export async function getMapResources(
+  projectId: number,
+  ownerId: string | null,
+  supabase: SupabaseClient,
+): Promise<ProjectResource[]> {
+  const [owned, linked] = await Promise.all([
+    ownerId ? getOwnedResources(ownerId, supabase) : Promise.resolve([]),
+    getLinkedProjectResources(projectId, supabase),
+  ]);
+
+  const byId = new Map<number, ProjectResource>();
+  for (const resource of [...owned, ...linked]) byId.set(resource.id, resource);
+  return [...byId.values()].sort((a, b) => a.id - b.id);
 }
 
 export async function createLinkResource(
-  projectId: number,
   input: { title: string; url: string; description?: string },
   supabase: SupabaseClient,
 ): Promise<ProjectResource> {
-  if (!Number.isInteger(projectId)) throw new Error("Invalid project.");
   const title = normalizeResourceTitle(input.title);
   const url = normalizeResourceUrl(input.url);
   if (!title) throw new Error("Resource title is required.");
@@ -94,13 +110,12 @@ export async function createLinkResource(
   const { data, error } = await supabase
     .from("resources")
     .insert({
-      project_id: projectId,
       kind: "link",
       title,
       url,
       description,
     })
-    .select("id, owner_id, kind, title, description, url, created_at, edited_at")
+    .select(resourceColumns)
     .single();
 
   if (error) throw new Error(error.message);
@@ -108,14 +123,11 @@ export async function createLinkResource(
 }
 
 export async function updateLinkResource(
-  projectId: number,
   id: number,
   input: { title: string; url: string; description?: string },
   supabase: SupabaseClient,
 ): Promise<void> {
-  if (!Number.isInteger(projectId) || !Number.isInteger(id)) {
-    throw new Error("Invalid resource.");
-  }
+  if (!Number.isInteger(id)) throw new Error("Invalid resource.");
   const title = normalizeResourceTitle(input.title);
   const url = normalizeResourceUrl(input.url);
   if (!title) throw new Error("Resource title is required.");
@@ -131,24 +143,13 @@ export async function updateLinkResource(
       description,
       edited_at: new Date().toISOString(),
     })
-    .eq("project_id", projectId)
     .eq("id", id);
 
   if (error) throw new Error(error.message);
 }
 
-export async function deleteResource(
-  projectId: number,
-  id: number,
-  supabase: SupabaseClient,
-): Promise<void> {
-  if (!Number.isInteger(projectId) || !Number.isInteger(id)) {
-    throw new Error("Invalid resource.");
-  }
-  const { error } = await supabase
-    .from("resources")
-    .delete()
-    .eq("project_id", projectId)
-    .eq("id", id);
+export async function deleteResource(id: number, supabase: SupabaseClient): Promise<void> {
+  if (!Number.isInteger(id)) throw new Error("Invalid resource.");
+  const { error } = await supabase.from("resources").delete().eq("id", id);
   if (error) throw new Error(error.message);
 }

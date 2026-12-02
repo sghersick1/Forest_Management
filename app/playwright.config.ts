@@ -6,6 +6,7 @@
  *   E2E_EDITOR_EMAIL / E2E_EDITOR_PASSWORD
  *   E2E_VIEWER_EMAIL / E2E_VIEWER_PASSWORD
  *   E2E_PROJECT_ID        project both users can open
+ *   E2E_SECOND_PROJECT_ID second project both users can open
  */
 
 import { defineConfig, devices } from "@playwright/test";

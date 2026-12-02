@@ -1,7 +1,7 @@
 "use server";
 
 /*
- * Server actions for project link resources and action links.
+ * Server actions for link resources (personal library) and action links (per project).
  */
 
 import { createClient } from "@/lib/supabase/server";
@@ -16,26 +16,26 @@ import {
   type ProjectResource,
 } from "@/lib/resources/resources";
 
-export async function createProjectLinkResource(
-  projectId: number,
-  input: { title: string; url: string; description?: string },
-): Promise<ProjectResource> {
+export async function createLinkResource(input: {
+  title: string;
+  url: string;
+  description?: string;
+}): Promise<ProjectResource> {
   const supabase = await createClient();
-  return writeLinkResource(projectId, input, supabase);
+  return writeLinkResource(input, supabase);
 }
 
-export async function updateProjectLinkResource(
-  projectId: number,
+export async function updateLinkResource(
   id: number,
   input: { title: string; url: string; description?: string },
 ): Promise<void> {
   const supabase = await createClient();
-  await writeUpdateLinkResource(projectId, id, input, supabase);
+  await writeUpdateLinkResource(id, input, supabase);
 }
 
-export async function deleteProjectResource(projectId: number, id: number): Promise<void> {
+export async function deleteLibraryResource(id: number): Promise<void> {
   const supabase = await createClient();
-  await writeDeleteResource(projectId, id, supabase);
+  await writeDeleteResource(id, supabase);
 }
 
 export async function linkProjectActionResource(
@@ -62,7 +62,7 @@ export async function createAndLinkProjectResource(
   input: { title: string; url: string; description?: string },
 ): Promise<ProjectResource> {
   const supabase = await createClient();
-  const resource = await writeLinkResource(projectId, input, supabase);
+  const resource = await writeLinkResource(input, supabase);
   await writeActionResourceLink(projectId, actionId, resource.id, supabase);
   return resource;
 }

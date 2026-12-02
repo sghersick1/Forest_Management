@@ -13,7 +13,7 @@ import type { MapFeature } from "@/lib/maps/map-features";
 import { getAccount } from "@/lib/auth/user-account";
 import { canEditProject, getProject, getProjectRole } from "@/lib/projects/projects";
 import { getActionResources } from "@/lib/resources/action-resources";
-import { getProjectResources } from "@/lib/resources/resources";
+import { getMapResources } from "@/lib/resources/resources";
 import { createClient } from "@/lib/supabase/server";
 import { MapProvider } from "./state/map-context";
 import { MapTopBar } from "./ui/map-top-bar";
@@ -68,18 +68,18 @@ async function ProjectMap({
   if (!map) {
     notFound();
   }
-  const [{ data: claimsData }, actions, actionFeatures, resources, actionResources, account, role] =
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const currentUserId =
+    typeof claimsData?.claims.sub === "string" ? claimsData.claims.sub : null;
+  const [actions, actionFeatures, resources, actionResources, account, role] =
     await Promise.all([
-      supabase.auth.getClaims(),
       getProjectActions(id, supabase),
       getActionFeatures(id, supabase),
-      getProjectResources(id, supabase),
+      getMapResources(id, currentUserId, supabase),
       getActionResources(id, supabase),
       getAccount(),
       getProjectRole(id, supabase),
     ]);
-  const currentUserId =
-    typeof claimsData?.claims.sub === "string" ? claimsData.claims.sub : null;
 
   return (
     <MapProvider
