@@ -58,28 +58,3 @@ export async function getStandDocuments(
   }
   return documents;
 }
-
-export async function getStandAccess(
-  projectId: number,
-  supabase: SupabaseClient,
-) {
-  const { data: claims, error: claimsError } = await supabase.auth.getClaims();
-  if (claimsError || typeof claims?.claims.sub !== "string") return null;
-
-  const { data, error } = await supabase
-    .from("project_members")
-    .select("role")
-    .eq("project_id", projectId)
-    .eq("user_id", claims.claims.sub)
-    .maybeSingle();
-
-  if (error) throw new Error(error.message);
-  const role = (data as { role?: "owner" | "editor" | "viewer" } | null)?.role;
-  return role === "owner" || role === "editor" || role === "viewer"
-    ? { role, userId: claims.claims.sub }
-    : null;
-}
-
-export async function getStandRole(projectId: number, supabase: SupabaseClient) {
-  return (await getStandAccess(projectId, supabase))?.role ?? null;
-}

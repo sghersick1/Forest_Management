@@ -27,3 +27,6 @@ Docs/                 Project notes
 
 `app/src/app` is the interface: pages, layouts, and components. `app/src/lib` is server-only work: server actions, data access, and auth. A client component may import a server action from `lib`. Client-only code stays out of `lib`.
 
+# Development rules
+
+- **No polling.** Do not poll for data: no timers, no refetch on focus or tab change, no recurring `router.refresh()`. Data loads when the page loads, and users refresh the page to see the latest. A one-time load, a server component read, and a write the user starts are fine. The same rule is in `.cursor/rules/no-polling.mdc`.

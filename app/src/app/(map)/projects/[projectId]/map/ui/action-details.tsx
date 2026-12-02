@@ -5,197 +5,176 @@
  * The right sidebar shows this in place of the action list.
  */
 
-import { ActionDescriptionField } from "../../actions/action-description";
-import { AssociatedStands } from "../../actions/associated-stands";
-import { SentenceField } from "@/app/components/texts/sentence-field";
-import { useState } from "react";
-import type { TextFieldChange } from "@/app/components/texts/text-field-change";
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
+import { ParagraphField } from "@/app/components/texts/paragraph-field";
+import { keepMapSelection } from "@/app/components/texts/text-field-change";
+import { actionTitleForEditor, actionTitleRename } from "@/lib/actions/action-title";
+import { useLatest } from "@/app/hooks/use-latest";
 import { useMap } from "../state/map-context";
-import { FeatureListRow } from "./feature-list-row";
+import { useActionEdits } from "../state/action-edits";
+import { ActionResourceCards } from "./action-resource-cards";
+import { ActionStatusButton } from "./action-status";
+import { ResourcesLibrary } from "./resources-library";
+import { clickLeavesLinkMode } from "./link-mode-click";
+import { ActionFeatures } from "./action-features";
 
-const headerButtonClass =
-  "flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-text-primary transition-colors duration-200 ease-in-out hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary";
+const toolButtonClass =
+  "flex size-6 shrink-0 items-center justify-center rounded-full text-text-tertiary focus-visible:outline-offset-2 focus-visible:outline-2 focus-visible:outline-border-selected";
 
-// Name, then either the description or the feature list.
-export function ActionDetails() {
+const titleClass =
+  "template-body-large block w-full whitespace-pre-wrap [overflow-wrap:anywhere]";
+
+const descriptionClass =
+  "template-body-medium-paragraph block w-full resize-none overflow-hidden border-0 bg-transparent text-left whitespace-pre-wrap [overflow-wrap:anywhere] text-text-secondary outline-none placeholder:text-text-tertiary field-sizing-content";
+
+// Controls stay above the scrollable action text.
+export function ActionDetails({
+  renameNewAction,
+  setRenameNewAction,
+}: {
+  renameNewAction: number | null;
+  setRenameNewAction: (id: number | null) => void;
+}) {
   const {
-    canEditStands,
     actions,
-    features,
     selectedAction,
-    renameAction,
-    describeAction,
+    setSelectedAction,
+    setStatusAction,
     linking,
     setLinking,
-    linkedFeatureIds,
-    setActionStandLinked,
-    actionLinkError,
-    hoverFeature,
-    setHoverFeature,
+    canEdit,
   } = useMap();
+  const { renameAction, describeAction } = useActionEdits();
+  const [titleDraft, setTitleDraft] = useState<string | null>(null);
+  const [resourcesOpen, setResourcesOpen] = useState(false);
+  // Popups anchor to these buttons, so they live in state and render once the button exists.
+  const [resourcesButton, setResourcesButton] = useState<HTMLButtonElement | null>(null);
+  const [featuresButton, setFeaturesButton] = useState<HTMLButtonElement | null>(null);
+  const cancelTitle = useRef(false);
+  const setLinkingRef = useLatest(setLinking);
+
+  // A left press outside a feature and the Select Features dialog leaves link mode.
+  // pointerdown matches the resources popup, so a sidebar resize closes before the drag.
+  useEffect(() => {
+    if (!linking) return;
+    function onPointerDown(event: PointerEvent) {
+      if (event.button !== 0) return;
+      const target = event.target;
+      const element = target instanceof Element ? target : target instanceof Node ? target.parentElement : null;
+      if (element && featuresButton?.contains(element)) return;
+      if (!clickLeavesLinkMode(element)) return;
+      setLinkingRef.current(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [linking, featuresButton]);
 
   if (selectedAction === null) return null;
 
   const action = actions.find((item) => item.id === selectedAction);
   if (!action) return null;
 
-  const stands = features.flatMap((feature) => feature.geometry.type === "Polygon" ? [{
-    id: String(feature.id),
-    name: typeof feature.properties.name === "string" ? feature.properties.name : String(feature.id),
-  }] : []);
+  // Older and newly created actions use this nonblank default in storage.
+  const title = actionTitleForEditor(action.name);
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col">
-      <ActionHeader
-        actionId={action.id}
-        name={action.name}
-        featuresOpen={linking}
-        onToggleFeatures={canEditStands ? () => setLinking(!linking) : undefined}
-        onName={canEditStands ? (change) => saveName(action.id, action.name, change, renameAction) : undefined}
-      />
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-2 py-2">
-        {linking ? (
-          <ActionFeatures
-            features={features}
-            linkedFeatureIds={linkedFeatureIds}
-            hoverFeature={hoverFeature}
-            onUnlink={(standId) => setActionStandLinked(action.id, standId, false)}
-            onHoverStart={setHoverFeature}
-            onHoverEnd={() => setHoverFeature(null)}
+    <div className="flex h-full min-h-0 flex-col bg-surface-neutral">
+      <div className="flex shrink-0 items-center gap-1 px-4 py-3">
+        <ActionStatusButton
+          status={action.status}
+          onStatus={(status) => setStatusAction(action.id, status)}
+          showLabel
+        />
+        {canEdit ? (
+          <>
+            <button
+              ref={setResourcesButton}
+              type="button"
+              aria-label="Resources"
+              aria-expanded={resourcesOpen}
+              onClick={() => {
+                setResourcesOpen((open) => !open);
+                setLinking(false);
+              }}
+              className={`${toolButtonClass} action-detail-pill cursor-pointer bg-surface-canvas`}
+            >
+              <Image src="/icons/map/action-resources.svg" alt="" width={14} height={14} />
+            </button>
+            <button
+              ref={setFeaturesButton}
+              type="button"
+              aria-label="Select features"
+              aria-expanded={linking}
+              onClick={() => setLinking(!linking)}
+              className={`${toolButtonClass} action-detail-pill cursor-pointer bg-surface-canvas`}
+            >
+              <Image src="/icons/map/action-link-features.svg" alt="" width={16} height={16} />
+            </button>
+          </>
+        ) : null}
+        <button type="button" aria-label="Close action" onClick={() => setSelectedAction(null)} className="ml-auto flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-primary hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected">
+          <span aria-hidden="true" className="size-[18px] bg-current mask-[url(/icons/map/action-close.svg)] mask-center mask-no-repeat mask-size-contain" />
+        </button>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-4">
+        {canEdit ? (
+          <textarea
+            aria-label="Action name"
+            placeholder="Action title"
+            rows={1}
+            autoFocus={renameNewAction === action.id}
+            value={titleDraft ?? title}
+            onFocus={() => {
+              if (renameNewAction === action.id) setRenameNewAction(null);
+            }}
+            onChange={(event) => setTitleDraft(event.currentTarget.value.replace(/[\r\n]+/g, " "))}
+            onBlur={(event) => {
+              const next = cancelTitle.current ? null : actionTitleRename(event.currentTarget.value, title);
+              if (next) renameAction(action.id, next);
+              cancelTitle.current = false;
+              setTitleDraft(null);
+            }}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing) return;
+              if (event.key === "Escape") {
+                event.stopPropagation();
+                keepMapSelection();
+                cancelTitle.current = true;
+              } else if (event.key !== "Enter") {
+                return;
+              }
+              event.preventDefault();
+              event.currentTarget.blur();
+            }}
+            className={`${titleClass} resize-none overflow-hidden border-0 bg-transparent p-0 text-text-primary outline-none placeholder:text-text-tertiary field-sizing-content`}
           />
         ) : (
-          <ActionDescriptionField
-            name={action.name}
-            value={action.description}
-            onSave={canEditStands ? (description) => describeAction(action.id, description) : undefined}
-          />
+          <p className={`${titleClass} ${title ? "text-text-primary" : "text-text-tertiary"}`}>{title || "Action title"}</p>
         )}
-        <AssociatedStands
-          stands={stands}
-          selectedIds={linkedFeatureIds.filter((id) => stands.some((stand) => stand.id === id))}
-          onChange={canEditStands ? (standId, linked) => setActionStandLinked(action.id, standId, linked) : undefined}
-        />
-        {actionLinkError ? <p role="alert" className="template-label-small text-red-700">Could not update associated stands.</p> : null}
+        <section aria-label="Action description" className="mt-1">
+          <ParagraphField
+            value={action.description}
+            placeholder="Add description..."
+            readOnly={!canEdit}
+            onText={(change) => describeAction(action.id, change.action === "delete" ? "" : change.text)}
+            className={descriptionClass}
+          />
+        </section>
+        <ActionResourceCards />
       </div>
+      {resourcesOpen ? (
+        <ResourcesLibrary
+          anchor={resourcesButton}
+          onClose={() => setResourcesOpen(false)}
+        />
+      ) : null}
+      {linking ? (
+        <ActionFeatures
+          anchor={featuresButton}
+          onClose={() => setLinking(false)}
+        />
+      ) : null}
     </div>
   );
-}
-
-// The action title and its header buttons.
-function ActionHeader({
-  actionId,
-  name,
-  featuresOpen,
-  onToggleFeatures,
-  onName,
-}: {
-  actionId: number;
-  name: string;
-  featuresOpen: boolean;
-  onToggleFeatures?: () => void;
-  onName?: (change: TextFieldChange) => Promise<void>;
-}) {
-  const { renameNewAction, setRenameNewAction } = useMap();
-  const [nameFailed, setNameFailed] = useState(false);
-  return (
-    <header className="flex w-full shrink-0 items-center gap-2  px-2 pt-2">
-      <div className="min-w-0 flex-1">
-        {onName ? (
-          <SentenceField
-            key={actionId}
-            value={name}
-            ariaLabel="Action name"
-            onText={async (change) => {
-              setNameFailed(false);
-              try {
-                await onName(change);
-              } catch {
-                setNameFailed(true);
-              }
-            }}
-            autoEdit={renameNewAction === actionId}
-            onEditFocus={() => { if (renameNewAction === actionId) setRenameNewAction(null); }}
-          />
-        ) : <p className="template-body-medium-emphasized px-2">{name}</p>}
-        {nameFailed ? <p role="alert" className="template-label-small px-2 text-red-700">Could not save action name.</p> : null}
-      </div>
-      {onToggleFeatures ? (
-        <div className="flex shrink-0 items-center gap-2 px-2">
-          <button
-            type="button"
-            aria-label="Link stands on map"
-            title="Link stands on map"
-            aria-pressed={featuresOpen}
-            onClick={onToggleFeatures}
-            className={`${headerButtonClass} aria-pressed:bg-surface-action-linked aria-pressed:hover:bg-surface-action-linked`}
-          >
-            <span aria-hidden="true" className="size-[18px] bg-current text-text-primary [mask-image:url(/icons/map/add-keyframes.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]" />
-          </button>
-        </div>
-      ) : null}
-    </header>
-  );
-}
-
-// Features linked to this action. The X removes the link.
-function ActionFeatures({
-  features,
-  linkedFeatureIds,
-  hoverFeature,
-  onUnlink,
-  onHoverStart,
-  onHoverEnd,
-}: {
-  features: ReturnType<typeof useMap>["features"];
-  linkedFeatureIds: string[];
-  hoverFeature: string | null;
-  onUnlink: (id: string) => Promise<void>;
-  onHoverStart: (id: string) => void;
-  onHoverEnd: () => void;
-}) {
-  const [unlinkFailed, setUnlinkFailed] = useState(false);
-  const rows = linkedFeatureIds.flatMap((id) => {
-    const feature = features.find((item) => String(item.id) === id);
-    if (!feature) return [];
-    const name = typeof feature.properties.name === "string" ? feature.properties.name : id;
-    return [{ id, name }];
-  });
-
-  return (
-    <section aria-label="Action features" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto bg-surface-canvas">
-      {rows.map((row) => (
-        <FeatureListRow
-          key={row.id}
-          id={row.id}
-          name={row.name}
-          features={features}
-          pressed={false}
-          hovered={hoverFeature === row.id}
-          onRemove={async () => {
-            setUnlinkFailed(false);
-            try {
-              await onUnlink(row.id);
-            } catch {
-              setUnlinkFailed(true);
-            }
-          }}
-          removeLabel={`Unlink ${row.name}`}
-          onHoverStart={() => onHoverStart(row.id)}
-          onHoverEnd={onHoverEnd}
-        />
-      ))}
-      {unlinkFailed ? <p role="alert" className="template-label-small text-red-700">Could not unlink the stand.</p> : null}
-    </section>
-  );
-}
-
-// A blank name stays as it is. Delete does not clear an action name.
-async function saveName(
-  id: number,
-  name: string,
-  change: TextFieldChange,
-  renameAction: (id: number, name: string) => Promise<void>,
-) {
-  if (change.action === "delete" || change.text === name) return;
-  await renameAction(id, change.text);
 }

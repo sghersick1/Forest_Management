@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useLatest } from "@/app/hooks/use-latest";
 import { Map as MapLibreMap, setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 // Turbopack rewrites the library chunk URL, so the default worker path 404s.
@@ -35,8 +36,7 @@ export function Map({
 }: MapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const onReadyRef = useRef(onReady);
-  const beforeRemoveRef = useRef(beforeRemove);
-  beforeRemoveRef.current = beforeRemove;
+  const beforeRemoveRef = useLatest(beforeRemove);
 
   useEffect(() => {
     onReadyRef.current = onReady;

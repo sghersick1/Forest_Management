@@ -46,7 +46,7 @@ export function FeatureBar() {
 
   return (
     <>
-      <header className="flex shrink-0 items-center gap-2 border-b border-surface-translucent-placeholder px-4 py-4">
+      <header className="flex shrink-0 items-center gap-2 border-b border-surface-translucent-placeholder px-4 py-2">
         {searching ? (
           <>
           <div className="peer flex h-7 min-w-0 flex-1 items-center rounded-[4px] bg-surface-canvas focus-within:bg-surface-translucent-placeholder-2 focus-within:outline-1 focus-within:outline-text-primary">
@@ -54,7 +54,7 @@ export function FeatureBar() {
             <input
               autoFocus
               aria-label="Search features"
-              placeholder="Search features…"
+              placeholder="Find..."
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
@@ -63,7 +63,7 @@ export function FeatureBar() {
                   closeSearch();
                 }
               }}
-              className="template-body-small h-7 min-w-0 flex-1 border-0 bg-transparent px-1 py-0 leading-7 text-text-primary outline-none placeholder:text-text-secondary"
+              className="template-body-small h-7 min-w-0 flex-1 border-0 bg-transparent px-1 py-0 leading-7 text-text-primary outline-none placeholder:text-text-tertiary"
             />
           </div>
             <button type="button" aria-label="Close feature search" onClick={closeSearch} className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-text-primary transition-colors duration-200 ease-in-out hover:bg-surface-translucent-placeholder-2 outline-none">
@@ -79,7 +79,7 @@ export function FeatureBar() {
           </>
         )}
       </header>
-      <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto py-2">
+      <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1.5 py-2">
         {visibleFeatures.map((feature) => {
           const id = String(feature.id);
           const name = typeof feature.properties.name === "string" ? feature.properties.name : id;

@@ -8,10 +8,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { PopupContainer, popupRowClassName } from "@/app/components/popup/popup";
 import { useMap } from "../state/map-context";
 
 export function MapContextMenu() {
-  const { contextMenu, setContextMenu, deleteAction, deleteFeature } = useMap();
+  const { contextMenu, setContextMenu, deleteAction, deleteFeature, canEdit } = useMap();
   const root = useRef<HTMLDivElement>(null);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState(false);
@@ -36,9 +37,9 @@ export function MapContextMenu() {
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
     };
   }, [contextMenu, setContextMenu]);
-  if (!contextMenu) return null;
-  return createPortal(<div ref={root} role="menu" aria-label={contextMenu.kind === "feature" ? "Feature options" : "Action options"} style={{ left: Math.max(8, Math.min(contextMenu.x, window.innerWidth - 168)), top: Math.max(8, Math.min(contextMenu.y, window.innerHeight - 88)) }} className="fixed z-50 w-40 rounded-[8px] border border-border-map bg-surface-canvas p-1 shadow-lg" onContextMenu={(event) => event.preventDefault()}>
-    <button type="button" role="menuitem" disabled={deleting} className="template-body-small w-full cursor-pointer rounded-[4px] px-2 py-1 text-left text-red-600 hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-border-selected disabled:opacity-50" onClick={async () => {
+  if (!contextMenu || !canEdit) return null;
+  return createPortal(<PopupContainer ref={root} role="menu" aria-label={contextMenu.kind === "feature" ? "Feature options" : "Action options"} style={{ left: Math.max(8, Math.min(contextMenu.x, window.innerWidth - 200)), top: Math.max(8, Math.min(contextMenu.y, window.innerHeight - 88)) }} className="fixed z-50 w-48" onContextMenu={(event) => event.preventDefault()}>
+    <button type="button" role="menuitem" disabled={deleting} className={`${popupRowClassName} disabled:opacity-50`} onClick={async () => {
       setDeleting(true); setError(false);
       try {
         if (contextMenu.kind === "action") await deleteAction(contextMenu.id);
@@ -46,6 +47,6 @@ export function MapContextMenu() {
         setContextMenu(null);
       } catch { setError(true); setDeleting(false); }
     }}>{deleting ? "Deleting…" : "Delete"}</button>
-    {error ? <p role="alert" className="template-body-small px-2 py-1 text-text-secondary">Could not delete. Try again.</p> : null}
-  </div>, document.body);
+    {error ? <p role="alert" className="template-body-small px-2 py-1.5 text-text-tertiary">Could not delete. Try again.</p> : null}
+  </PopupContainer>, document.body);
 }

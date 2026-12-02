@@ -10,6 +10,8 @@ import { LngLatBounds, type Map as MapLibreMap } from "maplibre-gl";
 import type { MapPolygon } from "@/lib/maps/map-features";
 import { Map } from "@/app/components/map/map";
 import { updateMapCamera } from "@/lib/maps/map-actions";
+import { useLatest } from "@/app/hooks/use-latest";
+import { useMap } from "../state/map-context";
 import { SketchSession } from "../sketch/sketch-session";
 import { installSoilSource } from "../data/soil-source";
 
@@ -21,14 +23,16 @@ export function MapStage({
   mapX,
   mapY,
   mapZoom,
-  focusStand,
+  focusFeature,
 }: {
   projectId: number;
   mapX: number;
   mapY: number;
   mapZoom: number;
-  focusStand?: MapPolygon;
+  focusFeature?: MapPolygon;
 }) {
+  const { canEdit } = useMap();
+  const canEditRef = useLatest(canEdit);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const beforeRemove = useRef<(() => void) | null>(null);
   // The map opens on this camera. A later save must not rebuild it, or TerraDraw
@@ -41,13 +45,13 @@ export function MapStage({
   }, [map]);
 
   useEffect(() => {
-    if (!map || !focusStand?.coordinates[0]?.length) return;
+    if (!map || !focusFeature?.coordinates[0]?.length) return;
     const bounds = new LngLatBounds();
-    for (const [lng, lat] of focusStand.coordinates[0]) bounds.extend([lng, lat]);
+    for (const [lng, lat] of focusFeature.coordinates[0]) bounds.extend([lng, lat]);
     const viewport = map.getBounds();
     if (viewport.contains(bounds.getSouthWest()) && viewport.contains(bounds.getNorthEast())) return;
     map.fitBounds(bounds, { padding: 48, maxZoom: 17, animate: false });
-  }, [map, focusStand]);
+  }, [map, focusFeature]);
 
   useEffect(() => {
     if (!map) return;
@@ -55,6 +59,7 @@ export function MapStage({
     let timer: ReturnType<typeof setTimeout> | undefined;
     // Saves the camera after the map has been still for a short delay.
     const onMoveEnd = () => {
+      if (!canEditRef.current) return;
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         const center = map.getCenter();

@@ -5,13 +5,21 @@
  * Feature writes go through insert, update, and delete, one feature at a time.
  */
 
-import { createContext, useCallback, useContext, useState } from "react";
+import { createContext, useContext, useRef, useState } from "react";
 import type { GeoJSONStoreFeatures } from "terra-draw";
 import type { ProjectAction } from "@/lib/actions/actions";
+import type { ActionStatus } from "@/lib/actions/action-status";
 import { highlightedFeatureIds, linkedFeatureIds, type ActionFeatureLink } from "@/lib/actions/action-feature-links";
+import type { ActionResourceLink } from "@/lib/resources/action-resource-links";
+import type { ProjectResource } from "@/lib/resources/resources";
+import { SaveErrorNotice, useSaveError } from "@/app/components/save-error/save-error";
 import { keptHoverId, keptSelectedId, selectedForTool } from "../sketch/kinds/polygon/hit";
-import { useProjectActions } from "@/lib/actions/use-project-actions";
+import { useActionFeatures } from "../data/use-action-features";
+import { useActionResources } from "../data/use-action-resources";
+import { useMapActions } from "../data/use-map-actions";
 import { useMapFeatures } from "../data/use-map-features";
+import { ActionEditsProvider } from "./action-edits";
+import { FeatureEditsProvider } from "./feature-edits";
 
 export type MapTool = "pointer" | "polygon" | "point";
 
@@ -19,10 +27,7 @@ export type MapMenu = { kind: "feature"; id: string; x: number; y: number } | { 
 
 type MapContextValue = {
   projectId: number;
-  projectTitle: string;
-  canEditStands: boolean;
   waitForFeatureWrites: () => Promise<void>;
-  waitForActionWrites: () => Promise<boolean>;
   contextMenu: MapMenu | null;
   setContextMenu: (menu: MapMenu | null) => void;
   leftSidebarOpen: boolean;
@@ -35,25 +40,16 @@ type MapContextValue = {
   insertFeature: (feature: GeoJSONStoreFeatures) => void;
   updateFeature: (feature: GeoJSONStoreFeatures) => void;
   deleteFeature: (id: string) => void;
-  renameFeature: (id: string, name: string) => void;
-  describeFeature: (id: string, description: string) => void;
-  renameNewFeature: string | null;
-  setRenameNewFeature: (id: string | null) => void;
   selectedFeature: string | null;
   setSelectedFeature: (id: string | null) => void;
   hoverFeature: string | null;
   setHoverFeature: (id: string | null) => void;
   hoverAction: number | null;
   setHoverAction: (id: number | null) => void;
-  actionFilterIds: string[];
-  setActionFilterIds: (ids: string[]) => void;
   deleteAction: (id: number) => Promise<void>;
   actions: ProjectAction[];
-  createAction: (featureId?: string) => Promise<void>;
-  renameNewAction: number | null;
-  setRenameNewAction: (id: number | null) => void;
-  renameAction: (id: number, name: string) => Promise<void>;
-  describeAction: (id: number, description: string) => Promise<void>;
+  createAction: (featureId?: string) => Promise<number>;
+  setStatusAction: (id: number, status: ActionStatus) => void;
   selectedAction: number | null;
   setSelectedAction: (id: number | null) => void;
   linking: boolean;
@@ -62,8 +58,17 @@ type MapContextValue = {
   linkedFeatureIds: string[];
   highlightedFeatureIds: string[];
   toggleLinkedFeature: (featureId: string) => void;
-  setActionStandLinked: (actionId: number, standId: string, linked: boolean) => Promise<void>;
-  actionLinkError: boolean;
+  canEdit: boolean;
+  currentUserId: string | null;
+  resources: ProjectResource[];
+  actionResourceLinks: ActionResourceLink[];
+  attachResource: (resourceId: number) => void;
+  unlinkResource: (resourceId: number) => void;
+  createAndAttachResource: (input: {
+    title: string;
+    url: string;
+    description?: string;
+  }) => Promise<ProjectResource>;
 };
 
 const MapContext = createContext<MapContextValue | null>(null);
@@ -71,96 +76,104 @@ const MapContext = createContext<MapContextValue | null>(null);
 // Provides the tool, panel, feature list, selection, and hover to the map.
 export function MapProvider({
   projectId,
+  canEdit,
+  currentUserId = null,
   initialFeatures = [],
   initialActions = [],
   initialActionFeatures = [],
+  initialResources = [],
+  initialActionResources = [],
   initialSelectedFeature = null,
-  projectTitle = "Untitled",
-  canEditStands = false,
   children,
 }: {
   projectId: number;
+  canEdit: boolean;
+  currentUserId?: string | null;
   initialFeatures?: GeoJSONStoreFeatures[];
   initialActions?: ProjectAction[];
   initialActionFeatures?: ActionFeatureLink[];
+  initialResources?: ProjectResource[];
+  initialActionResources?: ActionResourceLink[];
   initialSelectedFeature?: string | null;
-  projectTitle?: string;
-  canEditStands?: boolean;
   children: React.ReactNode;
 }) {
   const [contextMenu, setContextMenuState] = useState<MapMenu | null>(null);
   const [leftSidebarOpen, setLeftSidebarOpen] = useState(true);
   const [rightSidebarOpen, setRightSidebarOpenState] = useState(true);
   const [tool, setToolState] = useState<MapTool>("pointer");
-  const [linking, setLinkingState] = useState(false);
-  const [renameNewFeature, setRenameNewFeature] = useState<string | null>(null);
-  const [selectedFeature, setSelectedFeatureState] = useState<string | null>(initialSelectedFeature);
-  const [hoverFeature, setHoverFeature] = useState<string | null>(null);
-  const [hoverAction, setHoverAction] = useState<number | null>(null);
-  const [selectedAction, setSelectedActionState] = useState<number | null>(null);
-  const [actionFilterIds, setActionFilterIds] = useState<string[]>([]);
-  const [renameNewAction, setRenameNewAction] = useState<number | null>(null);
-  const [failedLinkAction, setFailedLinkAction] = useState<number | null>(null);
-  const { features, insertFeature: storeFeature, updateFeature, deleteFeature: removeFeature, renameFeature, describeFeature, waitForFeatureWrites } = useMapFeatures(
+  const [linkingState, setLinkingState] = useState(false);
+  const [storedSelectedFeature, setSelectedFeatureState] = useState<string | null>(initialSelectedFeature);
+  const [storedHoverFeature, setHoverFeature] = useState<string | null>(null);
+  const [storedHoverAction, setHoverAction] = useState<number | null>(null);
+  const [storedSelectedAction, setSelectedActionState] = useState<number | null>(null);
+  const renameNewFeatureRef = useRef<(id: string | null) => void>(() => {});
+  const { saveFailed, reportSaveError, dismissSaveError } = useSaveError();
+  const { actions, renameAction, describeAction, setStatusAction, createAction: insertAction, deleteAction } = useMapActions(projectId, initialActions, reportSaveError);
+  const { links, toggleLinkedFeature: toggleActionFeature, linkFeature } = useActionFeatures(
+    projectId,
+    initialActionFeatures,
+    reportSaveError,
+  );
+  const {
+    resources,
+    links: actionResourceLinks,
+    attachResource: attachActionResource,
+    unlinkResource: unlinkActionResource,
+    createAndAttach,
+  } = useActionResources(projectId, initialResources, initialActionResources, reportSaveError);
+  const { features, insertFeature: storeFeature, updateFeature, deleteFeature, renameFeature, describeFeature, waitForFeatureWrites } = useMapFeatures(
     projectId,
     initialFeatures,
+    reportSaveError,
   );
 
-  const {
-    actions, links, renameAction, describeAction, createAction: insertAction,
-    deleteAction, setFeatureLinked, waitForActionWrites,
-  } = useProjectActions(projectId, initialActions, initialActionFeatures, waitForFeatureWrites);
+  // Selection and hover follow the lists. A deleted feature or action drops out here, with no state write.
+  const featureIds = features.map((feature) => String(feature.id));
+  const selectedFeature = keptSelectedId(storedSelectedFeature, featureIds);
+  const hoverFeature = keptHoverId(storedHoverFeature, selectedFeature, featureIds);
+  const hasAction = (id: number | null) => id !== null && actions.some((action) => action.id === id);
+  const selectedAction = hasAction(storedSelectedAction) ? storedSelectedAction : null;
+  const hoverAction = hasAction(storedHoverAction) ? storedHoverAction : null;
+  const linking = linkingState && selectedAction !== null;
+
+  const setContextMenu = (menu: MapMenu | null) => {
+    if (!canEdit && menu !== null) return;
+    setContextMenuState(menu);
+  };
 
   // Finish drawing by opening the new feature for naming.
   const insertFeature = async (feature: GeoJSONStoreFeatures) => {
+    if (!canEdit) return;
     const id = String(feature.id);
     if (features.some((item) => String(item.id) === id)) return;
     const linkingAction = linking ? selectedAction : null;
-    void storeFeature(feature);
+    const saved = storeFeature(feature);
     setToolState("pointer");
     if (linkingAction === null) setLinkingState(false);
     setSelectedFeatureState(id);
-    setRenameNewFeature(id);
+    renameNewFeatureRef.current(id);
     if (linkingAction !== null) {
       try {
-        await setFeatureLinked(linkingAction, id, true);
-      } catch { setFailedLinkAction(linkingAction); }
+        await saved;
+        toggleActionFeature(linkingAction, id);
+      } catch (error) { console.error(error); }
     }
   };
 
   const createAction = async (featureId?: string) => {
+    if (!canEdit) throw new Error("You cannot edit this project.");
     const featureToLink = featureId ?? selectedFeature;
     const id = await insertAction();
+    if (featureToLink !== null) await linkFeature(id, featureToLink);
     setSelectedActionState(id);
     setLinkingState(false);
-    setRenameNewAction(id);
-    setFailedLinkAction(null);
-    if (featureToLink !== null) {
-      try {
-        await setFeatureLinked(id, featureToLink, true);
-      } catch {
-        setFailedLinkAction(id);
-      }
-    }
+    return id;
   };
-
-  const featureIds = features.map((feature) => String(feature.id));
-  const selectedId = keptSelectedId(selectedFeature, featureIds);
-  if (selectedId !== selectedFeature) setSelectedFeatureState(selectedId);
-  const hoverId = keptHoverId(hoverFeature, selectedId, featureIds);
-  if (hoverId !== hoverFeature) setHoverFeature(hoverId);
-  if (selectedAction !== null && !actions.some((action) => action.id === selectedAction)) {
-    setSelectedActionState(null);
-    setLinkingState(false);
-  }
-
-  if (hoverAction !== null && !actions.some((action) => action.id === hoverAction)) {
-    setHoverAction(null);
-  }
 
   const featureLinks = linkedFeatureIds(links, selectedAction, featureIds);
   const activeHoverFeature = contextMenu?.kind === "feature" ? contextMenu.id : hoverFeature;
   const activeHoverAction = contextMenu?.kind === "action" ? contextMenu.id : hoverAction;
+  // Only preview hovered actions while the list is open.
   const highlightedLinks = highlightedFeatureIds(links, selectedAction, activeHoverAction, featureIds);
 
   // Hiding Actions also clears action selection and map highlights.
@@ -173,14 +186,6 @@ export function MapProvider({
     }
   };
 
-  const setContextMenu = useCallback((menu: MapMenu | null) => {
-    if (menu === null || canEditStands) setContextMenuState(menu);
-  }, [canEditStands]);
-
-  const deleteFeature = useCallback((id: string) => {
-    if (canEditStands) removeFeature(id);
-  }, [canEditStands, removeFeature]);
-
   // Any feature selection reveals its details, including reselecting the same feature.
   const setSelectedFeature = (id: string | null) => {
     setSelectedFeatureState(id);
@@ -188,6 +193,7 @@ export function MapProvider({
 
   // Changes the tool and clears the selection unless the tool is the pointer.
   const setTool = (next: MapTool) => {
+    if (!canEdit && next !== "pointer") return;
     setToolState(next);
     const nextSelected = selectedForTool(next, selectedFeature);
     if (nextSelected !== selectedFeature) setSelectedFeature(nextSelected);
@@ -197,13 +203,13 @@ export function MapProvider({
   const setSelectedAction = (id: number | null) => {
     setSelectedActionState(id);
     setLinkingState(false);
-    setFailedLinkAction(null);
-    if (id === null) setHoverAction(null);
+    setHoverAction(null);
   };
 
   // Turns link mode on for the selected action. Clears the feature selection first.
   const setLinking = (next: boolean) => {
-    if (next && (!canEditStands || selectedAction === null)) return;
+    if (!canEdit) return;
+    if (next && selectedAction === null) return;
     if (next) {
       setSelectedFeature(null);
       setToolState("pointer");
@@ -213,19 +219,36 @@ export function MapProvider({
 
   // Links or unlinks one feature on the selected action.
   const toggleLinkedFeature = (featureId: string) => {
-    if (!canEditStands || selectedAction === null) return;
-    setFailedLinkAction(null);
-    void setFeatureLinked(selectedAction, featureId).catch(() => setFailedLinkAction(selectedAction));
+    if (!canEdit || selectedAction === null) return;
+    toggleActionFeature(selectedAction, featureId);
+  };
+
+  const attachResource = (resourceId: number) => {
+    if (!canEdit || selectedAction === null) return;
+    attachActionResource(selectedAction, resourceId);
+  };
+
+  const unlinkResource = (resourceId: number) => {
+    if (!canEdit || selectedAction === null) return;
+    unlinkActionResource(selectedAction, resourceId);
+  };
+
+  const createAndAttachResource = async (input: {
+    title: string;
+    url: string;
+    description?: string;
+  }) => {
+    if (!canEdit || selectedAction === null) {
+      throw new Error("You cannot edit this project.");
+    }
+    return createAndAttach(selectedAction, input);
   };
 
   return (
     <MapContext.Provider
       value={{
         projectId,
-        projectTitle,
-        canEditStands,
         waitForFeatureWrites,
-        waitForActionWrites,
         contextMenu,
         setContextMenu,
         leftSidebarOpen,
@@ -236,27 +259,18 @@ export function MapProvider({
         setTool,
         features,
         insertFeature,
-        updateFeature,
-        deleteFeature,
-        renameFeature,
-        describeFeature,
-        renameNewFeature,
-        setRenameNewFeature,
+        updateFeature: (feature) => { if (canEdit) updateFeature(feature); },
+        deleteFeature: (id) => { if (canEdit) deleteFeature(id); },
         selectedFeature,
         setSelectedFeature,
         hoverFeature: activeHoverFeature,
         setHoverFeature,
         hoverAction: activeHoverAction,
         setHoverAction,
-        actionFilterIds,
-        setActionFilterIds,
-        deleteAction,
+        deleteAction: async (id) => { if (canEdit) await deleteAction(id); },
         actions,
         createAction,
-        renameNewAction,
-        setRenameNewAction,
-        renameAction,
-        describeAction,
+        setStatusAction,
         selectedAction,
         setSelectedAction,
         linking,
@@ -265,11 +279,28 @@ export function MapProvider({
         linkedFeatureIds: featureLinks,
         highlightedFeatureIds: highlightedLinks,
         toggleLinkedFeature,
-        setActionStandLinked: setFeatureLinked,
-        actionLinkError: failedLinkAction !== null && failedLinkAction === selectedAction,
+        canEdit,
+        currentUserId,
+        resources,
+        actionResourceLinks,
+        attachResource,
+        unlinkResource,
+        createAndAttachResource,
       }}
     >
-      {children}
+      <FeatureEditsProvider
+        renameFeature={(id, name) => { if (canEdit) renameFeature(id, name); }}
+        describeFeature={(id, description) => { if (canEdit) describeFeature(id, description); }}
+        renameNewFeatureRef={renameNewFeatureRef}
+      >
+        <ActionEditsProvider
+          renameAction={(id, name) => { if (canEdit) renameAction(id, name); }}
+          describeAction={(id, description) => { if (canEdit) describeAction(id, description); }}
+        >
+          {children}
+          <SaveErrorNotice failed={saveFailed} onDismiss={dismissSaveError} />
+        </ActionEditsProvider>
+      </FeatureEditsProvider>
     </MapContext.Provider>
   );
 }

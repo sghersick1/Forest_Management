@@ -1,34 +1,9 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { toDocumentSection, type ProjectDocumentSection, type ProjectDocumentSectionRow } from "@/lib/projects/document-sections";
 
-export type ProjectDocumentSection = {
-  id: string;
-  title: string;
-  content: unknown[];
-};
-
-type ProjectDocumentSectionRow = {
-  id: string;
-  title: string;
-  content: unknown;
-};
-
-export async function getProjectDocumentSections(projectId: number): Promise<ProjectDocumentSection[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("project_document_sections")
-    .select("id, title, content")
-    .eq("project_id", projectId)
-    .order("sort_order", { ascending: true })
-    .order("created_at", { ascending: true });
-  if (error) throw new Error(error.message);
-  return ((data ?? []) as ProjectDocumentSectionRow[]).map((section) => ({
-    id: section.id,
-    title: section.title,
-    content: Array.isArray(section.content) ? section.content : [],
-  }));
-}
+export type { ProjectDocumentSection };
 
 export async function createProjectDocumentSection(projectId: number): Promise<ProjectDocumentSection> {
   if (!Number.isInteger(projectId) || projectId <= 0) throw new Error("Invalid project.");
@@ -39,12 +14,7 @@ export async function createProjectDocumentSection(projectId: number): Promise<P
     .select("id, title, content")
     .single();
   if (error) throw new Error(error.message);
-  const section = data as ProjectDocumentSectionRow;
-  return {
-    id: section.id,
-    title: section.title,
-    content: Array.isArray(section.content) ? section.content : [],
-  };
+  return toDocumentSection(data as ProjectDocumentSectionRow);
 }
 
 export async function updateProjectDocumentSection(

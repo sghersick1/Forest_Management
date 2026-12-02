@@ -177,3 +177,36 @@ cross join (
     )
 ) as action(name, description)
 where projects."Title" = 'Oakdale Sustainability';
+
+-- Second project for the same users, so e2e can check that the Resources
+-- library follows the account across projects.
+insert into public.projects ("Title", created_by)
+values (
+  'Maple Ridge Stewardship',
+  '22222222-2222-4222-8222-222222222222'
+);
+
+insert into public.project_members (project_id, user_id, role)
+select
+  projects.id,
+  '22222222-2222-4222-8222-222222222222',
+  'editor'::public.project_permissions
+from public.projects
+where projects."Title" = 'Maple Ridge Stewardship';
+
+insert into public.project_members (project_id, user_id, role)
+select
+  projects.id,
+  '33333333-3333-4333-8333-333333333333',
+  'viewer'::public.project_permissions
+from public.projects
+where projects."Title" = 'Maple Ridge Stewardship';
+
+insert into public.actions (project_id, name, status, description)
+select
+  projects.id,
+  'Maple stand thinning',
+  'planned',
+  'Thin crowded maple stands to release the best crop trees.'
+from public.projects
+where projects."Title" = 'Maple Ridge Stewardship';

@@ -6,22 +6,22 @@ import type { ReactNode } from "react";
 import { useMap } from "../state/map-context";
 
 export function MapPlanLink({
-  standId,
+  featureId,
   readOnly,
   ariaLabel,
   className,
   children,
 }: {
-  standId: string | null;
+  featureId: string | null;
   readOnly?: boolean;
   ariaLabel?: string;
   className: string;
   children: ReactNode;
 }) {
   const router = useRouter();
-  const { projectId, waitForFeatureWrites, waitForActionWrites } = useMap();
+  const { projectId, waitForFeatureWrites } = useMap();
   const query = new URLSearchParams();
-  if (standId) query.set("stand", standId);
+  if (featureId) query.set("feature", featureId);
   if (readOnly) query.set("view", "read");
   const href = `/projects/${projectId}/plan${query.size ? `?${query}` : ""}`;
 
@@ -33,10 +33,8 @@ export function MapPlanLink({
       className={className}
       onNavigate={(event) => {
         event.preventDefault();
-        // Wait for pending polygon and action changes before Plan loads its snapshot.
-        void Promise.all([waitForFeatureWrites(), waitForActionWrites()]).then(([, actionsSaved]) => {
-          if (actionsSaved) router.push(href);
-        });
+        // Wait for pending polygon changes before Plan loads its snapshot.
+        void waitForFeatureWrites().then(() => router.push(href));
       }}
     >
       {children}

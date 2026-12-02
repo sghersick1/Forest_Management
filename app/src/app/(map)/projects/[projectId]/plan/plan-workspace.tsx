@@ -7,7 +7,8 @@ import type { ProjectAction } from "@/lib/actions/actions";
 import type { MapFeature } from "@/lib/maps/map-features";
 import { renameMapFeature } from "@/lib/maps/map-actions";
 import { actionsForStand, type ActionFeatureLink } from "@/lib/actions/action-feature-links";
-import { useProjectActions } from "@/lib/actions/use-project-actions";
+import { useActionFeatures } from "../map/data/use-action-features";
+import { useMapActions } from "../map/data/use-map-actions";
 import {
   createProjectDocumentSection,
   updateProjectDocumentSection,
@@ -22,6 +23,7 @@ import { ProjectActionEditor } from "./project-action-editor";
 import { StandEditor } from "./stand-editor";
 import { createPlanSaveQueue, type DocumentKey } from "./plan-save-queue";
 import { createClient } from "@/lib/supabase/client";
+import { SaveErrorNotice, useSaveError } from "@/app/components/save-error/save-error";
 import "./plan-workspace.css";
 
 export function PlanWorkspace({
@@ -54,10 +56,9 @@ export function PlanWorkspace({
   const [activeSection, setActiveSection] = useState<"full" | "property" | "stand" | "actions" | "resources" | "section">(selectedId ? "stand" : "full");
   const [standFeatures, setStandFeatures] = useState(features);
   const [sections, setSections] = useState(initialSections);
-  const {
-    actions: projectActions, links, renameAction, describeAction,
-    createAction, setFeatureLinked, hasPendingWrites, waitForActionWrites,
-  } = useProjectActions(projectId, actions, actionLinks);
+  const { saveFailed, reportSaveError, dismissSaveError } = useSaveError();
+  const { actions: projectActions, renameAction, describeAction, createAction } = useMapActions(projectId, actions, reportSaveError);
+  const { links, toggleLinkedFeature } = useActionFeatures(projectId, actionLinks, reportSaveError);
   const [propertyFields, setPropertyFields] = useState(overviewFields);
   const [sectionId, setSectionId] = useState<string | null>(null);
   const [sectionError, setSectionError] = useState(false);
@@ -121,10 +122,10 @@ export function PlanWorkspace({
   };
 
   const projectHref = `/projects/${projectId}`;
-  const mapHref = `${projectHref}/map${active ? `?stand=${encodeURIComponent(active.id)}` : ""}`;
+  const mapHref = `${projectHref}/map${active ? `?feature=${encodeURIComponent(active.id)}` : ""}`;
   const planHref = (id: string | null, readOnly = readOnlyView) => {
     const search = new URLSearchParams();
-    if (id) search.set("stand", id);
+    if (id) search.set("feature", id);
     if (readOnly) search.set("view", "read");
     return `${projectHref}/plan${search.size ? `?${search}` : ""}`;
   };
@@ -136,10 +137,10 @@ export function PlanWorkspace({
   };
 
   const saveBeforeNavigation = (href: string) => (event: { preventDefault: () => void }) => {
-    if (!saveQueue.hasPending() && !hasPendingWrites()) return;
+    if (!saveQueue.hasPending()) return;
     event.preventDefault();
-    void Promise.all([saveQueue.saveAll(), waitForActionWrites()]).then(([planSaved, actionsSaved]) => {
-      if (planSaved && actionsSaved) router.push(href);
+    void saveQueue.saveAll().then((planSaved) => {
+      if (planSaved) router.push(href);
     });
   };
 
@@ -224,9 +225,9 @@ export function PlanWorkspace({
               onEditFocus={() => setNewActionId(null)}
               stands={standFeatures}
               links={links}
-              onLink={setFeatureLinked}
-              onRename={renameAction}
-              onDescribe={describeAction}
+              onLink={async (id, standId) => toggleLinkedFeature(id, standId)}
+              onRename={async (id, name) => renameAction(id, name)}
+              onDescribe={async (id, description) => describeAction(id, description)}
             />
           ))}
         </div>
@@ -242,6 +243,7 @@ export function PlanWorkspace({
 
   return (
     <div className="plan-workspace flex min-h-0 min-w-0 flex-1 flex-col">
+      <SaveErrorNotice failed={saveFailed} onDismiss={dismissSaveError} />
       <header className="plan-toolbar flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border-map px-3 py-1 sm:px-5">
         <Link href={projectHref} onNavigate={saveBeforeNavigation(projectHref)} className="template-body-medium-emphasized min-w-0 truncate rounded py-1 text-(--plan-accent) hover:underline">
           {currentProjectTitle}

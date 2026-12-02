@@ -8,8 +8,12 @@
 import { createClient } from "@/lib/supabase/server";
 import {
   describeProjectAction as writeActionDescription,
+  insertProjectAction,
+  removeProjectAction,
   renameProjectAction as writeActionName,
+  statusProjectAction as writeActionStatus,
 } from "@/lib/actions/actions";
+import { isActionStatus, type ActionStatus } from "@/lib/actions/action-status";
 import {
   linkActionFeature as writeActionFeatureLink,
   unlinkActionFeature as writeActionFeatureUnlink,
@@ -29,6 +33,17 @@ export async function describeProjectAction(
 ) {
   const supabase = await createClient();
   await writeActionDescription(projectId, id, description, supabase);
+}
+
+// Updates the status of one action. Any project member may change it.
+export async function statusProjectAction(
+  projectId: number,
+  id: number,
+  status: ActionStatus,
+) {
+  if (!isActionStatus(status)) throw new Error("Invalid status.");
+  const supabase = await createClient();
+  await writeActionStatus(projectId, id, status, supabase);
 }
 
 // Links one feature to one action.
@@ -53,19 +68,12 @@ export async function unlinkProjectActionFeature(
 
 // Creates an untitled action with no description or feature links.
 export async function createProjectAction(projectId: number) {
-  if (!Number.isInteger(projectId)) throw new Error("Invalid project.");
   const supabase = await createClient();
-  const { data, error } = await supabase.from("actions")
-    .insert({ project_id: projectId, name: "Untitled action", status: "planned", description: "" })
-    .select("id, name, description, edited_at").single();
-  if (error) throw new Error(error.message);
-  return { id: data.id as number, name: data.name as string, description: data.description as string, editedAt: data.edited_at as string };
+  return insertProjectAction(projectId, supabase);
 }
 
 // Deletes an action and its cascading feature links, scoped by project membership.
 export async function deleteProjectAction(projectId: number, id: number) {
-  if (!Number.isInteger(projectId) || !Number.isInteger(id)) throw new Error("Invalid action.");
   const supabase = await createClient();
-  const { error } = await supabase.from("actions").delete().eq("project_id", projectId).eq("id", id);
-  if (error) throw new Error(error.message);
+  await removeProjectAction(projectId, id, supabase);
 }

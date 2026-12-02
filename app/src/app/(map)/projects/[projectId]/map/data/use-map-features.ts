@@ -6,7 +6,7 @@
  * A finished create, edit, or delete updates that one feature and queues its row.
  */
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { GeoJSONStoreFeatures } from "terra-draw";
 import {
   deleteMapFeature,
@@ -22,11 +22,13 @@ import {
   savedFeature,
   type FeatureChange,
 } from "../logic/feature-list";
+import { useWriteQueue } from "./write-queue";
 
 // Holds the polygon list and queues one row write after each finished change.
 export function useMapFeatures(
   projectId: number,
   initialFeatures: GeoJSONStoreFeatures[],
+  onSaveError?: (error: unknown) => void,
 ) {
   const [features, setStoredFeatures] = useState(initialFeatures);
   const [appliedIds, setAppliedIds] = useState(() => featureIdList(initialFeatures));
@@ -35,9 +37,12 @@ export function useMapFeatures(
     setAppliedIds(replacement.ids);
     setStoredFeatures(replacement.features);
   }
+  // Queued writes read the list from this ref. It follows the rendered list, including a server replacement.
   const featuresRef = useRef(features);
-  featuresRef.current = replacement ? replacement.features : features;
-  const saveQueue = useRef(Promise.resolve());
+  useEffect(() => {
+    featuresRef.current = features;
+  }, [features]);
+  const queue = useWriteQueue(onSaveError);
 
   // Applies one feature change to state, then queues that same row.
   const applyChange = useCallback((change: FeatureChange) => {
@@ -46,15 +51,15 @@ export function useMapFeatures(
     featuresRef.current = next;
     setStoredFeatures(next);
     if (change.type === "delete") {
-      enqueue(saveQueue, () => deleteMapFeature(projectId, change.id));
+      void queue.enqueue(() => deleteMapFeature(projectId, change.id));
       return;
     }
     if (change.type === "rename") {
-      enqueue(saveQueue, () => renameMapFeature(projectId, change.id, change.name));
+      void queue.enqueue(() => renameMapFeature(projectId, change.id, change.name));
       return;
     }
     if (change.type === "describe") {
-      enqueue(saveQueue, () => describeMapFeature(projectId, change.id, change.description));
+      void queue.enqueue(() => describeMapFeature(projectId, change.id, change.description));
       return;
     }
     const stored = change.type === "insert"
@@ -69,14 +74,14 @@ export function useMapFeatures(
       change.type === "insert"
         ? () => insertMapFeature(projectId, payload)
         : () => updateMapFeature(projectId, payload);
-    enqueue(saveQueue, write);
-  }, [projectId]);
+    void queue.enqueue(write);
+  }, [projectId, queue]);
 
   // Appends one finished polygon and inserts its row.
   const insertFeature = useCallback((feature: GeoJSONStoreFeatures) => {
     applyChange({ type: "insert", feature });
-    return saveQueue.current;
-  }, [applyChange]);
+    return queue.idle();
+  }, [applyChange, queue]);
 
   // Replaces one polygon and updates its row when the geometry changed.
   const updateFeature = useCallback((feature: GeoJSONStoreFeatures) => {
@@ -98,26 +103,5 @@ export function useMapFeatures(
     applyChange({ type: "describe", id, description });
   }, [applyChange]);
 
-  const waitForFeatureWrites = useCallback(async () => {
-    let queued: Promise<void>;
-    do {
-      queued = saveQueue.current;
-      await queued;
-    } while (queued !== saveQueue.current);
-  }, []);
-
-  return { features, insertFeature, updateFeature, deleteFeature, renameFeature, describeFeature, waitForFeatureWrites };
-}
-
-// Runs feature writes one after another so a later delete waits for an earlier insert.
-function enqueue(
-  saveQueue: { current: Promise<void> },
-  write: () => Promise<void>,
-) {
-  saveQueue.current = saveQueue.current
-    .catch(() => undefined)
-    .then(write)
-    .catch((error: unknown) => {
-      console.error(error);
-    });
+  return { features, insertFeature, updateFeature, deleteFeature, renameFeature, describeFeature, waitForFeatureWrites: queue.idle };
 }

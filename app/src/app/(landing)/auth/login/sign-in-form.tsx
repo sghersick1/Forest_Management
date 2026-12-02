@@ -3,8 +3,9 @@
 import { useActionState } from "react";
 import { signIn, type SignInState } from "@/lib/auth/login";
 
-const initialState: SignInState = { error: null }; const fieldClass =
-  "template-body-large rounded-[6px] border border-border-map bg-surface-canvas px-4 py-4 text-text-primary outline-none";
+const initialState: SignInState = { error: null };
+const fieldClass =
+  "template-title-medium rounded-[6px] border border-border-map bg-surface-canvas px-4 py-4 text-text-primary outline-none";
 
 export function SignInForm({ next }: { next: string }) {
   const [state, formAction, pending] = useActionState(signIn, initialState);
@@ -12,7 +13,7 @@ export function SignInForm({ next }: { next: string }) {
   return (
     <form action={formAction} className="flex flex-col gap-4">
       <input type="hidden" name="next" value={next} />
-      <label className="template-body-small flex flex-col gap-2 text-text-secondary">
+      <label className="template-body-small flex flex-col gap-2 text-text-tertiary">
         Email
         <input
           name="email"
@@ -22,7 +23,7 @@ export function SignInForm({ next }: { next: string }) {
           className={fieldClass}
         />
       </label>
-      <label className="template-body-small flex flex-col gap-2 text-text-secondary">
+      <label className="template-body-small flex flex-col gap-2 text-text-tertiary">
         Password
         <input
           name="password"

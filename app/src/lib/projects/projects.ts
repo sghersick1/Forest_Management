@@ -2,6 +2,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type ProjectRole = "owner" | "editor" | "viewer";
 
+/** Owners and editors share the map. Viewers do not. */
+export function canEditProject(role: ProjectRole) {
+  return role === "owner" || role === "editor";
+}
+
 export type Project = {
   id: number;
   title: string | null;
@@ -178,6 +183,31 @@ export async function getProject(
   return toProject(data as ProjectRow);
 }
 
+/** The member's role on one project, or null when they have none. */
+export async function getProjectRole(
+  projectId: number,
+  userId: string,
+  supabase: SupabaseClient,
+): Promise<ProjectRole | null> {
+  const { data, error } = await supabase
+    .from("project_members")
+    .select("role")
+    .eq("project_id", projectId)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  const role = data?.role;
+  if (role !== "owner" && role !== "editor" && role !== "viewer") {
+    return null;
+  }
+
+  return role;
+}
+
 /** Inserts a project and assigns the user as its owner. */
 export async function createProject(
   userId: string,
@@ -256,6 +286,36 @@ async function readCamera(
   }
 
   return data as CameraRow;
+}
+
+/** Writes the project title. Address and contact fields stay as they are. */
+export async function renameProject(
+  projectId: number,
+  title: string,
+  supabase: SupabaseClient,
+): Promise<void> {
+  const nextTitle = title.trim();
+  if (!nextTitle) {
+    throw new Error("Project name cannot be empty.");
+  }
+
+  const { data, error } = await supabase
+    .from("projects")
+    .update({
+      Title: nextTitle,
+      edited_at: new Date().toISOString(),
+    })
+    .eq("id", projectId)
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!data) {
+    throw new Error("Could not rename the project.");
+  }
 }
 
 /** Leaves, hands the project to an editor, or deletes it when no editor remains. */

@@ -3,10 +3,12 @@
 /*
  * Keyboard shortcuts for the map tools.
  * Lowercase v, p, and j work from anywhere on the map page.
+ * While linking, those keys do nothing.
  * Enter and Escape leave link mode.
  */
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
+import { useLatest } from "@/app/hooks/use-latest";
 import { useMap, type MapTool } from "./map-context";
 import { isTypingTarget } from "../sketch/events/keyboard";
 
@@ -23,22 +25,26 @@ export function exitsLinking(key: string) {
   return key === "Enter" || key === "Escape";
 }
 
+// v, p, and j change the tool. While linking they do nothing.
+export function toolChangeForKey(key: string, linking: boolean): MapTool | null {
+  if (linking) return null;
+  return toolForKey(key);
+}
+
 // Listens on the window and selects the matching tool.
 export function MapToolKeys() {
-  const { tool, setTool, linking, setLinking } = useMap();
-  const toolRef = useRef(tool);
-  toolRef.current = tool;
-  const linkingRef = useRef(linking);
-  const setLinkingRef = useRef(setLinking);
-  linkingRef.current = linking;
-  setLinkingRef.current = setLinking;
+  const { tool, setTool, linking, setLinking, canEdit } = useMap();
+  const toolRef = useLatest(tool);
+  const canEditRef = useLatest(canEdit);
+  const linkingRef = useLatest(linking);
+  const setLinkingRef = useLatest(setLinking);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
       if (isTypingTarget(event.target)) return;
-      const next = toolForKey(event.key);
-      if (!next) return;
+      const next = toolChangeForKey(event.key, linkingRef.current);
+      if (!next || (!canEditRef.current && next !== "pointer")) return;
       setTool(next);
     };
     window.addEventListener("keydown", onKeyDown);

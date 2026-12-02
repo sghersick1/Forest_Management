@@ -1,12 +1,15 @@
 "use client";
 
+/*
+ * Read-only stand plan for the selected feature.
+ * Loads once when a feature is selected. A browser refresh loads the latest saved plan.
+ */
+
 import { useEffect, useState } from "react";
 import { getStandDocument, type StandDocument } from "@/lib/maps/stand-documents";
 import { createClient } from "@/lib/supabase/client";
 import { standPlanBlocks } from "../../plan/stand-document-blocks";
 import { StandPlanRenderer } from "../../plan/stand-plan-renderer";
-
-const refreshInterval = 10_000;
 
 export function StandPlanPreview({ projectId, standId, description }: {
   projectId: number;
@@ -18,37 +21,17 @@ export function StandPlanPreview({ projectId, standId, description }: {
 
   useEffect(() => {
     const controller = new AbortController();
-    let reading = false;
 
-    async function refresh() {
-      if (reading) return;
-      reading = true;
-      try {
-        const next = await getStandDocument(projectId, standId, createClient(), controller.signal);
-        if (controller.signal.aborted) return;
-        setSaved(next);
-        setFailed(false);
-      } catch {
+    getStandDocument(projectId, standId, createClient(), controller.signal).then(
+      (document) => {
+        if (!controller.signal.aborted) setSaved(document);
+      },
+      () => {
         if (!controller.signal.aborted) setFailed(true);
-      } finally {
-        reading = false;
-      }
-    }
+      },
+    );
 
-    function refreshWhenVisible() {
-      if (document.visibilityState === "visible") void refresh();
-    }
-
-    void refresh();
-    const timer = window.setInterval(refreshWhenVisible, refreshInterval);
-    window.addEventListener("focus", refreshWhenVisible);
-    document.addEventListener("visibilitychange", refreshWhenVisible);
-    return () => {
-      controller.abort();
-      window.clearInterval(timer);
-      window.removeEventListener("focus", refreshWhenVisible);
-      document.removeEventListener("visibilitychange", refreshWhenVisible);
-    };
+    return () => controller.abort();
   }, [projectId, standId]);
 
   const blocks = saved ? standPlanBlocks(saved.content, description) : [];
@@ -63,7 +46,7 @@ export function StandPlanPreview({ projectId, standId, description }: {
           <StandPlanRenderer blocks={blocks} collapsible />
         </section>
       ) : null}
-      {failed ? <p role="status" className="template-body-small px-2 text-text-secondary">{saved ? "Could not refresh the stand plan." : "Could not load the stand plan."}</p> : null}
+      {failed ? <p role="status" className="template-body-small px-2 text-text-secondary">Could not load the stand plan.</p> : null}
     </>
   );
 }
