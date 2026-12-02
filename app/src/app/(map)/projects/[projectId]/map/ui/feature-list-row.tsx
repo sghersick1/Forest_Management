@@ -48,6 +48,7 @@ export function FeatureListRow({
       : `${hovered ? "bg-surface-translucent-placeholder-2" : ""} hover:bg-surface-translucent-placeholder-2`;
   return (
     <div
+      data-link-feature=""
       role={onPress ? "button" : undefined}
       tabIndex={onPress ? 0 : undefined}
       aria-pressed={onPress ? pressed : undefined}
@@ -56,12 +57,14 @@ export function FeatureListRow({
       onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); if (!canEdit) return; setContextMenu({ kind: "feature", id, x: event.clientX, y: event.clientY }); }}
       onClick={onPress}
       onKeyDown={onPress ? (event) => onRowKey(event, onPress) : undefined}
-      className={`group flex w-full items-center gap-2.5 overflow-hidden px-4 text-left transition-colors duration-200 ease-in-out ${onPress ? "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected" : ""} ${background}`}
+      className={`group flex w-full items-center gap-1 overflow-hidden rounded-[4px] px-[6.2px] py-0.5 text-left transition-colors duration-200 ease-in-out ${onPress ? "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected" : ""} ${background}`}
     >
-      <span
-        aria-hidden="true"
-        className={`size-3 shrink-0 bg-surface-header [mask-image:url(/icons/map/pentagon.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain] ${onRemove ? "group-hover:hidden" : ""}`}
-      />
+      <span className={`flex size-6 shrink-0 items-center justify-center ${onRemove ? "group-hover:hidden" : ""}`}>
+        <span
+          aria-hidden="true"
+          className="size-[14px] bg-text-tertiary [mask-image:url(/icons/map/pentagon.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
+        />
+      </span>
       {onRemove ? (
         <button
           type="button"
@@ -70,7 +73,7 @@ export function FeatureListRow({
             event.stopPropagation();
             onRemove();
           }}
-          className="hidden size-3 shrink-0 cursor-pointer items-center justify-center text-surface-header transition-colors duration-200 ease-in-out group-hover:flex hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary"
+          className="hidden size-6 shrink-0 cursor-pointer items-center justify-center text-surface-header transition-colors duration-200 ease-in-out group-hover:flex hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary"
         >
           <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" className="block shrink-0">
             <path d="m2.5 2.5 7 7m0-7-7 7" />

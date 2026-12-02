@@ -6,7 +6,7 @@
  */
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ParagraphField } from "@/app/components/texts/paragraph-field";
 import { keepMapSelection } from "@/app/components/texts/text-field-change";
 import { actionTitleForEditor, actionTitleRename } from "@/lib/actions/action-title";
@@ -14,8 +14,9 @@ import { useMap } from "../state/map-context";
 import { useActionEdits } from "../state/action-edits";
 import { ActionResourceCards } from "./action-resource-cards";
 import { ActionStatusButton } from "./action-status";
-import { FeatureListRow } from "./feature-list-row";
 import { ResourcesLibrary } from "./resources-library";
+import { clickLeavesLinkMode } from "./link-mode-click";
+import { ActionFeatures } from "./action-features";
 
 const toolButtonClass =
   "flex size-6 shrink-0 items-center justify-center rounded-full text-text-tertiary focus-visible:outline-offset-2 focus-visible:outline-2 focus-visible:outline-border-selected";
@@ -26,7 +27,7 @@ const titleClass =
 const descriptionClass =
   "template-body-medium-paragraph block w-full resize-none overflow-hidden border-0 bg-transparent text-left whitespace-pre-wrap [overflow-wrap:anywhere] text-text-secondary outline-none placeholder:text-text-tertiary field-sizing-content";
 
-// Controls stay above the scrollable action text or linked features.
+// Controls stay above the scrollable action text.
 export function ActionDetails({
   renameNewAction,
   setRenameNewAction,
@@ -36,23 +37,35 @@ export function ActionDetails({
 }) {
   const {
     actions,
-    features,
     selectedAction,
+    setSelectedAction,
+    setStatusAction,
     linking,
     setLinking,
-    setSelectedAction,
-    linkedFeatureIds,
-    toggleLinkedFeature,
-    hoverFeature,
-    setHoverFeature,
-    setStatusAction,
     canEdit,
   } = useMap();
   const { renameAction, describeAction } = useActionEdits();
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
   const [resourcesOpen, setResourcesOpen] = useState(false);
   const resourcesButtonRef = useRef<HTMLButtonElement>(null);
+  const featuresButtonRef = useRef<HTMLButtonElement>(null);
   const cancelTitle = useRef(false);
+  const setLinkingRef = useRef(setLinking);
+  setLinkingRef.current = setLinking;
+
+  // A left click outside a feature and the Select Features dialog leaves link mode.
+  useEffect(() => {
+    if (!linking) return;
+    function onClick(event: MouseEvent) {
+      if (event.button !== 0) return;
+      const target = event.target;
+      const element = target instanceof Element ? target : target instanceof Node ? target.parentElement : null;
+      if (!clickLeavesLinkMode(element)) return;
+      setLinkingRef.current(false);
+    }
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, [linking]);
 
   if (selectedAction === null) return null;
 
@@ -77,17 +90,21 @@ export function ActionDetails({
               type="button"
               aria-label="Resources"
               aria-expanded={resourcesOpen}
-              onClick={() => setResourcesOpen((open) => !open)}
+              onClick={() => {
+                setResourcesOpen((open) => !open);
+                setLinking(false);
+              }}
               className={`${toolButtonClass} action-detail-pill cursor-pointer bg-surface-canvas`}
             >
               <Image src="/icons/map/action-resources.svg" alt="" width={14} height={14} />
             </button>
             <button
+              ref={featuresButtonRef}
               type="button"
-              aria-label="Link features"
-              aria-pressed={linking}
+              aria-label="Select features"
+              aria-expanded={linking}
               onClick={() => setLinking(!linking)}
-              className={`${toolButtonClass} action-detail-pill cursor-pointer bg-surface-canvas aria-pressed:bg-surface-action-linked`}
+              className={`${toolButtonClass} action-detail-pill cursor-pointer bg-surface-canvas`}
             >
               <Image src="/icons/map/action-link-features.svg" alt="" width={16} height={16} />
             </button>
@@ -132,29 +149,16 @@ export function ActionDetails({
         ) : (
           <p className={`${titleClass} ${title ? "text-text-primary" : "text-text-tertiary"}`}>{title || "Action title"}</p>
         )}
-        {linking ? (
-          <ActionFeatures
-            features={features}
-            linkedFeatureIds={linkedFeatureIds}
-            hoverFeature={hoverFeature}
-            onUnlink={canEdit ? toggleLinkedFeature : undefined}
-            onHoverStart={setHoverFeature}
-            onHoverEnd={() => setHoverFeature(null)}
+        <section aria-label="Action description" className="mt-1">
+          <ParagraphField
+            value={action.description}
+            placeholder="Add description..."
+            readOnly={!canEdit}
+            onText={(change) => describeAction(action.id, change.action === "delete" ? "" : change.text)}
+            className={descriptionClass}
           />
-        ) : (
-          <>
-            <section aria-label="Action description" className="mt-1">
-              <ParagraphField
-                value={action.description}
-                placeholder="Add description..."
-                readOnly={!canEdit}
-                onText={(change) => describeAction(action.id, change.action === "delete" ? "" : change.text)}
-                className={descriptionClass}
-              />
-            </section>
-            <ActionResourceCards />
-          </>
-        )}
+        </section>
+        <ActionResourceCards />
       </div>
       {resourcesOpen ? (
         <ResourcesLibrary
@@ -162,49 +166,12 @@ export function ActionDetails({
           onClose={() => setResourcesOpen(false)}
         />
       ) : null}
-    </div>
-  );
-}
-
-// Features linked to this action. The X removes the link.
-function ActionFeatures({
-  features,
-  linkedFeatureIds,
-  hoverFeature,
-  onUnlink,
-  onHoverStart,
-  onHoverEnd,
-}: {
-  features: ReturnType<typeof useMap>["features"];
-  linkedFeatureIds: string[];
-  hoverFeature: string | null;
-  onUnlink?: (id: string) => void;
-  onHoverStart: (id: string) => void;
-  onHoverEnd: () => void;
-}) {
-  const rows = linkedFeatureIds.flatMap((id) => {
-    const feature = features.find((item) => String(item.id) === id);
-    if (!feature) return [];
-    const name = typeof feature.properties.name === "string" ? feature.properties.name : id;
-    return [{ id, name }];
-  });
-
-  return (
-    <section aria-label="Action features" className="-mx-2 mt-1 space-y-0.5">
-      {rows.map((row) => (
-        <FeatureListRow
-          key={row.id}
-          id={row.id}
-          name={row.name}
-          features={features}
-          pressed={false}
-          hovered={hoverFeature === row.id}
-          onRemove={onUnlink ? () => onUnlink(row.id) : undefined}
-          removeLabel={onUnlink ? `Unlink ${row.name}` : undefined}
-          onHoverStart={() => onHoverStart(row.id)}
-          onHoverEnd={onHoverEnd}
+      {linking ? (
+        <ActionFeatures
+          anchor={featuresButtonRef.current}
+          onClose={() => setLinking(false)}
         />
-      ))}
-    </section>
+      ) : null}
+    </div>
   );
 }
