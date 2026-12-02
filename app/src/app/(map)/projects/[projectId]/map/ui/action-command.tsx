@@ -5,19 +5,21 @@
  * A row opens that action. The header switches to the open action.
  */
 
+import Image from "next/image";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import type { ActionStatus } from "@/lib/actions/action-status";
+import { adjacentVisibleActions } from "../logic/action-navigation";
+import { editedLabel } from "../logic/action-edited";
 import { useMap } from "../state/map-context";
 import { ActionDetails } from "./action-details";
 import { ActionStatusButton } from "./action-status";
-import { editedLabel } from "../logic/action-edited";
 
 const headerButtonClass =
   "flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-text-primary transition-colors duration-200 ease-in-out hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary";
 
 // Every action. A row opens that action's details.
 export function ActionList({ featureId }: { featureId?: string } = {}) {
-  const { actions, selectedAction, hoverAction, setHoverAction, setSelectedAction, createAction, setStatusAction, setContextMenu, actionFeatureLinks, features, selectedFeature, canEdit, linking, setLinking } = useMap();
+  const { actions, selectedAction, hoverAction, setHoverAction, setSelectedAction, createAction, setStatusAction, setContextMenu, actionFeatureLinks, features, selectedFeature, canEdit } = useMap();
 
   const [actionFilterIds, setActionFilterIds] = useState<string[]>([]);
   const [renameNewAction, setRenameNewAction] = useState<number | null>(null);
@@ -29,6 +31,7 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
   const activeFilterIds = [...new Set([...manualFilterIds, ...(automaticFilterId === null ? [] : [automaticFilterId])])].filter((id) => features.some((feature) => String(feature.id) === id));
   const linkedActionIds = new Set(actionFeatureLinks.filter((link) => activeFilterIds.includes(link.featureId)).map((link) => link.actionId));
   const visibleActions = actions.filter((action) => (activeFilterIds.length === 0 || linkedActionIds.has(action.id)) && action.name.toLowerCase().includes(actionQuery.trim().toLowerCase()));
+  const { previous: previousAction, next: nextAction } = adjacentVisibleActions(visibleActions, selectedAction);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
@@ -47,28 +50,32 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
 
   return (
     <>
-      <div className={`flex shrink-0 items-center ${featureId === undefined ? "border-b border-surface-translucent-placeholder px-4 py-2" : "px-2 py-1"}`}>
+      <div className={`flex shrink-0 items-center ${featureId === undefined ? "border-b border-border-map bg-surface-canvas px-4 py-2" : "px-2 py-1"}`}>
         {featureId === undefined ? <p className="template-body-medium-emphasized whitespace-nowrap text-text-primary">
           Actions
         </p> : <div className="flex min-w-0 flex-1 items-center gap-1 rounded-[4px] bg-surface-canvas px-1 focus-within:outline-1 focus-within:outline-border-selected">
           <img src="/icons/map/search-outline.svg" alt="" width={20} height={20} />
-          <input aria-label="Search stand actions" placeholder="Search actions…" value={actionQuery} onChange={(event) => setActionQuery(event.target.value)} className="template-body-small min-w-0 flex-1 border-0 bg-transparent py-1 text-text-primary outline-none placeholder:text-text-secondary" />
+          <input aria-label="Search stand actions" placeholder="Search actions…" value={actionQuery} onChange={(event) => setActionQuery(event.target.value)} className="template-body-small min-w-0 flex-1 border-0 bg-transparent py-1 text-text-primary outline-none placeholder:text-text-tertiary" />
         </div>}
         {selectedAction !== null ? (
-          <div className="ml-auto flex items-center gap-1">
-            {canEdit ? (
-              <button
-                type="button"
-                aria-label="Add keyframes"
-                aria-pressed={linking}
-                onClick={() => setLinking(!linking)}
-                className={`${headerButtonClass} aria-pressed:bg-surface-action-linked aria-pressed:hover:bg-surface-action-linked`}
-              >
-                <span aria-hidden="true" className="size-[18px] bg-current text-text-primary [mask-image:url(/icons/map/add-keyframes.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]" />
-              </button>
-            ) : null}
-            <button type="button" aria-label="Close action" onClick={() => setSelectedAction(null)} className={headerButtonClass}>
-              <img src="/icons/map/close-outline.svg" alt="" width={18} height={18} />
+          <div role="group" aria-label="Action navigation" className="ml-auto flex items-center gap-1">
+            <button
+              type="button"
+              aria-label="Previous action"
+              disabled={!previousAction}
+              onClick={() => previousAction && setSelectedAction(previousAction.id)}
+              className={`${headerButtonClass} disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent`}
+            >
+              <Image src="/icons/map/action-previous.svg" alt="" width={20} height={20} />
+            </button>
+            <button
+              type="button"
+              aria-label="Next action"
+              disabled={!nextAction}
+              onClick={() => nextAction && setSelectedAction(nextAction.id)}
+              className={`${headerButtonClass} disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent`}
+            >
+              <Image src="/icons/map/action-next.svg" alt="" width={20} height={20} />
             </button>
           </div>
         ) : (
@@ -79,11 +86,11 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
             {activeFilterIds.length > 0 ? <span aria-hidden="true" className="absolute right-0.5 top-0.5 size-1.5 rounded-full bg-red-500" /> : null}
           </button>
           {filterOpen ? <div role="dialog" aria-label="Filter actions by feature" className="absolute right-0 top-full z-30 mt-1 w-56 max-w-[80vw] rounded-[8px] border border-border-map bg-surface-canvas p-2 shadow-lg">
-            <div className="flex items-center justify-between px-2 py-1"><p className="template-label-xs text-text-secondary">Features</p><button type="button" onClick={() => setActionFilterIds([])} className="template-body-small cursor-pointer text-text-secondary hover:text-text-primary">Clear</button></div>
+            <div className="flex items-center justify-between px-2 py-1"><p className="template-label-xs text-text-tertiary">Features</p><button type="button" onClick={() => setActionFilterIds([])} className="template-body-small cursor-pointer text-text-tertiary hover:text-text-primary">Clear</button></div>
             <div className="max-h-64 overflow-y-auto">{features.map((feature) => {
               const id = String(feature.id);
               const name = typeof feature.properties.name === "string" ? feature.properties.name : id;
-              return <label key={id} className="template-body-small flex cursor-pointer items-center gap-2 rounded-[4px] px-2 py-1 hover:bg-surface-translucent-placeholder-2"><input type="checkbox" checked={manualFilterIds.includes(id)} onChange={(event) => setActionFilterIds(event.target.checked ? [...manualFilterIds, id] : manualFilterIds.filter((value) => value !== id))} className="size-3.5 shrink-0 appearance-none rounded-[2px] border border-text-secondary bg-surface-canvas checked:border-border-selected checked:bg-border-selected checked:bg-[url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%2016%22%3E%3Cpath%20d=%22m3.5%208%203%203%206-6%22%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E')] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected" /><span className="min-w-0 flex-1 truncate">{name}</span>{automaticFilterId === id ? <span className="template-label-xs shrink-0 rounded-[4px] bg-surface-selected px-1.5 py-0.5 text-border-selected">Selected</span> : null}</label>;
+              return <label key={id} className="template-body-small flex cursor-pointer items-center gap-2 rounded-[4px] px-2 py-1 hover:bg-surface-translucent-placeholder-2"><input type="checkbox" checked={manualFilterIds.includes(id)} onChange={(event) => setActionFilterIds(event.target.checked ? [...manualFilterIds, id] : manualFilterIds.filter((value) => value !== id))} className="size-3.5 shrink-0 appearance-none rounded-[2px] border border-text-tertiary bg-surface-canvas checked:border-border-selected checked:bg-border-selected checked:bg-[url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%2016%22%3E%3Cpath%20d=%22m3.5%208%203%203%206-6%22%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E')] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected" /><span className="min-w-0 flex-1 truncate">{name}</span>{automaticFilterId === id ? <span className="template-label-xs shrink-0 rounded-[4px] bg-surface-selected px-1.5 py-0.5 text-border-selected">Selected</span> : null}</label>;
             })}</div>
           </div> : null}
         </div>
@@ -109,7 +116,7 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
         )}
       </div>
       {createError ? <p role="alert" className="template-body-small px-4 py-2 text-text-primary">{createError}</p> : null}
-      {selectedAction !== null ? <div className="min-h-0 flex-1"><ActionDetails renameNewAction={renameNewAction} setRenameNewAction={setRenameNewAction} /></div> : <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto bg-transparent px-2 py-2">
+      {selectedAction !== null ? <div className="min-h-0 flex-1"><ActionDetails key={selectedAction} renameNewAction={renameNewAction} setRenameNewAction={setRenameNewAction} /></div> : <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto bg-transparent px-2 py-2">
         {visibleActions.map((action) => {
           const hovered = hoverAction === action.id;
           return (
@@ -176,6 +183,7 @@ function ActionRow({
       ref={rowRef}
       role="button"
       tabIndex={0}
+      data-testid="action-list-item"
       onMouseEnter={() => onHover(id)}
       onMouseLeave={() => onHover(null)}
       onContextMenu={onContextMenu}
@@ -192,7 +200,7 @@ function ActionRow({
       <div aria-hidden="true" className="action-row-fade" data-hovered={hovered ? "" : undefined} />
       <div className="min-w-0 flex-1 overflow-hidden">
         <p className="template-body-medium-emphasized overflow-hidden whitespace-nowrap text-text-primary">{name}</p>
-        {description.trim() ? <p className="template-body-small overflow-hidden whitespace-nowrap text-text-secondary">{description}</p> : null}
+        {description.trim() ? <p className="template-body-small overflow-hidden whitespace-nowrap text-text-tertiary">{description}</p> : null}
       </div>
       {/* w-7 matches size-7 header buttons. -ml-1 overlaps the text by 4px under the status button. */}
       <div className="relative z-[2] -ml-1 flex w-7 shrink-0 flex-col items-center gap-0.5">
@@ -203,7 +211,7 @@ function ActionRow({
             syncHoverFromPointer();
           }}
         />
-        <p suppressHydrationWarning className="template-body-small text-text-secondary">
+        <p suppressHydrationWarning className="template-body-small text-text-tertiary">
           <span className="sr-only">edited </span>
           {editedLabel(new Date(editedAt), new Date())}
         </p>

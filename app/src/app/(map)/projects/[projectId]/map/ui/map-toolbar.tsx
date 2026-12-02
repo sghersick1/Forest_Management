@@ -246,7 +246,7 @@ export function ToolTip({
       }}
     >
       {label}
-      {shortcut ? <span className="text-text-secondary">{shortcut}</span> : null}
+      {shortcut ? <span className="text-text-tertiary">{shortcut}</span> : null}
     </span>
   );
 }

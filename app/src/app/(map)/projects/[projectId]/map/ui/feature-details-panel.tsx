@@ -16,11 +16,11 @@ import {
 } from "../state/use-feature-details-frame";
 
 const iconButtonClassName =
-  "relative flex size-6 shrink-0 items-center justify-center rounded-[4px] text-text-secondary transition-colors hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary";
+  "relative flex size-6 shrink-0 items-center justify-center rounded-[4px] text-text-tertiary transition-colors hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary";
 
 // The feature details card. It is absent until a feature is selected.
 export function FeatureDetailsPanel() {
-  const { selectedFeature } = useMap();
+  const { selectedFeature, setSelectedFeature } = useMap();
   const open = selectedFeature !== null;
   const moveTip = useToolTip();
   const {
@@ -66,15 +66,25 @@ export function FeatureDetailsPanel() {
           <PanelIcon src="/icons/map/grip-vertical.svg" />
           {moveTip.current ? (
             <ToolTip
-              label={<span>Drag <span className="text-text-secondary">to move</span></span>}
+              label={<span>Drag <span className="text-text-tertiary">to move</span></span>}
               animate={moveTip.current.animate}
               align="left"
             />
           ) : null}
         </button>
-        <button type="button" aria-label="Open document" className={`${iconButtonClassName} cursor-pointer`}>
-          <PanelIcon src="/icons/map/open-outline.svg" />
-        </button>
+        <div className="flex items-center gap-0.5">
+          <button type="button" aria-label="Open document" className={`${iconButtonClassName} cursor-pointer`}>
+            <PanelIcon src="/icons/map/open-document.svg" size="size-[22px]" />
+          </button>
+          <button
+            type="button"
+            aria-label="Close feature details"
+            onClick={() => setSelectedFeature(null)}
+            className={`${iconButtonClassName} cursor-pointer`}
+          >
+            <PanelIcon src="/icons/map/close-outline.svg" size="size-[18px]" />
+          </button>
+        </div>
       </div>
       <FeatureDetails />
       <StuckEdges edges={edges} />
@@ -108,11 +118,11 @@ function StuckEdges({ edges }: { edges: FeatureDetailsEdges }) {
   );
 }
 
-function PanelIcon({ src }: { src: string }) {
+function PanelIcon({ src, size = "size-4" }: { src: string; size?: string }) {
   return (
     <span
       aria-hidden="true"
-      className="size-4 bg-current [mask-mode:alpha] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
+      className={`${size} bg-current [mask-mode:alpha] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]`}
       style={{ maskImage: `url(${src})` }}
     />
   );

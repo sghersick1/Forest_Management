@@ -10,8 +10,11 @@ import type { GeoJSONStoreFeatures } from "terra-draw";
 import type { ProjectAction } from "@/lib/actions/actions";
 import type { ActionStatus } from "@/lib/actions/action-status";
 import { highlightedFeatureIds, linkedFeatureIds, type ActionFeatureLink } from "@/lib/actions/action-feature-links";
+import type { ActionResourceLink } from "@/lib/resources/action-resource-links";
+import type { ProjectResource } from "@/lib/resources/resources";
 import { keptHoverId, keptSelectedId, selectedForTool } from "../sketch/kinds/polygon/hit";
 import { useActionFeatures } from "../data/use-action-features";
+import { useActionResources } from "../data/use-action-resources";
 import { useMapActions } from "../data/use-map-actions";
 import { useMapFeatures } from "../data/use-map-features";
 import { ActionEditsProvider } from "./action-edits";
@@ -53,6 +56,16 @@ type MapContextValue = {
   highlightedFeatureIds: string[];
   toggleLinkedFeature: (featureId: string) => void;
   canEdit: boolean;
+  currentUserId: string | null;
+  resources: ProjectResource[];
+  actionResourceLinks: ActionResourceLink[];
+  attachResource: (resourceId: number) => void;
+  unlinkResource: (resourceId: number) => void;
+  createAndAttachResource: (input: {
+    title: string;
+    url: string;
+    description?: string;
+  }) => Promise<ProjectResource>;
 };
 
 const MapContext = createContext<MapContextValue | null>(null);
@@ -61,16 +74,22 @@ const MapContext = createContext<MapContextValue | null>(null);
 export function MapProvider({
   projectId,
   canEdit,
+  currentUserId = null,
   initialFeatures = [],
   initialActions = [],
   initialActionFeatures = [],
+  initialResources = [],
+  initialActionResources = [],
   children,
 }: {
   projectId: number;
   canEdit: boolean;
+  currentUserId?: string | null;
   initialFeatures?: GeoJSONStoreFeatures[];
   initialActions?: ProjectAction[];
   initialActionFeatures?: ActionFeatureLink[];
+  initialResources?: ProjectResource[];
+  initialActionResources?: ActionResourceLink[];
   children: React.ReactNode;
 }) {
   const [contextMenu, setContextMenuState] = useState<MapMenu | null>(null);
@@ -88,6 +107,13 @@ export function MapProvider({
     projectId,
     initialActionFeatures,
   );
+  const {
+    resources,
+    links: actionResourceLinks,
+    attachResource: attachActionResource,
+    unlinkResource: unlinkActionResource,
+    createAndAttach,
+  } = useActionResources(projectId, initialResources, initialActionResources);
   const { features, insertFeature: storeFeature, updateFeature, deleteFeature, renameFeature, describeFeature } = useMapFeatures(
     projectId,
     initialFeatures,
@@ -144,6 +170,7 @@ export function MapProvider({
   const featureLinks = linkedFeatureIds(links, selectedAction, featureIds);
   const activeHoverFeature = contextMenu?.kind === "feature" ? contextMenu.id : hoverFeature;
   const activeHoverAction = contextMenu?.kind === "action" ? contextMenu.id : hoverAction;
+  // Only preview hovered actions while the list is open.
   const highlightedLinks = highlightedFeatureIds(links, selectedAction, activeHoverAction, featureIds);
 
   // Hiding Actions also clears action selection and map highlights.
@@ -173,7 +200,7 @@ export function MapProvider({
   const setSelectedAction = (id: number | null) => {
     setSelectedActionState(id);
     setLinkingState(false);
-    if (id === null) setHoverAction(null);
+    setHoverAction(null);
   };
 
   // Turns link mode on for the selected action. Clears the feature selection first.
@@ -191,6 +218,27 @@ export function MapProvider({
   const toggleLinkedFeature = (featureId: string) => {
     if (!canEdit || selectedAction === null) return;
     toggleActionFeature(selectedAction, featureId);
+  };
+
+  const attachResource = (resourceId: number) => {
+    if (!canEdit || selectedAction === null) return;
+    attachActionResource(selectedAction, resourceId);
+  };
+
+  const unlinkResource = (resourceId: number) => {
+    if (selectedAction === null) return;
+    unlinkActionResource(selectedAction, resourceId);
+  };
+
+  const createAndAttachResource = async (input: {
+    title: string;
+    url: string;
+    description?: string;
+  }) => {
+    if (!canEdit || selectedAction === null) {
+      throw new Error("You cannot edit this project.");
+    }
+    return createAndAttach(selectedAction, input);
   };
 
   return (
@@ -227,6 +275,12 @@ export function MapProvider({
         highlightedFeatureIds: highlightedLinks,
         toggleLinkedFeature,
         canEdit,
+        currentUserId,
+        resources,
+        actionResourceLinks,
+        attachResource,
+        unlinkResource,
+        createAndAttachResource,
       }}
     >
       <FeatureEditsProvider

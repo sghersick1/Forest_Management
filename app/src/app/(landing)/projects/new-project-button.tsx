@@ -11,10 +11,10 @@ import {
 const initialState: CreateProjectState = { error: null };
 
 const labelClass =
-  "template-body-small flex flex-col gap-2 text-text-secondary";
+  "template-body-small flex flex-col gap-2 text-text-tertiary";
 
 const inputClass =
-  "template-body-large w-full border border-border-map bg-surface-canvas py-4 pl-4 text-text-primary outline-none placeholder:text-text-secondary focus:border-text-primary";
+  "template-title-medium w-full border border-border-map bg-surface-canvas py-4 pl-4 text-text-primary outline-none placeholder:text-text-tertiary focus:border-text-primary";
 
 export function NewProjectButton() {
   const [open, setOpen] = useState(false);
@@ -227,7 +227,7 @@ function NewProjectDialog({ onClose }: { onClose: () => void }) {
                     type="button"
                     role="option"
                     aria-selected={index === highlighted}
-                    className={`template-body-large w-full px-4 py-3 text-left text-text-primary ${
+                    className={`template-title-medium w-full px-4 py-3 text-left text-text-primary ${
                       index === highlighted
                         ? "bg-surface-translucent-placeholder"
                         : "bg-surface-canvas"

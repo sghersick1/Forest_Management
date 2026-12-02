@@ -12,6 +12,8 @@ import { getMap } from "@/lib/maps/maps";
 import type { MapFeature } from "@/lib/maps/map-features";
 import { getAccount } from "@/lib/auth/user-account";
 import { canEditProject, getProject, getProjectRole } from "@/lib/projects/projects";
+import { getActionResources } from "@/lib/resources/action-resources";
+import { getProjectResources } from "@/lib/resources/resources";
 import { createClient } from "@/lib/supabase/server";
 import { MapProvider } from "./state/map-context";
 import { MapTopBar } from "./ui/map-top-bar";
@@ -66,21 +68,30 @@ async function ProjectMap({
   if (!map) {
     notFound();
   }
-  const [actions, actionFeatures, account, role] = await Promise.all([
-    getProjectActions(id, supabase),
-    getActionFeatures(id, supabase),
-    getAccount(),
-    getProjectRole(id, supabase),
-  ]);
+  const [{ data: claimsData }, actions, actionFeatures, resources, actionResources, account, role] =
+    await Promise.all([
+      supabase.auth.getClaims(),
+      getProjectActions(id, supabase),
+      getActionFeatures(id, supabase),
+      getProjectResources(id, supabase),
+      getActionResources(id, supabase),
+      getAccount(),
+      getProjectRole(id, supabase),
+    ]);
+  const currentUserId =
+    typeof claimsData?.claims.sub === "string" ? claimsData.claims.sub : null;
 
   return (
     <MapProvider
       key={projectId}
       projectId={id}
       canEdit={role !== null && canEditProject(role)}
+      currentUserId={currentUserId}
       initialFeatures={sketchFeatures(map.features)}
       initialActions={actions}
       initialActionFeatures={actionFeatures}
+      initialResources={resources}
+      initialActionResources={actionResources}
     >
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <MapTopBar title={project.title ?? "Untitled"} projectId={id} email={account?.email ?? ""} />

@@ -5,14 +5,14 @@ import { signUp, type SignUpState } from "@/lib/auth/signup";
 
 const initialState: SignUpState = { error: null };
 const fieldClass =
-  "template-body-large rounded-[6px] border border-border-map bg-surface-canvas px-4 py-4 text-text-primary outline-none";
+  "template-title-medium rounded-[6px] border border-border-map bg-surface-canvas px-4 py-4 text-text-primary outline-none";
 
 export function SignUpForm() {
   const [state, formAction, pending] = useActionState(signUp, initialState);
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
-      <label className="template-body-small flex flex-col gap-2 text-text-secondary">
+      <label className="template-body-small flex flex-col gap-2 text-text-tertiary">
         Email
         <input
           name="email"
@@ -22,7 +22,7 @@ export function SignUpForm() {
           className={fieldClass}
         />
       </label>
-      <label className="template-body-small flex flex-col gap-2 text-text-secondary">
+      <label className="template-body-small flex flex-col gap-2 text-text-tertiary">
         Password
         <input
           name="password"
@@ -32,7 +32,7 @@ export function SignUpForm() {
           className={fieldClass}
         />
       </label>
-      <label className="template-body-small flex flex-col gap-2 text-text-secondary">
+      <label className="template-body-small flex flex-col gap-2 text-text-tertiary">
         Confirm password
         <input
           name="confirm-password"
