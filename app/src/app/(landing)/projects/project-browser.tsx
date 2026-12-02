@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Map } from "@/app/components/map/map";
+import { PopupContainer, popupRowClassName } from "@/app/components/popup/popup";
 import { editedLabel } from "@/app/(map)/projects/[projectId]/map/logic/action-edited";
 import { deleteProjectAction } from "@/lib/projects/delete-project";
 import { renameProjectAction } from "@/lib/projects/rename-project";
@@ -194,23 +195,23 @@ export function ProjectBrowser({
       )}
       {menu
         ? createPortal(
-            <div
+            <PopupContainer
               ref={menuRef}
               role="menu"
               aria-label="Project options"
               onContextMenu={(event) => event.preventDefault()}
               style={{
-                left: Math.max(8, Math.min(menu.x, window.innerWidth - 168)),
+                left: Math.max(8, Math.min(menu.x, window.innerWidth - 200)),
                 top: Math.max(8, Math.min(menu.y, window.innerHeight - 88)),
               }}
-              className="fixed z-50 w-40 rounded-[8px] border border-border-map bg-surface-canvas p-1 shadow-lg"
+              className="fixed z-50 w-48"
             >
               {canEditProject(projects.find((item) => item.id === menu.projectId)?.role ?? "viewer") ? <button
                 type="button"
                 role="menuitem"
                 disabled={deletingIds.has(menu.projectId)}
                 onClick={() => startRename(menu.projectId)}
-                className="template-body-small w-full cursor-pointer rounded-[4px] px-2 py-1 text-left text-text-primary hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-border-selected disabled:opacity-50"
+                className={`${popupRowClassName} disabled:opacity-50`}
               >
                 Rename
               </button> : null}
@@ -245,16 +246,16 @@ export function ProjectBrowser({
                     router.refresh();
                   });
                 }}
-                className="template-body-small w-full cursor-pointer rounded-[4px] px-2 py-1 text-left text-red-600 hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-border-selected disabled:opacity-50"
+                className={`${popupRowClassName} disabled:opacity-50`}
               >
                 {deletingIds.has(menu.projectId) ? "Deleting…" : "Delete"}
               </button>
               {error?.projectId === menu.projectId ? (
-                <p role="alert" className="template-body-small px-2 py-1 text-text-tertiary">
+                <p role="alert" className="template-body-small px-2 py-1.5 text-text-tertiary">
                   {error.message}
                 </p>
               ) : null}
-            </div>,
+            </PopupContainer>,
             document.body,
           )
         : null}

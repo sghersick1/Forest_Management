@@ -7,7 +7,8 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import type { ActionStatus } from "@/lib/actions/action-status";
+import { PopupContainer, PopupDivider, popupRowClassName } from "@/app/components/popup/popup";
+import { ACTION_STATUSES, type ActionStatus } from "@/lib/actions/action-status";
 import { adjacentVisibleActions } from "../logic/action-navigation";
 import { editedLabel } from "../logic/action-edited";
 import { useMap } from "../state/map-context";
@@ -17,11 +18,17 @@ import { ActionStatusButton } from "./action-status";
 const headerButtonClass =
   "flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-text-primary transition-colors duration-200 ease-in-out hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary";
 
+const filterRowClass = `${popupRowClassName} flex min-w-0 items-center gap-2 overflow-hidden`;
+
+const filterCheckboxClass =
+  "size-3.5 shrink-0 appearance-none rounded-[4px] border border-text-tertiary bg-surface-canvas checked:border-border-selected checked:bg-border-selected checked:bg-[url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%2016%22%3E%3Cpath%20d=%22m3.5%208%203%203%206-6%22%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E')] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected";
+
 // Every action. A row opens that action's details.
 export function ActionList({ featureId }: { featureId?: string } = {}) {
   const { actions, selectedAction, hoverAction, setHoverAction, setSelectedAction, createAction, setStatusAction, setContextMenu, actionFeatureLinks, features, selectedFeature, canEdit } = useMap();
 
   const [actionFilterIds, setActionFilterIds] = useState<string[]>([]);
+  const [statusFilter, setStatusFilter] = useState<ActionStatus[]>([]);
   const [renameNewAction, setRenameNewAction] = useState<number | null>(null);
   const [actionQuery, setActionQuery] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
@@ -30,7 +37,8 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
   const manualFilterIds = actionFilterIds.filter((id) => features.some((feature) => String(feature.id) === id));
   const activeFilterIds = [...new Set([...manualFilterIds, ...(automaticFilterId === null ? [] : [automaticFilterId])])].filter((id) => features.some((feature) => String(feature.id) === id));
   const linkedActionIds = new Set(actionFeatureLinks.filter((link) => activeFilterIds.includes(link.featureId)).map((link) => link.actionId));
-  const visibleActions = actions.filter((action) => (activeFilterIds.length === 0 || linkedActionIds.has(action.id)) && action.name.toLowerCase().includes(actionQuery.trim().toLowerCase()));
+  const visibleActions = actions.filter((action) => (activeFilterIds.length === 0 || linkedActionIds.has(action.id)) && (statusFilter.length === 0 || statusFilter.includes(action.status)) && action.name.toLowerCase().includes(actionQuery.trim().toLowerCase()));
+  const activeFilterCount = activeFilterIds.length + statusFilter.length;
   const { previous: previousAction, next: nextAction } = adjacentVisibleActions(visibleActions, selectedAction);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -81,18 +89,24 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
         ) : (
           <div className="ml-auto flex items-center gap-1">
         <div ref={filterRef} className="relative" onKeyDown={(event) => { if (event.key === "Escape") { setFilterOpen(false); filterRef.current?.querySelector("button")?.focus(); } }}>
-          <button type="button" aria-label={activeFilterIds.length ? `Filter actions (${activeFilterIds.length} active)` : "Filter actions"} aria-expanded={filterOpen} aria-haspopup="dialog" onClick={() => setFilterOpen(!filterOpen)} className={`relative ${headerButtonClass}`}>
+          <button type="button" aria-label={activeFilterCount ? `Filter actions (${activeFilterCount} active)` : "Filter actions"} aria-expanded={filterOpen} aria-haspopup="dialog" onClick={() => setFilterOpen(!filterOpen)} className={`relative ${headerButtonClass}`}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
-            {activeFilterIds.length > 0 ? <span aria-hidden="true" className="absolute right-0.5 top-0.5 size-1.5 rounded-full bg-red-500" /> : null}
+            {activeFilterCount > 0 ? <span aria-hidden="true" className="absolute right-0.5 top-0.5 size-1.5 rounded-full bg-red-500" /> : null}
           </button>
-          {filterOpen ? <div role="dialog" aria-label="Filter actions by feature" className="absolute right-0 top-full z-30 mt-1 w-56 max-w-[80vw] rounded-[8px] border border-border-map bg-surface-canvas p-2 shadow-lg">
-            <div className="flex items-center justify-between px-2 py-1"><p className="template-label-xs text-text-tertiary">Features</p><button type="button" onClick={() => setActionFilterIds([])} className="template-body-small cursor-pointer text-text-tertiary hover:text-text-primary">Clear</button></div>
-            <div className="max-h-64 overflow-y-auto">{features.map((feature) => {
+          {filterOpen ? <PopupContainer role="dialog" aria-label="Filter actions by feature" className="absolute right-0 top-full z-30 mt-1 w-56 max-w-[80vw] overflow-hidden">
+            <div className="flex items-center justify-between px-2 py-1"><p className="template-body-small text-text-primary">Filter</p><button type="button" onClick={() => { setActionFilterIds([]); setStatusFilter([]); }} className="template-body-small cursor-pointer text-text-tertiary hover:text-text-primary">Clear</button></div>
+            <PopupDivider />
+            <p className="template-label-xs px-2 py-1 text-text-tertiary">Status</p>
+            {ACTION_STATUSES.map((status) => <label key={status.id} className={filterRowClass}><input type="checkbox" checked={statusFilter.includes(status.id)} onChange={(event) => setStatusFilter(event.target.checked ? [...statusFilter, status.id] : statusFilter.filter((value) => value !== status.id))} className={filterCheckboxClass} /><span className="min-w-0 flex-1 truncate">{status.label}</span></label>)}
+            <PopupDivider />
+            <p className="template-label-xs px-2 py-1 text-text-tertiary">Features</p>
+            {/* Projects can hold many features, so only this list scrolls. */}
+            <div className="max-h-64 overflow-y-auto overflow-x-hidden">{features.map((feature) => {
               const id = String(feature.id);
               const name = typeof feature.properties.name === "string" ? feature.properties.name : id;
-              return <label key={id} className="template-body-small flex cursor-pointer items-center gap-2 rounded-[4px] px-2 py-1 hover:bg-surface-translucent-placeholder-2"><input type="checkbox" checked={manualFilterIds.includes(id)} onChange={(event) => setActionFilterIds(event.target.checked ? [...manualFilterIds, id] : manualFilterIds.filter((value) => value !== id))} className="size-3.5 shrink-0 appearance-none rounded-[2px] border border-text-tertiary bg-surface-canvas checked:border-border-selected checked:bg-border-selected checked:bg-[url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%2016%22%3E%3Cpath%20d=%22m3.5%208%203%203%206-6%22%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E')] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected" /><span className="min-w-0 flex-1 truncate">{name}</span>{automaticFilterId === id ? <span className="template-label-xs shrink-0 rounded-[4px] bg-surface-selected px-1.5 py-0.5 text-border-selected">Selected</span> : null}</label>;
+              return <label key={id} className={filterRowClass}><input type="checkbox" checked={manualFilterIds.includes(id)} onChange={(event) => setActionFilterIds(event.target.checked ? [...manualFilterIds, id] : manualFilterIds.filter((value) => value !== id))} className={filterCheckboxClass} /><span className="min-w-0 flex-1 truncate">{name}</span>{automaticFilterId === id ? <span className="template-label-xs shrink-0 rounded-[4px] bg-surface-selected px-1.5 py-0.5 text-border-selected">Selected</span> : null}</label>;
             })}</div>
-          </div> : null}
+          </PopupContainer> : null}
         </div>
         {canEdit ? <button
           type="button"

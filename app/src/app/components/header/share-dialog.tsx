@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { PopupContainer } from "@/app/components/popup/popup";
 import { inviteToProject } from "@/lib/projects/invite-to-project";
 import { loadProjectMembers } from "@/lib/projects/load-project-members";
 import { loadProjectTitle } from "@/lib/projects/load-project-title";
@@ -364,10 +365,10 @@ function RoleMenu({
         <Chevron />
       </button>
       {open ? (
-        <div
+        <PopupContainer
           id={menuId}
           role="menu"
-          className="absolute top-[calc(100%+4px)] right-0 z-10 min-w-32 rounded-[8px] border border-border-map bg-surface-canvas p-1 text-text-primary shadow-lg"
+          className="absolute top-[calc(100%+4px)] right-0 z-10 min-w-32 text-text-primary"
         >
           {roles.map((option) => (
             <button
@@ -375,14 +376,20 @@ function RoleMenu({
               type="button"
               role="menuitem"
               onClick={() => onSelect(option)}
-              className={`template-body-small block w-full cursor-pointer rounded-[4px] px-2 py-1 text-left text-text-primary hover:bg-surface-translucent-placeholder-2 ${
-                option === role ? "bg-surface-translucent-placeholder-2" : ""
-              }`}
+              className="template-body-small relative block w-full cursor-pointer rounded-[5px] px-2 py-1.5 text-left text-text-primary outline-none hover:bg-border-selected hover:text-white focus-visible:bg-border-selected focus-visible:text-white"
             >
               {roleLabel[option]}
+              {option === role ? (
+                <span className="pointer-events-none absolute top-1/2 right-2 flex size-[18px] -translate-y-1/2">
+                  <span
+                    aria-hidden="true"
+                    className="size-[18px] shrink-0 bg-current [mask-image:url(/icons/map/check.svg)] [mask-mode:alpha] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
+                  />
+                </span>
+              ) : null}
             </button>
           ))}
-        </div>
+        </PopupContainer>
       ) : null}
     </div>
   );
