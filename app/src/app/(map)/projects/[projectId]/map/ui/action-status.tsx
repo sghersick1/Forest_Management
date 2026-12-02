@@ -102,7 +102,6 @@ function ActionStatusMenu({
   const listId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
   const [highlight, setHighlight] = useState(() => Math.max(0, ACTION_STATUSES.findIndex((status) => status.id === current)));
-  const [entered, setEntered] = useState(false);
   const active = ACTION_STATUSES[highlight] ?? ACTION_STATUSES[0];
 
   useLayoutEffect(() => {
@@ -118,11 +117,6 @@ function ActionStatusMenu({
       window.removeEventListener("scroll", place, true);
     };
   }, [align, triggerRef]);
-
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setEntered(true));
-    return () => cancelAnimationFrame(id);
-  }, []);
 
   useEffect(() => {
     menuRef.current?.focus();
@@ -183,10 +177,9 @@ function ActionStatusMenu({
       tabIndex={-1}
       aria-label="Change status"
       aria-activedescendant={`${listId}-${active.id}`}
-      data-entered={entered ? "" : undefined}
       onClick={(event) => event.stopPropagation()}
       onKeyDown={onKeyDown}
-      className="fixed z-50 w-[220px] rounded-[12px] bg-surface-canvas p-1 opacity-0 shadow-[0_8px_24px_rgba(0,0,0,0.12),0_2px_6px_rgba(0,0,0,0.06)] outline-none transition-[opacity,transform] duration-150 ease-out [transform:scale(0.96)] focus:outline-none focus-visible:outline-none data-entered:opacity-100 data-entered:[transform:scale(1)] motion-reduce:transition-opacity motion-reduce:[transform:none] motion-reduce:data-entered:[transform:none]"
+      className="fixed z-50 w-[220px] rounded-[12px] border-[0.75px] border-border-map bg-surface-canvas p-1.5 shadow-lg outline-none focus:outline-none focus-visible:outline-none"
       style={{ left: 0, top: 0 }}
     >
       {ACTION_STATUSES.map((status, index) => {
@@ -206,7 +199,7 @@ function ActionStatusMenu({
                 event.preventDefault();
                 pick(status.id);
               }}
-              className={`flex w-full cursor-pointer items-center gap-2 rounded-[6px] border-0 px-2 py-1.5 text-left ${index === highlight ? "bg-surface-translucent-placeholder" : "bg-transparent"}`}
+              className={`flex w-full cursor-pointer items-center gap-2 rounded-[8px] border-0 px-2 py-1.5 text-left ${index === highlight ? "bg-surface-translucent-placeholder-2" : "bg-transparent"}`}
             >
               <ActionStatusIcon status={status.id} />
               <span className="template-body-medium min-w-0 flex-1 text-text-primary">{status.label}</span>

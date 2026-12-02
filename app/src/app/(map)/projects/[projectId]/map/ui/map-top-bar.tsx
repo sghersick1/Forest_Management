@@ -35,7 +35,7 @@ export function MapTopBar({ title, projectId, email }: { title: string; projectI
   );
 }
 
-const navItemClass = "template-body-small-emphasized flex items-center gap-2 rounded-[4px] px-2 py-1 text-text-primary hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary";
+const navItemClass = "template-body-small flex items-center gap-2 rounded-[4px] px-2 py-1 text-text-primary hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary";
 
 function ProjectNav({ title, projectId }: { title: string; projectId: number }) {
   const { canEdit } = useMap();
