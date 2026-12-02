@@ -7,9 +7,9 @@ Every floating menu, picker, and panel in the app follows these rules. The share
 | Export | Use it for | Classes |
 |---|---|---|
 | `PopupContainer` | The outer box of a menu, dropdown, or panel. A `div` that takes all `div` props, including `ref`. | `popupClassName` plus your `className` |
-| `popupClassName` | The container classes, for a container that cannot be a `PopupContainer` | `rounded-[12px] border-[0.75px] border-border-map bg-surface-canvas p-1.5 shadow-lg` |
+| `popupClassName` | The container classes, for a container that cannot be a `PopupContainer` | `rounded-[12px] border border-border-map bg-surface-canvas p-1.5 shadow-lg` |
 | `popupRowClassName` | A menu row: a button, link, or checkbox label | `template-body-small w-full cursor-pointer rounded-[5px] px-2 py-1.5 text-left text-text-primary hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-border-selected` |
-| `PopupDivider` | A rule between header, sections, and body | `-mx-1.5 my-1.5 border-t-[0.75px] border-border-map` with `aria-hidden` |
+| `PopupDivider` | A rule between header, sections, and body | `-mx-1.5 my-1.5 border-t border-border-map` with `aria-hidden` |
 
 ### Container
 
@@ -23,7 +23,7 @@ Computed values:
 |---|---|
 | Radius | 12px |
 | Padding | 6px |
-| Border | 0.75px `--border-map` (`rgb(120 120 120 / 20%)`). Chrome renders it as 1px at 1x DPR. |
+| Border | 1px `--border-map` (`rgb(120 120 120 / 20%)`). |
 | Background | `--surface-canvas` (`#ffffff`) |
 | Shadow | `shadow-lg`: `0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)`. Every popup these guidelines cover uses it, with no custom `shadow-[...]`, including the status picker. |
 
@@ -63,7 +63,7 @@ Files: [project-browser.tsx](../app/src/app/(landing)/projects/project-browser.t
 
 File: [action-status.tsx](../app/src/app/(map)/projects/[projectId]/map/ui/action-status.tsx). This popup is a keyboard listbox that keeps its own container classes and does not use `PopupContainer`.
 
-- The container is `fixed z-50 w-[220px] rounded-[12px] border-[0.75px] border-border-map bg-surface-canvas p-1.5 shadow-lg outline-none`.
+- The container is `fixed z-50 w-[220px] rounded-[12px] border border-border-map bg-surface-canvas p-1.5 shadow-lg outline-none`.
 - It appears instantly. Do not add an open animation, opacity or scale transition, or `data-entered` state.
 - A row is `flex w-full cursor-pointer items-center gap-2 rounded-[8px] border-0 px-2 py-1.5 text-left`. The highlighted row adds `bg-surface-translucent-placeholder-2`, and other rows add `bg-transparent`. Mouse hover and the arrow keys both set the highlight, so do not add a separate `hover:` fill.
 - The label is `template-body-medium min-w-0 flex-1 text-text-primary`, followed by a 16px check and the shortcut key.

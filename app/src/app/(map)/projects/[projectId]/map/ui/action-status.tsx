@@ -179,7 +179,7 @@ function ActionStatusMenu({
       aria-activedescendant={`${listId}-${active.id}`}
       onClick={(event) => event.stopPropagation()}
       onKeyDown={onKeyDown}
-      className="fixed z-50 w-[220px] rounded-[12px] border-[0.75px] border-border-map bg-surface-canvas p-1.5 shadow-lg outline-none focus:outline-none focus-visible:outline-none"
+      className="fixed z-50 w-[220px] rounded-[12px] border border-border-map bg-surface-canvas p-1.5 shadow-lg outline-none focus:outline-none focus-visible:outline-none"
       style={{ left: 0, top: 0 }}
     >
       {ACTION_STATUSES.map((status, index) => {
