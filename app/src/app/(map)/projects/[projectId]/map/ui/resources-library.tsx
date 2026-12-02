@@ -108,7 +108,7 @@ export function ResourcesLibrary({
       const target = event.target as Node;
       if (libraryRef.current?.contains(target)) return;
       if (createRef.current?.contains(target)) return;
-      if (target === anchor) return;
+      if (anchor?.contains(target)) return;
       onClose();
     }
     document.addEventListener("keydown", onKey);

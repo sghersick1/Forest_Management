@@ -7,6 +7,7 @@
 import {
   linkedResourceIds,
 } from "@/lib/resources/action-resource-links";
+import { isResourceUrl } from "@/lib/resources/resource-url";
 import {
   canUnlinkResource,
   visibleActionResources,
@@ -38,14 +39,20 @@ export function ActionResourceCards() {
             data-testid="action-resource-card"
             className="relative rounded-[8px] border border-border-map bg-surface-canvas px-3 py-3 shadow-[0px_1px_2px_0px_rgba(0,0,0,0.06)]"
           >
-            <a
-              href={resource.url}
-              target="_blank"
-              rel="noreferrer"
-              className="template-body-medium-emphasized block truncate text-text-primary hover:underline"
-            >
-              {resource.title}
-            </a>
+            {isResourceUrl(resource.url) ? (
+              <a
+                href={resource.url}
+                target="_blank"
+                rel="noreferrer"
+                className="template-body-medium-emphasized block truncate text-text-primary hover:underline"
+              >
+                {resource.title}
+              </a>
+            ) : (
+              <span className="template-body-medium-emphasized block truncate text-text-primary">
+                {resource.title}
+              </span>
+            )}
             <p className="template-body-small mt-0.5 truncate text-text-tertiary">{resource.url}</p>
             {canUnlink ? (
               <button
