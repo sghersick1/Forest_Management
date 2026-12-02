@@ -37,7 +37,7 @@ export function ActionResourceCards() {
           <div
             key={resource.id}
             data-testid="action-resource-card"
-            className="relative rounded-[8px] border border-border-map bg-surface-canvas px-3 py-3 shadow-[0px_1px_2px_0px_rgba(0,0,0,0.06)]"
+            className="relative rounded-[8px] border border-border-map bg-surface-canvas px-3 py-3 shadow-[0_1px_4px_rgb(12_12_13/5%)]"
           >
             {isResourceUrl(resource.url) ? (
               <a

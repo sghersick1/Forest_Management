@@ -8,6 +8,7 @@
 import Image from "next/image";
 import { useLayoutEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
+import { PopupContainer, PopupDivider } from "@/app/components/popup/popup";
 import {
   filterLibraryBySearch,
   libraryItemsWithAttached,
@@ -19,8 +20,9 @@ const PANEL_WIDTH = 280;
 const iconButtonClassName =
   "relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-text-primary transition-colors hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary";
 
-const panelClassName =
-  "fixed z-50 flex w-[280px] flex-col overflow-hidden bg-surface-canvas shadow-[0px_8px_24px_0px_rgba(0,0,0,0.12)]";
+const panelClassName = "fixed z-50 flex w-[280px] flex-col overflow-hidden";
+
+const panelHeaderClassName = "flex h-8 shrink-0 items-center justify-between px-1";
 
 const fieldBoxClassName = "template-body-small border-[0.5px] py-1";
 
@@ -143,7 +145,7 @@ export function ResourcesLibrary({
 
   return createPortal(
     <>
-      <div
+      <PopupContainer
         ref={libraryRef}
         role="dialog"
         aria-labelledby={libraryTitleId}
@@ -151,7 +153,7 @@ export function ResourcesLibrary({
         style={{ top: libraryPos.top, left: libraryPos.left }}
         className={panelClassName}
       >
-        <div className="flex h-8 shrink-0 items-center justify-between border-b border-border-map bg-surface-canvas px-1">
+        <div className={panelHeaderClassName}>
           <p
             id={libraryTitleId}
             className="template-body-small min-w-0 flex-1 truncate px-2 text-text-primary"
@@ -189,7 +191,8 @@ export function ResourcesLibrary({
             </button>
           </div>
         </div>
-        <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border-map px-3">
+        <PopupDivider />
+        <div className="flex h-8 shrink-0 items-center gap-2 px-3">
           <Image src="/icons/map/search-outline.svg" alt="" width={14} height={14} />
           <input
             autoFocus
@@ -200,7 +203,8 @@ export function ResourcesLibrary({
             className="template-body-small min-w-0 flex-1 border-0 bg-transparent text-text-primary outline-none placeholder:text-text-tertiary"
           />
         </div>
-        <div className="flex max-h-64 min-h-[120px] flex-col gap-0.5 overflow-y-auto px-1.5 py-2">
+        <PopupDivider />
+        <div className="flex max-h-64 min-h-[120px] flex-col gap-0.5 overflow-y-auto px-0 py-2">
           {items.map((item) => (
             <button
               key={item.id}
@@ -210,7 +214,7 @@ export function ResourcesLibrary({
               onClick={() => {
                 if (!item.attached) attachResource(item.id);
               }}
-              className="flex w-full cursor-pointer items-center gap-1 rounded-[6px] p-0.5 text-left transition-colors hover:bg-surface-translucent-placeholder-2"
+              className="flex w-full cursor-pointer items-center gap-1 rounded-[4px] px-[6.2px] py-0.5 text-left transition-colors hover:bg-surface-translucent-placeholder-2"
             >
               <span className="flex size-6 shrink-0 items-center justify-center">
                 <Image src="/icons/map/action-resources.svg" alt="" width={14} height={14} />
@@ -221,9 +225,9 @@ export function ResourcesLibrary({
             </button>
           ))}
         </div>
-      </div>
+      </PopupContainer>
       {creating ? (
-        <div
+        <PopupContainer
           ref={createRef}
           role="dialog"
           aria-labelledby={createTitleId}
@@ -231,7 +235,7 @@ export function ResourcesLibrary({
           style={{ top: createPos.top, left: createPos.left }}
           className={panelClassName}
         >
-          <div className="flex h-8 shrink-0 items-center justify-between border-b border-border-map bg-surface-canvas px-1">
+          <div className={panelHeaderClassName}>
             <p
               id={createTitleId}
               className="template-body-small min-w-0 flex-1 truncate px-2 text-text-primary"
@@ -254,6 +258,7 @@ export function ResourcesLibrary({
               />
             </button>
           </div>
+          <PopupDivider />
           <form onSubmit={onSave} className="flex flex-col gap-2 px-3 py-3">
             <label className={fieldRowClassName}>
               <span className={fieldLabelClassName}>Link</span>
@@ -293,7 +298,7 @@ export function ResourcesLibrary({
               </button>
             </div>
           </form>
-        </div>
+        </PopupContainer>
       ) : null}
     </>,
     document.body,
