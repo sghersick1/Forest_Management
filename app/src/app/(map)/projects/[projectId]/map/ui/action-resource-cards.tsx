@@ -8,10 +8,7 @@ import {
   linkedResourceIds,
 } from "@/lib/resources/action-resource-links";
 import { isResourceUrl } from "@/lib/resources/resource-url";
-import {
-  canUnlinkResource,
-  visibleActionResources,
-} from "@/lib/resources/resource-visibility";
+import { visibleActionResources } from "@/lib/resources/resource-visibility";
 import { useMap } from "../state/map-context";
 
 export function ActionResourceCards() {
@@ -19,7 +16,7 @@ export function ActionResourceCards() {
     resources,
     actionResourceLinks,
     selectedAction,
-    currentUserId,
+    canEdit,
     unlinkResource,
   } = useMap();
 
@@ -32,7 +29,6 @@ export function ActionResourceCards() {
   return (
     <section aria-label="Action resources" className="mt-4 space-y-2">
       {cards.map((resource) => {
-        const canUnlink = canUnlinkResource(resource, currentUserId);
         return (
           <div
             key={resource.id}
@@ -54,7 +50,7 @@ export function ActionResourceCards() {
               </span>
             )}
             <p className="template-body-small mt-0.5 truncate text-text-tertiary">{resource.url}</p>
-            {canUnlink ? (
+            {canEdit ? (
               <button
                 type="button"
                 aria-label="Unlink resource"

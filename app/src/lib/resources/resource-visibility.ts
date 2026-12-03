@@ -1,5 +1,6 @@
 /*
- * Who may open the library, edit a resource, or unlink it from an action.
+ * Which resources an action shows.
+ * Every project member sees what is attached. Editing the library and unlinking need edit rights (canEdit).
  */
 
 export type ResourceRecord = {
@@ -9,24 +10,6 @@ export type ResourceRecord = {
   url: string;
   description: string;
 };
-
-export function canOpenResourceLibrary(canEdit: boolean): boolean {
-  return canEdit;
-}
-
-export function canEditResource(
-  resource: ResourceRecord,
-  currentUserId: string | null,
-): boolean {
-  return currentUserId !== null && resource.ownerId === currentUserId;
-}
-
-export function canUnlinkResource(
-  resource: ResourceRecord,
-  currentUserId: string | null,
-): boolean {
-  return canEditResource(resource, currentUserId);
-}
 
 // Attached resources for one action, in attached-id order.
 export function visibleActionResources(

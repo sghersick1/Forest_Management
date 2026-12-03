@@ -10,17 +10,22 @@ CREATE TABLE public.stand_documents (
     REFERENCES public.map_features (id, map_id)
     ON DELETE CASCADE
 );
+
 CREATE INDEX stand_documents_map_feature_id_idx
   ON public.stand_documents (map_feature_id);
+
 ALTER TABLE public.stand_documents ENABLE ROW LEVEL SECURITY;
+
 REVOKE ALL ON TABLE public.stand_documents FROM PUBLIC, anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.stand_documents TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.stand_documents TO service_role;
+
 CREATE POLICY "Members can view stand documents"
   ON public.stand_documents
   FOR SELECT
   TO authenticated
   USING ((SELECT private.is_project_member(project_id)));
+
 CREATE POLICY "Editors can insert stand documents"
   ON public.stand_documents
   FOR INSERT
@@ -29,6 +34,7 @@ CREATE POLICY "Editors can insert stand documents"
     (SELECT private.is_project_member(project_id))
     AND (SELECT private.role_rank(private.caller_project_role(project_id))) >= 2
   );
+
 CREATE POLICY "Editors can update stand documents"
   ON public.stand_documents
   FOR UPDATE
@@ -41,6 +47,7 @@ CREATE POLICY "Editors can update stand documents"
     (SELECT private.is_project_member(project_id))
     AND (SELECT private.role_rank(private.caller_project_role(project_id))) >= 2
   );
+
 CREATE POLICY "Editors can delete stand documents"
   ON public.stand_documents
   FOR DELETE

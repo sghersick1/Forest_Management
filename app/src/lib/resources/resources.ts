@@ -96,10 +96,17 @@ export async function getMapResources(
   return [...byId.values()].sort((a, b) => a.id - b.id);
 }
 
-export async function createLinkResource(
+// Creates a link resource and attaches it to one action in a single database call.
+// If the attach is refused, the resource is not kept.
+export async function createAndLinkResource(
+  projectId: number,
+  actionId: number,
   input: { title: string; url: string; description?: string },
   supabase: SupabaseClient,
 ): Promise<ProjectResource> {
+  if (!Number.isInteger(projectId) || !Number.isInteger(actionId)) {
+    throw new Error("Invalid action resource link.");
+  }
   const title = normalizeResourceTitle(input.title);
   const url = normalizeResourceUrl(input.url);
   if (!title) throw new Error("Resource title is required.");
@@ -107,49 +114,14 @@ export async function createLinkResource(
   const description =
     typeof input.description === "string" ? input.description.trim() : "";
 
-  const { data, error } = await supabase
-    .from("resources")
-    .insert({
-      kind: "link",
-      title,
-      url,
-      description,
-    })
-    .select(resourceColumns)
-    .single();
+  const { data, error } = await supabase.rpc("create_and_link_resource", {
+    target_project: projectId,
+    target_action: actionId,
+    resource_title: title,
+    resource_url: url,
+    resource_description: description,
+  });
 
   if (error) throw new Error(error.message);
   return mapRow(data as ResourceRow);
-}
-
-export async function updateLinkResource(
-  id: number,
-  input: { title: string; url: string; description?: string },
-  supabase: SupabaseClient,
-): Promise<void> {
-  if (!Number.isInteger(id)) throw new Error("Invalid resource.");
-  const title = normalizeResourceTitle(input.title);
-  const url = normalizeResourceUrl(input.url);
-  if (!title) throw new Error("Resource title is required.");
-  if (!url) throw new Error("Resource URL must be http or https.");
-  const description =
-    typeof input.description === "string" ? input.description.trim() : "";
-
-  const { error } = await supabase
-    .from("resources")
-    .update({
-      title,
-      url,
-      description,
-      edited_at: new Date().toISOString(),
-    })
-    .eq("id", id);
-
-  if (error) throw new Error(error.message);
-}
-
-export async function deleteResource(id: number, supabase: SupabaseClient): Promise<void> {
-  if (!Number.isInteger(id)) throw new Error("Invalid resource.");
-  const { error } = await supabase.from("resources").delete().eq("id", id);
-  if (error) throw new Error(error.message);
 }

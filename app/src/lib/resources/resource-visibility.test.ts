@@ -1,12 +1,9 @@
 /*
- * Tests who may open the library, edit a resource, or unlink it from an action.
+ * Tests which resources an action shows.
  */
 
 import { describe, expect, it } from "vitest";
 import {
-  canOpenResourceLibrary,
-  canEditResource,
-  canUnlinkResource,
   visibleActionResources,
   type ResourceRecord,
 } from "./resource-visibility";
@@ -31,20 +28,6 @@ const otherOwned: ResourceRecord = {
 };
 
 describe("resource visibility", () => {
-  it("opens the library only for editors", () => {
-    expect(canOpenResourceLibrary(true)).toBe(true);
-    expect(canOpenResourceLibrary(false)).toBe(false);
-  });
-
-  it("allows edit and unlink only for the resource owner", () => {
-    expect(canEditResource(owned, ownerId)).toBe(true);
-    expect(canEditResource(owned, otherId)).toBe(false);
-    expect(canEditResource(owned, null)).toBe(false);
-    expect(canUnlinkResource(owned, ownerId)).toBe(true);
-    expect(canUnlinkResource(owned, otherId)).toBe(false);
-    expect(canUnlinkResource(owned, null)).toBe(false);
-  });
-
   it("shows attached resources to every project member, including viewers", () => {
     const attachedIds = [owned.id, otherOwned.id];
     expect(visibleActionResources([owned, otherOwned], attachedIds)).toEqual([

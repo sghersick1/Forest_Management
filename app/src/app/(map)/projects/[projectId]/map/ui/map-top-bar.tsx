@@ -3,16 +3,18 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { renameProjectAction } from "@/lib/projects/rename-project";
+import { renameProjectTitle } from "@/lib/projects/rename-project";
 import { isTypingTarget } from "../sketch/events/keyboard";
 import { ToolTip, useToolTip } from "./map-toolbar";
 import { ShareDialog } from "@/app/components/header/share-dialog";
+import { useLatest } from "@/app/hooks/use-latest";
 import { useMap } from "../state/map-context";
+import { MapPlanLink } from "./map-plan-link";
 
 // Compact controls for the two independent map sidebars.
 // The project name sits in the center and opens links back to Home, Projects, and this project.
 export function MapTopBar({ title, projectId, email }: { title: string; projectId: number; email: string }) {
-  const { leftSidebarOpen, setLeftSidebarOpen, rightSidebarOpen, setRightSidebarOpen } = useMap();
+  const { leftSidebarOpen, setLeftSidebarOpen, rightSidebarOpen, setRightSidebarOpen, selectedFeature } = useMap();
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!["a", "f"].includes(event.key.toLowerCase()) || event.repeat || event.metaKey || event.ctrlKey || event.altKey || isTypingTarget(event.target)) return;
@@ -27,7 +29,14 @@ export function MapTopBar({ title, projectId, email }: { title: string; projectI
     <div role="toolbar" aria-label="Map sidebars" className="relative z-[60] flex h-8 shrink-0 items-center justify-between border-b border-border-map bg-surface-canvas px-2">
       <SidebarToggle side="left" open={leftSidebarOpen} onToggle={() => setLeftSidebarOpen(!leftSidebarOpen)} />
       <ProjectNav title={title} projectId={projectId} />
-      <div className="flex items-center gap-1">
+      <div className="ml-auto flex items-center gap-2">
+        <MapPlanLink
+          featureId={selectedFeature}
+          className="template-body-small flex h-6 cursor-pointer items-center gap-1.5 rounded-[100px] bg-border-selected px-3 text-white transition-colors duration-200 ease-in-out hover:bg-[color-mix(in_srgb,var(--border-selected)_85%,black)]"
+        >
+          Document
+          <span aria-hidden="true" className="size-3 shrink-0 bg-current [mask-image:url(/icons/map/document.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]" />
+        </MapPlanLink>
         <ShareProfile email={email} projectId={projectId} />
         <SidebarToggle side="right" open={rightSidebarOpen} onToggle={() => setRightSidebarOpen(!rightSidebarOpen)} />
       </div>
@@ -42,20 +51,18 @@ function ProjectNav({ title, projectId }: { title: string; projectId: number }) 
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  const editingRef = useLatest(editing);
   const [saving, setSaving] = useState(false);
   const [displayTitle, setDisplayTitle] = useState(title);
   const [draft, setDraft] = useState(title);
   const canceling = useRef(false);
   const savingRef = useRef(false);
-  const editingRef = useRef(false);
   const pendingTitle = useRef<string | null>(null);
-  const titleRef = useRef(title);
-  titleRef.current = title;
+  const titleRef = useLatest(title);
   const clickTimer = useRef<number | null>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
-  editingRef.current = editing;
 
   // Follow the server title only. Leaving edit mode must not copy a stale title over the name just saved.
   useEffect(() => {
@@ -124,7 +131,7 @@ function ProjectNav({ title, projectId }: { title: string; projectId: number }) 
     const previous = displayTitle;
     savingRef.current = true;
     setSaving(true);
-    void renameProjectAction(projectId, next).then((message) => {
+    void renameProjectTitle(projectId, next).then((message) => {
       savingRef.current = false;
       setSaving(false);
       if (message) {
@@ -165,7 +172,7 @@ function ProjectNav({ title, projectId }: { title: string; projectId: number }) 
   }
 
   return (
-    <div ref={rootRef} className="absolute top-1/2 left-1/2 z-10 max-w-[calc(100%-9rem)] -translate-x-1/2 -translate-y-1/2">
+    <div ref={rootRef} className="absolute top-1/2 left-1/2 z-10 max-w-[calc(100%-14rem)] -translate-x-1/2 -translate-y-1/2">
       <input
         ref={fieldRef}
         aria-label="Project name"

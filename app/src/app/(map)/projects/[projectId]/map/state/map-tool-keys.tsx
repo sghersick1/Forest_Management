@@ -7,7 +7,8 @@
  * Enter and Escape leave link mode.
  */
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
+import { useLatest } from "@/app/hooks/use-latest";
 import { useMap, type MapTool } from "./map-context";
 import { isTypingTarget } from "../sketch/events/keyboard";
 
@@ -33,14 +34,10 @@ export function toolChangeForKey(key: string, linking: boolean): MapTool | null 
 // Listens on the window and selects the matching tool.
 export function MapToolKeys() {
   const { tool, setTool, linking, setLinking, canEdit } = useMap();
-  const toolRef = useRef(tool);
-  toolRef.current = tool;
-  const canEditRef = useRef(canEdit);
-  canEditRef.current = canEdit;
-  const linkingRef = useRef(linking);
-  const setLinkingRef = useRef(setLinking);
-  linkingRef.current = linking;
-  setLinkingRef.current = setLinking;
+  const toolRef = useLatest(tool);
+  const canEditRef = useLatest(canEdit);
+  const linkingRef = useLatest(linking);
+  const setLinkingRef = useLatest(setLinking);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

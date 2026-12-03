@@ -38,13 +38,12 @@ export function FeatureDetailsPanel() {
   } = useFeatureDetailsFrame(open);
 
   if (!open) return null;
-
   return (
     <aside
       ref={panelRef}
       aria-label="Feature details"
       style={{ left, top, height, maxHeight: height, width: featureDetailsWidth }}
-      className="absolute z-20 flex min-h-0 flex-col overflow-hidden bg-surface-canvas [background-image:linear-gradient(var(--surface-translucent-placeholder-2),var(--surface-translucent-placeholder-2))]"
+      className="absolute z-20 flex min-h-0 flex-col overflow-hidden bg-surface-canvas shadow-md"
     >
       <div className="flex h-8 shrink-0 items-center justify-between border-b border-border-map bg-surface-canvas px-1">
         <button
@@ -103,6 +102,7 @@ export function FeatureDetailsPanel() {
         className="absolute inset-x-0 bottom-0 z-20 h-2 cursor-row-resize touch-none"
       />
     </aside>
+
   );
 }
 

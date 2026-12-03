@@ -5,66 +5,59 @@
  * A finished rename or description writes that one action row.
  */
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback } from "react";
 import type { ProjectAction } from "@/lib/actions/actions";
 import type { ActionStatus } from "@/lib/actions/action-status";
 import { deleteProjectAction, createProjectAction, describeProjectAction, renameProjectAction, statusProjectAction } from "@/lib/actions/update-action";
+import { useLatestState } from "./use-latest-state";
+import { useWriteQueue } from "./write-queue";
 
 // Holds the action list and queues one row write after each finished change.
-export function useMapActions(projectId: number, initialActions: ProjectAction[]) {
-  const [actions, setActions] = useState(initialActions);
-  const actionsRef = useRef(actions);
-  actionsRef.current = actions;
-  const saveQueue = useRef(Promise.resolve());
+export function useMapActions(
+  projectId: number,
+  initialActions: ProjectAction[],
+  onSaveError?: (error: unknown) => void,
+) {
+  const [actions, readActions, commitActions] = useLatestState(initialActions);
+  const queue = useWriteQueue(onSaveError);
 
   // Renames one action and writes that name.
   const renameAction = useCallback((id: number, name: string) => {
     const nextName = name.trim();
     if (nextName === "") return;
-    const current = actionsRef.current.find((action) => action.id === id);
+    const current = readActions().find((action) => action.id === id);
     if (!current || current.name === nextName) return;
-    const next = replaceAction(actionsRef.current, id, { name: nextName });
-    actionsRef.current = next;
-    setActions(next);
-    enqueue(saveQueue, () => renameProjectAction(projectId, id, nextName));
-  }, [projectId]);
+    commitActions(replaceAction(readActions(), id, { name: nextName }));
+    void queue.enqueue(() => renameProjectAction(projectId, id, nextName));
+  }, [projectId, readActions, commitActions, queue]);
 
-  // Sets one action description and writes that text.
+  // Sets one action description and writes that text. Whitespace stays as typed.
   const describeAction = useCallback((id: number, description: string) => {
-    const nextDescription = description.trim();
-    const current = actionsRef.current.find((action) => action.id === id);
-    if (!current || current.description === nextDescription) return;
-    const next = replaceAction(actionsRef.current, id, { description: nextDescription });
-    actionsRef.current = next;
-    setActions(next);
-    enqueue(saveQueue, () => describeProjectAction(projectId, id, nextDescription));
-  }, [projectId]);
+    const current = readActions().find((action) => action.id === id);
+    if (!current || current.description === description) return;
+    commitActions(replaceAction(readActions(), id, { description }));
+    void queue.enqueue(() => describeProjectAction(projectId, id, description));
+  }, [projectId, readActions, commitActions, queue]);
 
   // Sets one action status and writes that value. Available to every member.
   const setStatusAction = useCallback((id: number, status: ActionStatus) => {
-    const current = actionsRef.current.find((action) => action.id === id);
+    const current = readActions().find((action) => action.id === id);
     if (!current || current.status === status) return;
-    const next = replaceAction(actionsRef.current, id, { status });
-    actionsRef.current = next;
-    setActions(next);
-    enqueue(saveQueue, () => statusProjectAction(projectId, id, status));
-  }, [projectId]);
+    commitActions(replaceAction(readActions(), id, { status }));
+    void queue.enqueue(() => statusProjectAction(projectId, id, status));
+  }, [projectId, readActions, commitActions, queue]);
 
   const createAction = useCallback(async () => {
     const action = await createProjectAction(projectId);
-    const next = [...actionsRef.current, action];
-    actionsRef.current = next;
-    setActions(next);
+    commitActions([...readActions(), action]);
     return action.id;
-  }, [projectId]);
+  }, [projectId, readActions, commitActions]);
 
   const deleteAction = useCallback(async (id: number) => {
-    await saveQueue.current;
+    await queue.idle();
     await deleteProjectAction(projectId, id);
-    const next = actionsRef.current.filter((action) => action.id !== id);
-    actionsRef.current = next;
-    setActions(next);
-  }, [projectId]);
+    commitActions(readActions().filter((action) => action.id !== id));
+  }, [projectId, readActions, commitActions, queue]);
 
   return { actions, renameAction, describeAction, setStatusAction, createAction, deleteAction };
 }
@@ -76,17 +69,4 @@ function replaceAction(
 ) {
   const editedAt = new Date().toISOString();
   return actions.map((action) => (action.id === id ? { ...action, ...patch, editedAt } : action));
-}
-
-// Runs action writes one after another.
-function enqueue(
-  saveQueue: { current: Promise<void> },
-  write: () => Promise<void>,
-) {
-  saveQueue.current = saveQueue.current
-    .catch(() => undefined)
-    .then(write)
-    .catch((error: unknown) => {
-      console.error(error);
-    });
 }

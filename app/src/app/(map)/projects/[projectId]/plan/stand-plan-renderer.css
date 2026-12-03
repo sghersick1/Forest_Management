@@ -1,0 +1,44 @@
+.stand-plan-text {
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.stand-plan-text :is(p, blockquote, pre, figure, ul, ol) { margin-block: 0.4em; }
+.stand-plan-text :is(p, summary, li, th, td, blockquote, figcaption) { white-space: pre-wrap; }
+.stand-plan-text :is(h1, h2, h3, h4, h5, h6) { margin-block: 0.75em 0.25em; font-weight: 700; }
+.stand-plan-text h1 { font-size: 1.4rem; }
+.stand-plan-text h2 { font-size: 1.1rem; }
+.stand-plan-text h3 { font-size: 1rem; }
+
+.stand-plan-text ul { list-style: disc; padding-inline-start: 1.35em; }
+.stand-plan-text ol { list-style: decimal; padding-inline-start: 1.35em; }
+.stand-plan-text .stand-plan-checklist { list-style: none; padding-inline-start: 0; }
+.stand-plan-nested { padding-inline-start: 1em; }
+
+.stand-plan-text summary { cursor: pointer; }
+.stand-plan-text a { color: var(--text-primary); text-decoration: underline; }
+.stand-plan-text blockquote { border-inline-start: 2px solid var(--border-map); padding-inline-start: 0.75em; }
+.stand-plan-text code { background: var(--surface-actions); }
+.stand-plan-text pre { overflow-x: auto; background: var(--surface-actions); padding: 0.5em; }
+.stand-plan-text :is(img, video, audio) { max-width: 100%; }
+.stand-plan-text figcaption { color: var(--text-secondary); font-size: 0.9em; }
+.stand-plan-table { overflow-x: auto; margin-block: 0.4em; }
+.stand-plan-table :is(th, td) { border: 1px solid var(--border-map); padding: 0.25em 0.5em; }
+.stand-plan-table th { font-weight: 600; }
+
+.stand-plan-compact { font-size: 0.8125rem; line-height: 1.45; }
+.stand-plan-section {
+  margin-block: 0.3rem;
+  border: 1px solid var(--border-map);
+  border-radius: 4px;
+}
+.stand-plan-section > summary {
+  padding: 0.35rem 0.5rem;
+  background: var(--surface-actions);
+  color: var(--text-primary);
+  font-weight: 400;
+}
+.stand-plan-section:is([data-heading-level="1"], [data-heading-level="2"]) > summary { font-weight: 500; }
+.stand-plan-section[data-heading-level="1"] > summary { font-size: 0.875rem; }
+.stand-plan-section-body { padding: 0.125rem 0.5rem; }

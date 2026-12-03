@@ -183,32 +183,29 @@ export async function getProject(
   return toProject(data as ProjectRow);
 }
 
-/** The signed-in member's role on one project, or null when they have none. */
+/** The member's role on one project, or null when they have none. */
 export async function getProjectRole(
   projectId: number,
+  userId: string,
   supabase: SupabaseClient,
 ): Promise<ProjectRole | null> {
-  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
-  if (claimsError || !claimsData?.claims.sub) {
-    return null;
-  }
-
   const { data, error } = await supabase
     .from("project_members")
     .select("role")
     .eq("project_id", projectId)
-    .eq("user_id", claimsData.claims.sub)
+    .eq("user_id", userId)
     .maybeSingle();
 
   if (error) {
     throw new Error(error.message);
   }
 
-  if (!data) {
+  const role = data?.role;
+  if (role !== "owner" && role !== "editor" && role !== "viewer") {
     return null;
   }
 
-  return data.role as ProjectRole;
+  return role;
 }
 
 /** Inserts a project and assigns the user as its owner. */

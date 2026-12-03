@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { ParagraphField } from "@/app/components/texts/paragraph-field";
 import { keepMapSelection } from "@/app/components/texts/text-field-change";
 import { actionTitleForEditor, actionTitleRename } from "@/lib/actions/action-title";
+import { useLatest } from "@/app/hooks/use-latest";
 import { useMap } from "../state/map-context";
 import { useActionEdits } from "../state/action-edits";
 import { ActionResourceCards } from "./action-resource-cards";
@@ -47,11 +48,11 @@ export function ActionDetails({
   const { renameAction, describeAction } = useActionEdits();
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
   const [resourcesOpen, setResourcesOpen] = useState(false);
-  const resourcesButtonRef = useRef<HTMLButtonElement>(null);
-  const featuresButtonRef = useRef<HTMLButtonElement>(null);
+  // Popups anchor to these buttons, so they live in state and render once the button exists.
+  const [resourcesButton, setResourcesButton] = useState<HTMLButtonElement | null>(null);
+  const [featuresButton, setFeaturesButton] = useState<HTMLButtonElement | null>(null);
   const cancelTitle = useRef(false);
-  const setLinkingRef = useRef(setLinking);
-  setLinkingRef.current = setLinking;
+  const setLinkingRef = useLatest(setLinking);
 
   // A left press outside a feature and the Select Features dialog leaves link mode.
   // pointerdown matches the resources popup, so a sidebar resize closes before the drag.
@@ -61,13 +62,13 @@ export function ActionDetails({
       if (event.button !== 0) return;
       const target = event.target;
       const element = target instanceof Element ? target : target instanceof Node ? target.parentElement : null;
-      if (element && featuresButtonRef.current?.contains(element)) return;
+      if (element && featuresButton?.contains(element)) return;
       if (!clickLeavesLinkMode(element)) return;
       setLinkingRef.current(false);
     }
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [linking]);
+  }, [linking, featuresButton]);
 
   if (selectedAction === null) return null;
 
@@ -88,7 +89,7 @@ export function ActionDetails({
         {canEdit ? (
           <>
             <button
-              ref={resourcesButtonRef}
+              ref={setResourcesButton}
               type="button"
               aria-label="Resources"
               aria-expanded={resourcesOpen}
@@ -101,7 +102,7 @@ export function ActionDetails({
               <Image src="/icons/map/action-resources.svg" alt="" width={14} height={14} />
             </button>
             <button
-              ref={featuresButtonRef}
+              ref={setFeaturesButton}
               type="button"
               aria-label="Select features"
               aria-expanded={linking}
@@ -164,13 +165,13 @@ export function ActionDetails({
       </div>
       {resourcesOpen ? (
         <ResourcesLibrary
-          anchor={resourcesButtonRef.current}
+          anchor={resourcesButton}
           onClose={() => setResourcesOpen(false)}
         />
       ) : null}
       {linking ? (
         <ActionFeatures
-          anchor={featuresButtonRef.current}
+          anchor={featuresButton}
           onClose={() => setLinking(false)}
         />
       ) : null}

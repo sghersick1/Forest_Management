@@ -14,7 +14,7 @@ const storageTop = "feature-details-panel-top";
 const storageHeight = "feature-details-panel-height";
 
 export const featureDetailsWidth = 264;
-export const featureDetailsDefaultHeight = 355;
+export const featureDetailsDefaultHeight = 240;
 export const featureDetailsMinHeight = 86;
 
 const defaultInset = 16;

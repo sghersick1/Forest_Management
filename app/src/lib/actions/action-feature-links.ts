@@ -52,3 +52,13 @@ export function linksAfterToggle(
     linked: true,
   };
 }
+
+// Actions linked to this feature, in the project's action order.
+export function actionsForStand<T extends { id: number }>(
+  actions: readonly T[],
+  links: readonly ActionFeatureLink[],
+  standId: string,
+): T[] {
+  const ids = new Set(links.filter((link) => link.featureId === standId).map((link) => link.actionId));
+  return actions.filter((action) => ids.has(action.id));
+}

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { renameProject } from "@/lib/projects/projects";
 import { createClient } from "@/lib/supabase/server";
 
-export async function renameProjectAction(
+export async function renameProjectTitle(
   projectId: number,
   title: string,
 ): Promise<string | null> {

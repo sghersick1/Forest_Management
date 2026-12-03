@@ -6,6 +6,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { useLatest } from "@/app/hooks/use-latest";
 import { createPortal } from "react-dom";
 import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import {
@@ -113,14 +114,12 @@ export function SketchSession({
   const selectedRef = useRef(selectedFeature);
   const linkingRef = useRef(linking);
   const linkedRef = useRef(highlightedFeatureIds);
-  const canEditRef = useRef(canEdit);
-  canEditRef.current = canEdit;
+  const canEditRef = useLatest(canEdit);
   const contextMenuRef = useRef(setContextMenu);
   useEffect(() => { contextMenuRef.current = setContextMenu; }, [setContextMenu]);
   const toggleLinkedRef = useRef(toggleLinkedFeature);
   const setLinkingRef = useRef(setLinking);
-  const featuresRef = useRef(features);
-  featuresRef.current = features;
+  const featuresRef = useLatest(features);
   const storedIdsRef = useRef<string[]>([]);
   const [draw, setDraw] = useState<TerraDrawInstance | null>(null);
   const reshapeRef = useRef(false);

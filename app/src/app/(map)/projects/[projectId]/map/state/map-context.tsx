@@ -12,6 +12,7 @@ import type { ActionStatus } from "@/lib/actions/action-status";
 import { highlightedFeatureIds, linkedFeatureIds, type ActionFeatureLink } from "@/lib/actions/action-feature-links";
 import type { ActionResourceLink } from "@/lib/resources/action-resource-links";
 import type { ProjectResource } from "@/lib/resources/resources";
+import { SaveErrorNotice, useSaveError } from "@/app/components/save-error/save-error";
 import { keptHoverId, keptSelectedId, selectedForTool } from "../sketch/kinds/polygon/hit";
 import { useActionFeatures } from "../data/use-action-features";
 import { useActionResources } from "../data/use-action-resources";
@@ -25,6 +26,8 @@ export type MapTool = "pointer" | "polygon" | "point";
 export type MapMenu = { kind: "feature"; id: string; x: number; y: number } | { kind: "action"; id: number; x: number; y: number };
 
 type MapContextValue = {
+  projectId: number;
+  waitForFeatureWrites: () => Promise<void>;
   contextMenu: MapMenu | null;
   setContextMenu: (menu: MapMenu | null) => void;
   leftSidebarOpen: boolean;
@@ -80,6 +83,7 @@ export function MapProvider({
   initialActionFeatures = [],
   initialResources = [],
   initialActionResources = [],
+  initialSelectedFeature = null,
   children,
 }: {
   projectId: number;
@@ -90,22 +94,25 @@ export function MapProvider({
   initialActionFeatures?: ActionFeatureLink[];
   initialResources?: ProjectResource[];
   initialActionResources?: ActionResourceLink[];
+  initialSelectedFeature?: string | null;
   children: React.ReactNode;
 }) {
   const [contextMenu, setContextMenuState] = useState<MapMenu | null>(null);
   const [leftSidebarOpen, setLeftSidebarOpen] = useState(true);
   const [rightSidebarOpen, setRightSidebarOpenState] = useState(true);
   const [tool, setToolState] = useState<MapTool>("pointer");
-  const [linking, setLinkingState] = useState(false);
-  const [selectedFeature, setSelectedFeatureState] = useState<string | null>(null);
-  const [hoverFeature, setHoverFeature] = useState<string | null>(null);
-  const [hoverAction, setHoverAction] = useState<number | null>(null);
-  const [selectedAction, setSelectedActionState] = useState<number | null>(null);
+  const [linkingState, setLinkingState] = useState(false);
+  const [storedSelectedFeature, setSelectedFeatureState] = useState<string | null>(initialSelectedFeature);
+  const [storedHoverFeature, setHoverFeature] = useState<string | null>(null);
+  const [storedHoverAction, setHoverAction] = useState<number | null>(null);
+  const [storedSelectedAction, setSelectedActionState] = useState<number | null>(null);
   const renameNewFeatureRef = useRef<(id: string | null) => void>(() => {});
-  const { actions, renameAction, describeAction, setStatusAction, createAction: insertAction, deleteAction } = useMapActions(projectId, initialActions);
+  const { saveFailed, reportSaveError, dismissSaveError } = useSaveError();
+  const { actions, renameAction, describeAction, setStatusAction, createAction: insertAction, deleteAction } = useMapActions(projectId, initialActions, reportSaveError);
   const { links, toggleLinkedFeature: toggleActionFeature, linkFeature } = useActionFeatures(
     projectId,
     initialActionFeatures,
+    reportSaveError,
   );
   const {
     resources,
@@ -113,11 +120,21 @@ export function MapProvider({
     attachResource: attachActionResource,
     unlinkResource: unlinkActionResource,
     createAndAttach,
-  } = useActionResources(projectId, initialResources, initialActionResources);
-  const { features, insertFeature: storeFeature, updateFeature, deleteFeature, renameFeature, describeFeature } = useMapFeatures(
+  } = useActionResources(projectId, initialResources, initialActionResources, reportSaveError);
+  const { features, insertFeature: storeFeature, updateFeature, deleteFeature, renameFeature, describeFeature, waitForFeatureWrites } = useMapFeatures(
     projectId,
     initialFeatures,
+    reportSaveError,
   );
+
+  // Selection and hover follow the lists. A deleted feature or action drops out here, with no state write.
+  const featureIds = features.map((feature) => String(feature.id));
+  const selectedFeature = keptSelectedId(storedSelectedFeature, featureIds);
+  const hoverFeature = keptHoverId(storedHoverFeature, selectedFeature, featureIds);
+  const hasAction = (id: number | null) => id !== null && actions.some((action) => action.id === id);
+  const selectedAction = hasAction(storedSelectedAction) ? storedSelectedAction : null;
+  const hoverAction = hasAction(storedHoverAction) ? storedHoverAction : null;
+  const linking = linkingState && selectedAction !== null;
 
   const setContextMenu = (menu: MapMenu | null) => {
     if (!canEdit && menu !== null) return;
@@ -152,20 +169,6 @@ export function MapProvider({
     setLinkingState(false);
     return id;
   };
-
-  const featureIds = features.map((feature) => String(feature.id));
-  const selectedId = keptSelectedId(selectedFeature, featureIds);
-  if (selectedId !== selectedFeature) setSelectedFeatureState(selectedId);
-  const hoverId = keptHoverId(hoverFeature, selectedId, featureIds);
-  if (hoverId !== hoverFeature) setHoverFeature(hoverId);
-  if (selectedAction !== null && !actions.some((action) => action.id === selectedAction)) {
-    setSelectedActionState(null);
-    setLinkingState(false);
-  }
-
-  if (hoverAction !== null && !actions.some((action) => action.id === hoverAction)) {
-    setHoverAction(null);
-  }
 
   const featureLinks = linkedFeatureIds(links, selectedAction, featureIds);
   const activeHoverFeature = contextMenu?.kind === "feature" ? contextMenu.id : hoverFeature;
@@ -226,7 +229,7 @@ export function MapProvider({
   };
 
   const unlinkResource = (resourceId: number) => {
-    if (selectedAction === null) return;
+    if (!canEdit || selectedAction === null) return;
     unlinkActionResource(selectedAction, resourceId);
   };
 
@@ -244,6 +247,8 @@ export function MapProvider({
   return (
     <MapContext.Provider
       value={{
+        projectId,
+        waitForFeatureWrites,
         contextMenu,
         setContextMenu,
         leftSidebarOpen,
@@ -293,6 +298,7 @@ export function MapProvider({
           describeAction={(id, description) => { if (canEdit) describeAction(id, description); }}
         >
           {children}
+          <SaveErrorNotice failed={saveFailed} onDismiss={dismissSaveError} />
         </ActionEditsProvider>
       </FeatureEditsProvider>
     </MapContext.Provider>

@@ -20,6 +20,7 @@ export function ParagraphField({
   ariaLabel = "Description",
   readOnly = false,
   className,
+  preserveWhitespace = false,
 }: {
   value: string;
   onText: (change: TextFieldChange) => void;
@@ -27,6 +28,7 @@ export function ParagraphField({
   ariaLabel?: string;
   readOnly?: boolean;
   className?: string;
+  preserveWhitespace?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
@@ -47,7 +49,7 @@ export function ParagraphField({
       setEditing(false);
       return;
     }
-    const change = textFieldChange(value, draft);
+    const change = textFieldChange(value, draft, preserveWhitespace);
     setEditing(false);
     if (change) onText(change);
   }

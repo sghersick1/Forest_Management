@@ -1,0 +1,9 @@
+.plan-workspace {
+  --plan-control: #e9eee5;
+  --plan-selected: #dce6d8;
+  background-color: var(--surface-translucent-placeholder-2);
+}
+
+.plan-sheet {
+  background-color: var(--surface-canvas);
+}
