@@ -55,7 +55,7 @@ export function FeatureDetails() {
 
   return (
     <div className="relative min-h-0 flex-1">
-      <div ref={scrollerRef} className="feature-details-scroll flex h-full min-h-0 flex-col gap-1.5 overflow-y-auto pt-1.5 pb-3">
+      <div ref={scrollerRef} className="feature-details-scroll flex h-full min-h-0 flex-col gap-1.5 overflow-y-auto bg-surface-neutral pt-1.5 pb-3">
         <div className={fieldCardClassName}>
           <p className="template-label-xs text-text-tertiary">Title</p>
           <FeatureName

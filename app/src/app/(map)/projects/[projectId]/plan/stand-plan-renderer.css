@@ -17,7 +17,7 @@
 .stand-plan-nested { padding-inline-start: 1em; }
 
 .stand-plan-text summary { cursor: pointer; }
-.stand-plan-text a { color: var(--plan-accent); text-decoration: underline; }
+.stand-plan-text a { color: var(--text-primary); text-decoration: underline; }
 .stand-plan-text blockquote { border-inline-start: 2px solid var(--border-map); padding-inline-start: 0.75em; }
 .stand-plan-text code { background: var(--surface-actions); }
 .stand-plan-text pre { overflow-x: auto; background: var(--surface-actions); padding: 0.5em; }
@@ -36,7 +36,7 @@
 .stand-plan-section > summary {
   padding: 0.35rem 0.5rem;
   background: var(--surface-actions);
-  color: var(--plan-accent);
+  color: var(--text-primary);
   font-weight: 400;
 }
 .stand-plan-section:is([data-heading-level="1"], [data-heading-level="2"]) > summary { font-weight: 500; }

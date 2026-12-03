@@ -110,7 +110,7 @@ export function PlanWorkspace({
   const renameStand = async (id: string, name: string) => {
     const feature = standFeatures.find((item) => item.id === id);
     if (!feature || standFeatures.some((item) => item.id !== id && item.name.toLowerCase() === name.toLowerCase())) {
-      throw new Error("Stand names must be unique.");
+      throw new Error("Feature names must be unique.");
     }
     setStandFeatures((current) => current.map((item) => item.id === id ? { ...item, name } : item));
     try {
@@ -207,7 +207,7 @@ export function PlanWorkspace({
             type="button"
             disabled={addingAction}
             onClick={() => void addAction()}
-            className="template-body-small cursor-pointer rounded-[4px] bg-(--plan-control) px-3 py-1.5 text-(--plan-accent) hover:bg-(--plan-selected) disabled:opacity-50"
+            className="template-body-small cursor-pointer rounded-[4px] bg-(--plan-control) px-3 py-1.5 text-text-primary hover:bg-(--plan-selected) disabled:opacity-50"
           >
             {addingAction ? "Adding action…" : "Add action"}
           </button>
@@ -240,42 +240,20 @@ export function PlanWorkspace({
     : activeSection === "actions" ? "Management Actions"
     : activeSection === "resources" ? "Resources"
     : activeSection === "section" ? activeResource?.title : "Full document";
+  const crumbSection = activeSection === "stand" ? "Features" : activeSection === "section" ? "Resources" : "Management plan";
 
   return (
-    <div className="plan-workspace flex min-h-0 min-w-0 flex-1 flex-col">
+    <div className="plan-workspace relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <SaveErrorNotice failed={saveFailed} onDismiss={dismissSaveError} />
-      <header className="plan-toolbar flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border-map px-3 py-1 sm:px-5">
-        <Link href={projectHref} onNavigate={saveBeforeNavigation(projectHref)} className="template-body-medium-emphasized min-w-0 truncate rounded py-1 text-(--plan-accent) hover:underline">
-          {currentProjectTitle}
-        </Link>
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <nav aria-label="Project views" className="flex items-center rounded-[5px] bg-(--plan-control) p-0.5">
-            <Link href={mapHref} prefetch={false} onNavigate={saveBeforeNavigation(mapHref)} className="template-body-small rounded-[3px] px-3 py-1 text-text-primary hover:bg-surface-canvas">Map</Link>
-            <span aria-current="page" className="template-body-small-emphasized rounded-[3px] bg-surface-canvas px-3 py-1 text-(--plan-accent)">Plan</span>
-          </nav>
-          {showEditLink ? (
-            <Link href={planHref(activeId, false)} prefetch={false} className="template-body-small rounded-[4px] bg-(--plan-accent) px-2 py-1 text-white">Edit Plan</Link>
-          ) : null}
-          <p role="status" className={`template-label-small ${saveState.status === "error" && canEdit ? "text-red-700" : "text-(--plan-muted)"}`}>
-            {!canEdit ? "Read-only" : saveStatusLabel[saveState.status]}
-          </p>
-          {canEdit && saveState.status !== "saved" ? (
-            <button type="button" onClick={() => void saveQueue.saveAll()} className="template-body-small rounded px-2 py-1 text-(--plan-accent) hover:bg-(--plan-control)">
-              {saveState.status === "error" ? "Retry save" : "Save now"}
-            </button>
-          ) : null}
-        </div>
-      </header>
-
-      <div className="flex min-h-0 min-w-0 flex-1">
-        <aside className="plan-navigation flex w-[min(34vw,232px)] shrink-0 flex-col overflow-y-auto border-r border-border-map px-2 py-4 sm:px-3">
+      <div className="flex min-h-0 min-w-0 flex-1 py-2 pr-1.5">
+        <aside className="flex w-[min(34vw,232px)] shrink-0 flex-col overflow-y-auto px-2 py-4 sm:px-3">
           <nav aria-label="Plan navigation" className="flex flex-col gap-0.5">
-            <h2 className="template-label-small px-2 pb-2 text-(--plan-muted) uppercase">Management plan</h2>
+            <h2 className="template-label-small px-2 pb-2 text-text-tertiary uppercase">Management plan</h2>
             <button type="button" onClick={() => setActiveSection("full")} aria-current={activeSection === "full" ? "page" : undefined} className={navClass(activeSection === "full", "mb-3")}>Full document</button>
             <button type="button" onClick={() => setActiveSection("property")} aria-current={activeSection === "property" ? "page" : undefined} className={navClass(activeSection === "property")}>
               Property Overview
             </button>
-            <div className="template-label-small mt-3 mb-1 px-2 text-text-secondary">Stands</div>
+            <div className="template-label-small mt-3 mb-1 px-2 text-text-secondary">Features</div>
             {standFeatures.map((feature) => (
               <button
                 key={feature.id}
@@ -288,7 +266,7 @@ export function PlanWorkspace({
                 <span className="truncate">{feature.name}</span>
               </button>
             ))}
-            {standFeatures.length === 0 ? <p className="template-body-small px-2 py-1 text-text-secondary">No stands yet</p> : null}
+            {standFeatures.length === 0 ? <p className="template-body-small px-2 py-1 text-text-secondary">No features yet</p> : null}
             <button type="button" onClick={() => setActiveSection("actions")} aria-current={activeSection === "actions" ? "page" : undefined} className={navClass(activeSection === "actions", "mt-3")}>Management Actions</button>
             <button type="button" onClick={() => setActiveSection("resources")} aria-current={activeSection === "resources" ? "page" : undefined} className={navClass(activeSection === "resources")}>Resources</button>
             {sections.map((section) => (
@@ -303,17 +281,42 @@ export function PlanWorkspace({
             ) : null}
             {sectionError ? <p role="alert" className="template-label-small px-2 text-red-700">Could not add section.</p> : null}
           </nav>
+          <div className="mt-auto flex flex-col items-start gap-1 px-2 pt-4">
+            {showEditLink ? (
+              <Link href={planHref(activeId, false)} prefetch={false} className="template-body-small rounded-[4px] bg-(--plan-accent) px-2 py-1 text-white">Edit Plan</Link>
+            ) : null}
+            <p role="status" className={`template-label-small ${saveState.status === "error" && canEdit ? "text-red-700" : "text-text-tertiary"}`}>
+              {!canEdit ? "Read-only" : saveStatusLabel[saveState.status]}
+            </p>
+            {canEdit && saveState.status !== "saved" ? (
+              <button type="button" onClick={() => void saveQueue.saveAll()} className="template-body-small rounded px-2 py-1 text-text-primary hover:bg-(--plan-control)">
+                {saveState.status === "error" ? "Retry save" : "Save now"}
+              </button>
+            ) : null}
+          </div>
         </aside>
 
-        <main className="plan-canvas flex min-w-0 flex-1 flex-col">
-          <nav aria-label="Plan location" className="template-body-small flex min-h-10 shrink-0 items-center gap-3 px-3 text-(--plan-muted) sm:px-5">
-            {activeSection !== "full" ? (
-              <button type="button" onClick={() => setActiveSection("full")} className="shrink-0 cursor-pointer hover:underline">← Full document</button>
-            ) : <span>Plan</span>}
-            <span aria-hidden="true">/</span>
-            {activeSection === "stand" ? <><span>Stands</span><span aria-hidden="true">/</span></> : null}
-            <span aria-current="page" className="truncate">{heading}</span>
-          </nav>
+        <main className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[8px] border border-border-map bg-surface-canvas">
+          <header className="flex h-9 shrink-0 items-center justify-between gap-3 border-b border-border-map px-4">
+            <nav aria-label="Plan location" className="template-body-small flex min-w-0 items-center gap-2 text-text-secondary">
+              <Link href={projectHref} onNavigate={saveBeforeNavigation(projectHref)} className="min-w-0 truncate hover:text-text-primary hover:underline">
+                {currentProjectTitle}
+              </Link>
+              <span aria-hidden="true">&gt;</span>
+              <span className="shrink-0">{crumbSection}</span>
+              <span aria-hidden="true">&gt;</span>
+              <span aria-current="page" className="min-w-0 truncate text-text-primary">{heading}</span>
+            </nav>
+            <Link
+              href={mapHref}
+              prefetch={false}
+              onNavigate={saveBeforeNavigation(mapHref)}
+              className="template-body-small flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-[100px] bg-border-selected px-3 text-white transition-colors duration-200 ease-in-out hover:bg-[color-mix(in_srgb,var(--border-selected)_85%,black)]"
+            >
+              Map
+              <span aria-hidden="true" className="size-3 shrink-0 bg-current [mask-image:url(/icons/map/document.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]" />
+            </Link>
+          </header>
           {canEdit && !saveState.ready ? null : activeSection === "full" ? (
             <FullProjectDocument
               projectTitle={currentProjectTitle}
@@ -333,7 +336,7 @@ export function PlanWorkspace({
               onSaveOverviewField={saveOverviewField}
             />
           ) : activeSection === "property" ? (
-            <section aria-label="Property Overview" className="min-h-0 flex-1 overflow-y-auto px-2 sm:px-6">
+            <section aria-label="Property Overview" className="relative min-h-0 flex-1 overflow-y-auto px-2 sm:px-6">
               <div className="plan-sheet mx-auto w-full max-w-[860px] px-5 py-8 sm:px-10">
                 <SectionHeading title="Property Overview" />
                 <div className="mt-6">
@@ -342,14 +345,14 @@ export function PlanWorkspace({
               </div>
             </section>
           ) : activeSection === "actions" ? (
-            <section aria-label="Management Actions" className="min-h-0 flex-1 overflow-y-auto px-2 sm:px-6">
+            <section aria-label="Management Actions" className="relative min-h-0 flex-1 overflow-y-auto px-2 sm:px-6">
               <div className="plan-sheet mx-auto w-full max-w-[860px] px-5 py-8 sm:px-10">
                 <SectionHeading title="Management Actions" />
                 <div className="mt-6">{actionEditors}</div>
               </div>
             </section>
           ) : activeSection === "resources" ? (
-            <section aria-label="Resources" className="min-h-0 flex-1 overflow-y-auto px-2 sm:px-6">
+            <section aria-label="Resources" className="relative min-h-0 flex-1 overflow-y-auto px-2 sm:px-6">
               <div className="plan-sheet mx-auto w-full max-w-[860px] px-5 py-8 sm:px-10">
                 <SectionHeading title="Resources" />
                 {sections.length ? (
@@ -379,14 +382,12 @@ export function PlanWorkspace({
               actions={actionsForStand(projectActions, links, active.id)}
               initialContent={saveState.content[`stand:${active.id}`] ?? documents[active.id]}
               canEdit={canEdit}
-              mapHref={mapHref}
-              onMapNavigate={saveBeforeNavigation(mapHref)}
               onRename={renameStand}
               onContentChange={(id, content) => changeDocument(`stand:${id}`, content)}
             />
           ) : (
             <div className="flex flex-1 items-center justify-center text-text-secondary">
-              <p className="template-body-medium">Create a stand on the map to begin its plan.</p>
+              <p className="template-body-medium">Create a feature on the map to begin its plan.</p>
             </div>
           )}
         </main>
@@ -403,9 +404,9 @@ const saveStatusLabel = {
 };
 
 function navClass(current: boolean, extra = "") {
-  return `template-body-small rounded px-2 py-1.5 text-left ${current ? "bg-(--plan-selected) text-(--plan-accent)" : "text-text-primary hover:bg-surface-translucent-placeholder-2"} ${extra}`;
+  return `template-body-small rounded px-2 py-1.5 text-left ${current ? "bg-surface-translucent-placeholder-2 text-text-primary" : "text-text-primary hover:bg-surface-translucent-placeholder-2"} ${extra}`;
 }
 
 function SectionHeading({ title }: { title: string }) {
-  return <h1 className="template-title-large border-b border-border-map pb-3 text-(--plan-accent)">{title}</h1>;
+  return <h1 className="template-title-large border-b border-border-map pb-3 text-text-primary">{title}</h1>;
 }

@@ -25,7 +25,7 @@ export function AssociatedStands({ stands, selectedIds, onChange }: {
     const names = stands.filter((stand) => selected.has(stand.id)).map((stand) => stand.name);
     return (
       <div className="template-body-small break-words text-text-secondary">
-        <p className="template-body-small-emphasized text-text-primary">Associated Stands</p>
+        <p className="template-body-small-emphasized text-text-primary">Associated Features</p>
         <p>{names.length ? names.join(", ") : "None"}</p>
       </div>
     );
@@ -61,7 +61,7 @@ export function AssociatedStands({ stands, selectedIds, onChange }: {
         onClick={() => open ? close() : setOpen(true)}
         className="template-body-small-emphasized flex w-full cursor-pointer items-center justify-between gap-2 rounded-[4px] border border-border-map px-2 py-1.5 text-left text-text-primary hover:bg-surface-actions"
       >
-        <span className="whitespace-nowrap">Associated Stands</span>
+        <span className="whitespace-nowrap">Associated Features</span>
         <span className="template-body-small flex shrink-0 items-center gap-1.5 text-text-secondary">
           <span>{selected.size}<span className="sr-only"> selected</span></span>
           <svg aria-hidden="true" className={open ? "size-3 rotate-180" : "size-3"} viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.25">
@@ -70,12 +70,12 @@ export function AssociatedStands({ stands, selectedIds, onChange }: {
         </span>
       </button>
       {open ? (
-        <div id={dropdownId} role="group" aria-label="Associated Stands" className="mt-1 space-y-1 rounded-[4px] border border-border-map bg-surface-canvas p-1.5">
+        <div id={dropdownId} role="group" aria-label="Associated Features" className="mt-1 space-y-1 rounded-[4px] border border-border-map bg-surface-canvas p-1.5">
           <input
             autoFocus
             type="search"
-            aria-label="Search stands"
-            placeholder="Search stands…"
+            aria-label="Search features"
+            placeholder="Search features…"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             className="template-body-small w-full rounded-[4px] border border-border-map px-2 py-1 text-text-primary outline-border-selected"
@@ -108,11 +108,11 @@ export function AssociatedStands({ stands, selectedIds, onChange }: {
                 />
                 <span className="min-w-0 break-words">{stand.name}</span>
               </label>
-            )) : <p className="template-body-small px-2 py-1 text-text-secondary">{stands.length ? "No matching stands." : "No stands yet."}</p>}
+            )) : <p className="template-body-small px-2 py-1 text-text-secondary">{stands.length ? "No matching features." : "No features yet."}</p>}
           </div>
         </div>
       ) : null}
-      {failed ? <p role="alert" className="template-label-small mt-1 text-red-700">Could not update associated stands.</p> : null}
+      {failed ? <p role="alert" className="template-label-small mt-1 text-red-700">Could not update associated features.</p> : null}
     </div>
   );
 }

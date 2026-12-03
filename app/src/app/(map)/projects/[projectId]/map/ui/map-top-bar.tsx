@@ -30,13 +30,13 @@ export function MapTopBar({ title, projectId, email }: { title: string; projectI
       <SidebarToggle side="left" open={leftSidebarOpen} onToggle={() => setLeftSidebarOpen(!leftSidebarOpen)} />
       <ProjectNav title={title} projectId={projectId} />
       <div className="ml-auto flex items-center gap-2">
-        <div className="flex items-center rounded-[5px] border border-border-map p-0.5">
-          <span aria-current="page" className="template-body-small rounded-[3px] bg-surface-neutral px-2 py-0.5 text-text-primary">Map</span>
-          <MapPlanLink
-            featureId={selectedFeature}
-            className="template-body-small rounded-[3px] px-2 py-0.5 text-text-secondary hover:text-text-primary"
-          >Plan</MapPlanLink>
-        </div>
+        <MapPlanLink
+          featureId={selectedFeature}
+          className="template-body-small flex h-6 cursor-pointer items-center gap-1.5 rounded-[100px] bg-border-selected px-3 text-white transition-colors duration-200 ease-in-out hover:bg-[color-mix(in_srgb,var(--border-selected)_85%,black)]"
+        >
+          Document
+          <span aria-hidden="true" className="size-3 shrink-0 bg-current [mask-image:url(/icons/map/document.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]" />
+        </MapPlanLink>
         <ShareProfile email={email} projectId={projectId} />
         <SidebarToggle side="right" open={rightSidebarOpen} onToggle={() => setRightSidebarOpen(!rightSidebarOpen)} />
       </div>

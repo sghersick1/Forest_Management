@@ -23,7 +23,7 @@ export function StandDocumentContent({
   const content = standPlanBlocks(initialContent ?? [], description);
 
   return (
-    <section aria-label="Stand document">
+    <section aria-label="Feature document">
       {description ? (
         <div className="mb-5 px-8">
           <h2 className="template-body-medium-emphasized text-text-primary">Description</h2>
@@ -37,7 +37,7 @@ export function StandDocumentContent({
           <StandPlanRenderer blocks={content} />
         </div>
       ) : (
-        <p className="template-body-medium px-8 text-text-secondary">No stand plan has been written yet.</p>
+        <p className="template-body-medium px-8 text-text-secondary">No feature plan has been written yet.</p>
       )}
     </section>
   );

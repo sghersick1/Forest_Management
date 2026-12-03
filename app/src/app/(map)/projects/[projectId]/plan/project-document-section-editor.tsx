@@ -34,10 +34,10 @@ export function ProjectDocumentSectionEditor({
   }
 
   return (
-    <section className="min-h-0 flex-1 overflow-y-auto px-2 sm:px-6">
+    <section className="relative min-h-0 flex-1 overflow-y-auto px-2 sm:px-6">
       <div className="mx-auto w-full max-w-[860px] plan-sheet min-h-full py-8">
         <div className="border-b border-border-map px-8 pb-3">
-          <h1 className="template-title-large text-(--plan-accent)">
+          <h1 className="template-title-large text-text-primary">
             {canEdit ? (
               <SentenceField
                 value={section.title}

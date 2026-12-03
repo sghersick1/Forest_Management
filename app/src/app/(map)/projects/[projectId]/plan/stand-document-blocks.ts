@@ -13,7 +13,7 @@ export function isDocumentBlock(value: unknown): value is DocumentBlock {
 export const standTemplate = [
   { type: "heading", props: { level: 2 }, content: "Current Conditions" },
   { type: "paragraph" },
-  { type: "heading", props: { level: 2 }, content: "Stand History" },
+  { type: "heading", props: { level: 2 }, content: "Feature History" },
   { type: "paragraph" },
   { type: "heading", props: { level: 2 }, content: "Tree Species" },
   { type: "paragraph" },

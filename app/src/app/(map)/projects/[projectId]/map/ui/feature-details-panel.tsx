@@ -43,9 +43,9 @@ export function FeatureDetailsPanel() {
       ref={panelRef}
       aria-label="Feature details"
       style={{ left, top, height, maxHeight: height, width: featureDetailsWidth }}
-      className="absolute z-20 flex min-h-0 flex-col overflow-hidden rounded-lg border border-border-map bg-surface-canvas shadow-md"
+      className="absolute z-20 flex min-h-0 flex-col overflow-hidden bg-surface-canvas shadow-md"
     >
-      <div className="flex h-8 shrink-0 items-center justify-between border-b border-border-map bg-surface-actions px-1">
+      <div className="flex h-8 shrink-0 items-center justify-between border-b border-border-map bg-surface-canvas px-1">
         <button
           type="button"
           aria-label="Move feature details"

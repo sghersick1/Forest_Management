@@ -7,7 +7,7 @@ export function StandManagementActions({ actions, onOpenAction, onHoverAction }:
   onHoverAction?: (id: number | null) => void;
 }) {
   return (
-    <section aria-label="Stand management actions" className="space-y-1">
+    <section aria-label="Feature management actions" className="space-y-1">
       <h4 className="template-body-small-emphasized text-text-primary">Management Actions</h4>
       {actions.length ? (
         <ul className="space-y-2">
@@ -23,7 +23,7 @@ export function StandManagementActions({ actions, onOpenAction, onHoverAction }:
                   onClick={() => onOpenAction(action.id)}
                   onFocus={() => onHoverAction?.(action.id)}
                   onBlur={() => onHoverAction?.(null)}
-                  className="template-body-small-emphasized cursor-pointer text-left break-words text-(--plan-accent) hover:underline"
+                  className="template-body-small-emphasized cursor-pointer text-left break-words text-text-primary hover:underline"
                 >{action.name}</button>
               ) : <p className="template-body-small-emphasized break-words text-text-primary">{action.name}</p>}
               <ActionDescription value={action.description} />

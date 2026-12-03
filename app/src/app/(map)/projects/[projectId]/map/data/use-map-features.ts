@@ -6,7 +6,7 @@
  * A finished create, edit, or delete updates that one feature and queues its row.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { GeoJSONStoreFeatures } from "terra-draw";
 import {
   deleteMapFeature,
@@ -37,11 +37,15 @@ export function useMapFeatures(
     setAppliedIds(replacement.ids);
     setStoredFeatures(replacement.features);
   }
-  // Queued writes read the list from this ref. It follows the rendered list, including a server replacement.
+  // Queued writes read the list from this ref. applyChange writes it at once.
+  // Sync it from state only on a server replacement (appliedIds change), never on each render,
+  // or a stale rendered list could overwrite a newer one from applyChange.
+  // The layout effect runs in the commit, so no applyChange can run between commit and sync.
   const featuresRef = useRef(features);
-  useEffect(() => {
-    featuresRef.current = features;
-  }, [features]);
+  useLayoutEffect(() => {
+    featuresRef.current = initialFeatures;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appliedIds]);
   const queue = useWriteQueue(onSaveError);
 
   // Applies one feature change to state, then queues that same row.

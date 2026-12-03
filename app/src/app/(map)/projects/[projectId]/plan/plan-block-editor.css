@@ -6,7 +6,7 @@
   --bn-colors-menu-text: var(--text-primary);
   --bn-colors-hovered-background: var(--surface-actions);
   --bn-colors-selected-background: var(--plan-selected);
-  --bn-colors-selected-text: var(--plan-accent);
+  --bn-colors-selected-text: var(--text-primary);
   --bn-colors-border: var(--border-map);
   --bn-border-radius-small: 4px;
   --bn-border-radius-medium: 6px;

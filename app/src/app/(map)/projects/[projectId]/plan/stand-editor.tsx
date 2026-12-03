@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import type { ProjectAction } from "@/lib/actions/actions";
 import { StandManagementActions } from "../actions/stand-management-actions";
 import type { MapFeature } from "@/lib/maps/map-features";
@@ -14,8 +13,6 @@ export function StandEditor({
   actions,
   initialContent,
   canEdit,
-  mapHref,
-  onMapNavigate,
   onRename,
   onContentChange,
 }: {
@@ -23,8 +20,6 @@ export function StandEditor({
   actions: ProjectAction[];
   initialContent: unknown[] | undefined;
   canEdit: boolean;
-  mapHref: string;
-  onMapNavigate: (event: { preventDefault: () => void }) => void;
   onRename: (id: string, name: string) => Promise<void>;
   onContentChange: (id: string, content: unknown[]) => void;
 }) {
@@ -41,16 +36,16 @@ export function StandEditor({
   };
 
   return (
-    <section aria-label="Stand plan" className="min-h-0 flex-1 overflow-y-auto px-2 sm:px-6">
+    <section aria-label="Feature plan" className="relative min-h-0 flex-1 overflow-y-auto bg-surface-canvas px-2 sm:px-6">
       <div className="mx-auto w-full max-w-[860px] plan-sheet min-h-full pb-8">
         <header className="flex flex-wrap items-start justify-between gap-3 px-8 pt-8 pb-5 sm:pt-10">
           <div className="min-w-0 flex-1">
-            <h1 className="template-headline-medium break-words text-(--plan-accent)">
+            <h1 className="template-headline-medium break-words text-text-primary">
               {canEdit ? (
                 <SentenceField
                   value={feature.name}
-                  ariaLabel="Stand name"
-                  className="w-full border-0 bg-transparent p-0 text-left text-(--plan-accent) outline-none"
+                  ariaLabel="Feature name"
+                  className="w-full border-0 bg-transparent p-0 text-left text-text-primary outline-none"
                   onText={(change) => {
                     if (change.action !== "delete" && change.text.trim() && change.text !== feature.name) {
                       void rename(change.text.trim());
@@ -60,11 +55,8 @@ export function StandEditor({
               ) : feature.name}
             </h1>
             {acres !== null ? <p className="template-body-small mt-1 text-text-secondary">{formatAcres(acres)}</p> : null}
-            {metadataError ? <p role="alert" className="template-body-small text-red-700">Stand name failed to save.</p> : null}
+            {metadataError ? <p role="alert" className="template-body-small text-red-700">Feature name failed to save.</p> : null}
           </div>
-          <Link href={mapHref} prefetch={false} onNavigate={onMapNavigate} className="template-body-small shrink-0 rounded-[4px] bg-(--plan-control) px-3 py-1.5 text-(--plan-accent) hover:bg-(--plan-selected)">
-            View on Map
-          </Link>
         </header>
         <StandDocumentContent
           description={feature.description}
