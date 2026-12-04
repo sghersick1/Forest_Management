@@ -25,6 +25,7 @@
   --map-handle: #ffffff;
   --map-vertex: #f89927;
   --map-midpoint-outline: #9a9a9a;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @theme inline {
@@ -69,6 +70,25 @@ html.panel-resizing,
 html.panel-resizing * {
   cursor: row-resize !important;
   user-select: none;
+}
+
+/* Feature details grows from its top-left corner. Width and height, not scale:
+   the text has to reflow. Drag and reduced motion skip the transition. */
+.feature-details-panel.is-toggling-size {
+  transition:
+    width 200ms var(--ease-out),
+    height 200ms var(--ease-out);
+}
+
+html.sidebar-resizing .feature-details-panel.is-toggling-size,
+html.panel-resizing .feature-details-panel.is-toggling-size {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feature-details-panel.is-toggling-size {
+    transition: none;
+  }
 }
 
 /* Action list: soft edge under status/age.

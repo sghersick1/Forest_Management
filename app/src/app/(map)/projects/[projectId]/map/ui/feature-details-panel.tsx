@@ -5,6 +5,7 @@
  * The card is pinned 16px from the top of the map and from the Features sidebar.
  * The bottom edge changes its height. The shortest height is 80px.
  * Expanding fills the map with 16px of space on each side.
+ * Expand and collapse ease width and height from the top-left corner.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -42,7 +43,13 @@ export function FeatureDetailsPanel() {
 function Card({ typeLabel, canEdit, onClose }: { typeLabel: string | null; canEdit: boolean; onClose: () => void }) {
   const [expanded, setExpanded] = useState(false);
   const [height, setHeight] = useState(defaultHeight);
+  const [sizePhase, setSizePhase] = useState<"idle" | "run">("idle");
   const resize = useRef<{ startY: number; startHeight: number } | null>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const expandedRef = useRef(false);
+  const targetExpandedRef = useRef(false);
+
+  expandedRef.current = expanded;
 
   useEffect(() => {
     return () => {
@@ -50,9 +57,37 @@ function Card({ typeLabel, canEdit, onClose }: { typeLabel: string | null; canEd
     };
   }, []);
 
+  // Arm the transition on the current size, then change size. One style change skips the animation.
+  function toggleExpanded() {
+    const next = !targetExpandedRef.current;
+    targetExpandedRef.current = next;
+    const panel = panelRef.current;
+    if (!panel || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setExpanded(next);
+      setSizePhase("idle");
+      return;
+    }
+    if (!panel.classList.contains("is-toggling-size")) {
+      panel.classList.add("is-toggling-size");
+      void panel.offsetWidth;
+    }
+    setExpanded(next);
+    setSizePhase("run");
+  }
+
+  function onSizeTransitionEnd(event: React.TransitionEvent<HTMLElement>) {
+    if (event.target !== event.currentTarget || event.propertyName !== "width") return;
+    if (targetExpandedRef.current !== expandedRef.current) return;
+    setSizePhase("idle");
+  }
+
   function onResizePointerDown(event: React.PointerEvent<HTMLDivElement>) {
     event.preventDefault();
-    resize.current = { startY: event.clientY, startHeight: height };
+    const visualHeight = panelRef.current?.getBoundingClientRect().height;
+    const startHeight = visualHeight === undefined ? height : Math.round(visualHeight);
+    if (visualHeight !== undefined) setHeight(startHeight);
+    setSizePhase("idle");
+    resize.current = { startY: event.clientY, startHeight };
     event.currentTarget.setPointerCapture(event.pointerId);
     document.documentElement.classList.add("panel-resizing");
   }
@@ -73,20 +108,22 @@ function Card({ typeLabel, canEdit, onClose }: { typeLabel: string | null; canEd
     }
   }
 
-  const anchor = { top: inset, left: `calc(var(--map-left-width, 0px) + ${inset}px)` };
-  const style = expanded
-    ? {
-        ...anchor,
-        right: `calc(var(--map-right-width, 0px) + ${inset}px)`,
-        bottom: inset,
-      }
-    : { ...anchor, width: cardWidth, height };
+  const style = {
+    top: inset,
+    left: `calc(var(--map-left-width, 0px) + ${inset}px)`,
+    width: expanded
+      ? `calc(100% - var(--map-left-width, 0px) - var(--map-right-width, 0px) - ${inset * 2}px)`
+      : cardWidth,
+    height: expanded ? `calc(100% - ${inset * 2}px)` : height,
+  };
 
   return (
     <aside
+      ref={panelRef}
       aria-label="Feature details"
       style={style}
-      className="rounded-none border border-border-map bg-surface-neutral shadow-lg absolute z-20 flex max-h-[calc(100%-2rem)] min-h-0 flex-col overflow-hidden"
+      onTransitionEnd={onSizeTransitionEnd}
+      className={`feature-details-panel rounded-none border border-border-map bg-surface-neutral shadow-lg absolute z-20 flex max-h-[calc(100%-2rem)] min-h-0 flex-col overflow-hidden${sizePhase === "idle" ? "" : " is-toggling-size"}`}
     >
       <div className="flex h-9 shrink-0 items-center justify-between border-b border-border-map bg-surface-canvas px-3">
         <span className="template-body-small min-w-0 flex-1 truncate text-text-primary">{typeLabel}</span>
@@ -100,7 +137,7 @@ function Card({ typeLabel, canEdit, onClose }: { typeLabel: string | null; canEd
             type="button"
             aria-label={expanded ? "Collapse feature details" : "Expand feature details"}
             aria-expanded={expanded}
-            onClick={() => setExpanded(!expanded)}
+            onClick={toggleExpanded}
             className={iconButtonClassName}
           >
             <PanelIcon src={expanded ? "/icons/map/collapse-document.svg" : "/icons/map/open-document.svg"} size="size-[22px]" />
