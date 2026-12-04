@@ -214,7 +214,7 @@ function ActionRow({
       <div aria-hidden="true" className="action-row-fade" data-hovered={hovered ? "" : undefined} />
       <div className="min-w-0 flex-1 overflow-hidden">
         <p className="template-body-medium-emphasized overflow-hidden whitespace-nowrap text-text-primary">{name}</p>
-        {description.trim() ? <p className="template-body-small overflow-hidden whitespace-nowrap text-text-tertiary">{description}</p> : null}
+        <p className="template-body-small overflow-hidden whitespace-nowrap text-text-tertiary">{description.trim() ? description : "No description"}</p>
       </div>
       {/* w-7 matches size-7 header buttons. -ml-1 overlaps the text by 4px under the status button. */}
       <div className="relative z-[2] -ml-1 flex w-7 shrink-0 flex-col items-center gap-0.5">
