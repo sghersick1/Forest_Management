@@ -48,6 +48,18 @@ function hasDefaultDescriptionProps(block: DocumentBlock) {
   );
 }
 
+// Plain, unstyled paragraphs can be edited inline. Anything else stays read-only.
+export function editableParagraphText(block: DocumentBlock): string | undefined {
+  if (block.type !== "paragraph" || !hasDefaultDescriptionProps(block)) return;
+  if (block.content === undefined) return block.children?.length ? undefined : "";
+  return plainText(block);
+}
+
+// Writes edited paragraph text back as one unstyled text run. Empty text stores an empty list.
+export function paragraphWithText(block: DocumentBlock, text: string): DocumentBlock {
+  return { ...block, content: text ? [{ type: "text", text, styles: {} }] : [] };
+}
+
 function plainText(block: DocumentBlock): string | undefined {
   if (block.children?.length) return;
   if (typeof block.content === "string") return block.content;

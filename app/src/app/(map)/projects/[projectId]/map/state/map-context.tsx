@@ -59,6 +59,7 @@ type MapContextValue = {
   highlightedFeatureIds: string[];
   toggleLinkedFeature: (featureId: string) => void;
   canEdit: boolean;
+  reportSaveError: () => void;
   currentUserId: string | null;
   resources: ProjectResource[];
   actionResourceLinks: ActionResourceLink[];
@@ -280,6 +281,7 @@ export function MapProvider({
         highlightedFeatureIds: highlightedLinks,
         toggleLinkedFeature,
         canEdit,
+        reportSaveError,
         currentUserId,
         resources,
         actionResourceLinks,

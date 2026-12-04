@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { documentEntries, standPlanBlocks, type DocumentBlock } from "./stand-document-blocks";
+import { documentEntries, editableParagraphText, paragraphWithText, standPlanBlocks, type DocumentBlock } from "./stand-document-blocks";
 import { StandPlanRenderer } from "./stand-plan-renderer";
 
 function heading(id: string, level: number): DocumentBlock {
@@ -11,6 +11,31 @@ function heading(id: string, level: number): DocumentBlock {
 function paragraph(id: string): DocumentBlock {
   return { id, type: "paragraph", content: id };
 }
+
+describe("stand plan paragraph editing", () => {
+  it("edits only plain, unstyled paragraphs", () => {
+    expect(editableParagraphText({ type: "paragraph" })).toBe("");
+    expect(editableParagraphText(paragraph("Dry ridge"))).toBe("Dry ridge");
+    expect(editableParagraphText({ type: "paragraph", content: [{ type: "text", text: "Bold", styles: { bold: true } }] })).toBeUndefined();
+    expect(editableParagraphText({ type: "paragraph", props: { textColor: "red" }, content: "Red" })).toBeUndefined();
+    expect(editableParagraphText(heading("Current conditions", 2))).toBeUndefined();
+  });
+
+  it("writes edited text as one plain run and clears empty text", () => {
+    const block = paragraph("Dry ridge");
+    expect(paragraphWithText(block, "Thinned")).toEqual({ ...block, content: [{ type: "text", text: "Thinned", styles: {} }] });
+    expect(paragraphWithText(block, "")).toEqual({ ...block, content: [] });
+  });
+
+  it("renders an editable field only when an edit handler is given", () => {
+    const blocks = [heading("Current conditions", 2), paragraph("Dry ridge")];
+    const read = renderToStaticMarkup(createElement(StandPlanRenderer, { blocks, collapsible: true }));
+    const edit = renderToStaticMarkup(createElement(StandPlanRenderer, { blocks, collapsible: true, onParagraphEdit: () => {} }));
+    expect(read).not.toContain("<textarea");
+    expect(edit).toContain('<textarea aria-label="Paragraph"');
+    expect(edit).toContain(">Current conditions</p>");
+  });
+});
 
 describe("stand plan sections", () => {
   it("keeps the document order across nested headings, skipped levels, and top-level siblings", () => {
@@ -68,9 +93,10 @@ describe("stand plan sections", () => {
     ];
     const html = renderToStaticMarkup(createElement(StandPlanRenderer, { blocks, collapsible: true }));
 
-    expect(html.match(/<details/g)).toHaveLength(2);
-    expect(html).toContain('data-heading-level="1"><summary>Current conditions</summary>');
-    expect(html).toContain('data-heading-level="3"><summary>Follow-up</summary>');
+    expect(html).toContain("template-label-xs");
+    expect(html).toContain(">Current conditions</p>");
+    expect(html).toContain("<h3>Follow-up</h3>");
+    expect(html).not.toContain("<details");
     expect(html).toContain("<em><strong>Large oaks</strong></em>");
     expect(html).toContain('<a href="https://example.org/stand">Species notes</a>');
     expect(html).toContain("<span>Unsafe example</span>");

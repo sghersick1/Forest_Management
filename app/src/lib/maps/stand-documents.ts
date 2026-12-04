@@ -42,6 +42,22 @@ export async function getStandDocument(
   };
 }
 
+// Saves the whole block list for one stand. The same row the plan page writes.
+export async function writeStandDocument(
+  projectId: number,
+  mapFeatureId: string,
+  content: unknown[],
+  supabase: SupabaseClient,
+): Promise<void> {
+  if (!Number.isInteger(projectId) || projectId <= 0 || !mapFeatureId) throw new Error("Invalid stand document.");
+  if (!Array.isArray(content)) throw new Error("Stand document content must be a BlockNote block list.");
+  const { error } = await supabase.from("stand_documents").upsert(
+    { project_id: projectId, map_feature_id: mapFeatureId, content, edited_at: new Date().toISOString() },
+    { onConflict: "project_id,map_feature_id" },
+  );
+  if (error) throw new Error(error.message);
+}
+
 export async function getStandDocuments(
   projectId: number,
   supabase: SupabaseClient,

@@ -1,24 +1,47 @@
-import { Fragment, type CSSProperties, type ReactNode } from "react";
-import { documentEntries, headingLevel, isDocumentBlock, type DocumentBlock } from "./stand-document-blocks";
+import { Fragment, createContext, useContext, type CSSProperties, type ReactNode } from "react";
+import { ParagraphField } from "@/app/components/texts/paragraph-field";
+import type { TextFieldChange } from "@/app/components/texts/text-field-change";
+import { documentEntries, editableParagraphText, headingLevel, isDocumentBlock, type DocumentBlock } from "./stand-document-blocks";
 import "./stand-plan-renderer.css";
+
+const fieldCardClassName =
+  "shrink-0 rounded-[4px] border border-border-map bg-surface-canvas px-2 py-1 focus-within:border-border-selected";
+
+const paragraphFieldClassName =
+  "template-body-small box-border block min-h-[1lh] w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-left text-text-primary shadow-none outline-none field-sizing-content";
+
+export type ParagraphEdit = (block: DocumentBlock, change: TextFieldChange) => void;
+
+// Set only where paragraphs may be edited. The plan page leaves it unset and stays read-only.
+const ParagraphEditContext = createContext<ParagraphEdit | null>(null);
 
 export function StandPlanRenderer({
   blocks,
   collapsible = false,
+  onParagraphEdit,
 }: {
   blocks: DocumentBlock[];
   collapsible?: boolean;
+  onParagraphEdit?: ParagraphEdit;
 }) {
+  const entries = documentEntries(blocks, collapsible);
   return (
-    <div className={collapsible ? "stand-plan-text stand-plan-compact" : "stand-plan-text"}>
-      <Entries entries={documentEntries(blocks, collapsible)} collapsible={collapsible} />
-    </div>
+    <ParagraphEditContext.Provider value={onParagraphEdit ?? null}>
+      {collapsible ? (
+        <Entries entries={entries} collapsible asFields />
+      ) : (
+        <div className="stand-plan-text">
+          <Entries entries={entries} collapsible={false} />
+        </div>
+      )}
+    </ParagraphEditContext.Provider>
   );
 }
 
-function Entries({ entries, collapsible }: {
+function Entries({ entries, collapsible, asFields = false }: {
   entries: ReturnType<typeof documentEntries>;
   collapsible: boolean;
+  asFields?: boolean;
 }) {
   const output: ReactNode[] = [];
   for (let index = 0; index < entries.length;) {
@@ -34,34 +57,57 @@ function Entries({ entries, collapsible }: {
           <li key={item.id ?? index} style={textStyle(item.props)} value={integer(item.props?.start)}>
             {type === "checkListItem" ? <span role="img" aria-label={item.props?.checked ? "Checked" : "Unchecked"}>{item.props?.checked ? "☑ " : "☐ "}</span> : null}
             {inline(item.content)}
-            <Nested block={item} collapsible={collapsible} inList />
+            <Nested block={item} collapsible={asFields ? false : collapsible} inList />
           </li>,
         );
         index++;
       }
-      output.push(<List key={key} className={type === "checkListItem" ? "stand-plan-checklist" : undefined}>{items}</List>);
+      const list = <List className={type === "checkListItem" ? "stand-plan-checklist" : undefined}>{items}</List>;
+      output.push(asFields ? <FieldCard key={key}>{list}</FieldCard> : <Fragment key={key}>{list}</Fragment>);
+      continue;
+    }
+
+    if (asFields && section) {
+      output.push(
+        <FieldCard key={key} label={inline(block.content, false) || "Untitled heading"}>
+          <Nested block={block} collapsible={false} inList />
+          <Entries entries={section} collapsible={false} />
+        </FieldCard>,
+      );
+      index++;
+      continue;
+    }
+
+    if (asFields) {
+      output.push(
+        <FieldCard key={key}>
+          <BlockContent block={block} collapsible={false} />
+          {type !== "toggleListItem" ? <Nested block={block} collapsible={false} /> : null}
+        </FieldCard>,
+      );
+      index++;
       continue;
     }
 
     output.push(
-      section ? (
-        <details key={key} className="stand-plan-section" data-heading-level={headingLevel(block)}>
-          <summary style={textStyle(block.props)}>{inline(block.content, false) || "Untitled heading"}</summary>
-          <div className="stand-plan-section-body">
-            <Nested block={block} collapsible={collapsible} inList />
-            <Entries entries={section} collapsible={collapsible} />
-          </div>
-        </details>
-      ) : (
-        <Fragment key={key}>
-          <BlockContent block={block} collapsible={collapsible} />
-          {type !== "toggleListItem" ? <Nested block={block} collapsible={collapsible} /> : null}
-        </Fragment>
-      ),
+      <Fragment key={key}>
+        <BlockContent block={block} collapsible={collapsible} />
+        {type !== "toggleListItem" ? <Nested block={block} collapsible={collapsible} /> : null}
+        {section ? <Entries entries={section} collapsible={collapsible} /> : null}
+      </Fragment>,
     );
     index++;
   }
   return output;
+}
+
+function FieldCard({ label, children }: { label?: ReactNode; children: ReactNode }) {
+  return (
+    <div className={fieldCardClassName}>
+      {label ? <p className="template-label-xs text-text-tertiary">{label}</p> : null}
+      <div className="stand-plan-text stand-plan-field template-body-small text-text-primary">{children}</div>
+    </div>
+  );
 }
 
 function Nested({ block, collapsible, inList = false }: {
@@ -81,6 +127,19 @@ function Nested({ block, collapsible, inList = false }: {
 function BlockContent({ block, collapsible }: { block: DocumentBlock; collapsible: boolean }) {
   const style = textStyle(block.props);
   const content = inline(block.content);
+  const onEdit = useContext(ParagraphEditContext);
+  const editableText = onEdit && block.type === "paragraph" ? editableParagraphText(block) : undefined;
+  if (onEdit && editableText !== undefined) {
+    return (
+      <ParagraphField
+        value={editableText}
+        placeholder=""
+        ariaLabel="Paragraph"
+        className={paragraphFieldClassName}
+        onText={(change) => onEdit(block, change)}
+      />
+    );
+  }
   switch (block.type) {
     case "heading": {
       const Heading = headingTags[headingLevel(block) - 1];
