@@ -1,5 +1,7 @@
 "use client";
 
+import { isResourceUrl } from "@/lib/resources/resource-url";
+
 /*
  * Personal Resources library popup for the open action.
  * Plus opens a second create panel with the same chrome.
@@ -110,6 +112,7 @@ export function ResourcesLibrary({
 
   async function onSave(event: FormEvent) {
     event.preventDefault();
+    if (!isResourceUrl(url) || saving) return;
     setSaving(true);
     setError(null);
     try {
@@ -273,8 +276,8 @@ export function ResourcesLibrary({
             <div className="flex items-center justify-end pt-2">
               <button
                 type="submit"
-                disabled={saving}
-                className={`${fieldBoxClassName} shrink-0 cursor-pointer rounded-[4px] border-transparent bg-border-selected px-2 text-white hover:bg-[color-mix(in_srgb,var(--border-selected)_85%,black)] disabled:cursor-default disabled:opacity-40`}
+                disabled={!isResourceUrl(url) || saving}
+                className={`${fieldBoxClassName} shrink-0 cursor-pointer rounded-[4px] border-transparent bg-border-selected px-2 text-white hover:bg-[color-mix(in_srgb,var(--border-selected)_85%,black)] disabled:cursor-default disabled:bg-text-tertiary disabled:opacity-100`}
               >
                 {saving ? "Creating…" : "Create resource"}
               </button>

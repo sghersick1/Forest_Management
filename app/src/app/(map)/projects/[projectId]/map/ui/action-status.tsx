@@ -6,8 +6,9 @@
  */
 
 import Image from "next/image";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { useAnchoredMenu } from "./anchored-menu";
 import {
   ACTION_STATUSES,
   actionStatusLabel,
@@ -104,19 +105,7 @@ function ActionStatusMenu({
   const [highlight, setHighlight] = useState(() => Math.max(0, ACTION_STATUSES.findIndex((status) => status.id === current)));
   const active = ACTION_STATUSES[highlight] ?? ACTION_STATUSES[0];
 
-  useLayoutEffect(() => {
-    const menu = menuRef.current;
-    const trigger = triggerRef.current;
-    if (!menu || !trigger) return;
-    const place = () => placeMenu(trigger, menu, align);
-    place();
-    window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
-    return () => {
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
-    };
-  }, [align, triggerRef]);
+  useAnchoredMenu(triggerRef, menuRef, align);
 
   useEffect(() => {
     menuRef.current?.focus();
@@ -203,10 +192,7 @@ function ActionStatusMenu({
             >
               <ActionStatusIcon status={status.id} />
               <span className="template-body-medium min-w-0 flex-1 text-text-primary">{status.label}</span>
-              <span className="flex items-center gap-1.5 text-text-tertiary">
-                {selected ? <CheckIcon /> : <span className="size-4" aria-hidden="true" />}
-                <span className="template-body-small w-3 text-center">{status.shortcut}</span>
-              </span>
+              {selected ? <CheckIcon /> : null}
             </button>
           </div>
         );
@@ -214,26 +200,6 @@ function ActionStatusMenu({
     </div>,
     document.body,
   );
-}
-
-function placeMenu(trigger: HTMLElement, menu: HTMLElement, align: "left" | "right") {
-  const rect = trigger.getBoundingClientRect();
-  const width = menu.offsetWidth;
-  const height = menu.offsetHeight;
-  const margin = 8;
-  const gap = 6;
-  // List rows anchor right. The details label anchors left under the trigger.
-  let left = align === "left" ? rect.left : rect.right - width;
-  left = Math.min(Math.max(margin, left), window.innerWidth - width - margin);
-  let top = rect.bottom + gap;
-  let originY = "top";
-  if (top + height > window.innerHeight - margin && rect.top - gap - height > margin) {
-    top = rect.top - gap - height;
-    originY = "bottom";
-  }
-  menu.style.left = `${Math.round(left)}px`;
-  menu.style.top = `${Math.round(top)}px`;
-  menu.style.transformOrigin = `${originY} ${align}`;
 }
 
 function CheckIcon() {

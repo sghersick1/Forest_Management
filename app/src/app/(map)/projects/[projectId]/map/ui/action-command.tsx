@@ -25,11 +25,10 @@ const filterCheckboxClass =
 
 // Every action. A row opens that action's details.
 export function ActionList({ featureId }: { featureId?: string } = {}) {
-  const { actions, selectedAction, hoverAction, setHoverAction, setSelectedAction, createAction, setStatusAction, setContextMenu, actionFeatureLinks, features, selectedFeature, canEdit } = useMap();
+  const { actions, selectedAction, hoverAction, setHoverAction, setSelectedAction, createAction, renameNewAction, setRenameNewAction, setStatusAction, setContextMenu, actionFeatureLinks, features, selectedFeature, canEdit } = useMap();
 
   const [actionFilterIds, setActionFilterIds] = useState<string[]>([]);
   const [statusFilter, setStatusFilter] = useState<ActionStatus[]>([]);
-  const [renameNewAction, setRenameNewAction] = useState<number | null>(null);
   const [actionQuery, setActionQuery] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
@@ -116,8 +115,7 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
             setCreating(true);
             setCreateError(null);
             try {
-              const id = await createAction(featureId);
-              setRenameNewAction(id);
+              await createAction(featureId);
             }
             catch { setCreateError("Could not create action. Please try again."); }
             finally { setCreating(false); }

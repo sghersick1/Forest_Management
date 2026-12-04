@@ -10,6 +10,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { GeoJSONStoreFeatures } from "terra-draw";
+import { FeatureAddMenu } from "./feature-add-menu";
 import { FeatureDetails } from "./feature-details";
 import { useMap } from "../state/map-context";
 
@@ -41,15 +42,14 @@ export function FeatureDetailsPanel() {
 
 // A new card starts condensed. The height set by dragging stays through expand and collapse.
 function Card({ typeLabel, canEdit, onClose }: { typeLabel: string | null; canEdit: boolean; onClose: () => void }) {
+  const applyStandDocument = useRef<(content: unknown[]) => void>(() => {});
+  const [attributeNames, setAttributeNames] = useState<string[]>([]);
   const [expanded, setExpanded] = useState(false);
   const [height, setHeight] = useState(defaultHeight);
   const [sizePhase, setSizePhase] = useState<"idle" | "run">("idle");
   const resize = useRef<{ startY: number; startHeight: number } | null>(null);
   const panelRef = useRef<HTMLElement>(null);
-  const expandedRef = useRef(false);
   const targetExpandedRef = useRef(false);
-
-  expandedRef.current = expanded;
 
   useEffect(() => {
     return () => {
@@ -77,7 +77,7 @@ function Card({ typeLabel, canEdit, onClose }: { typeLabel: string | null; canEd
 
   function onSizeTransitionEnd(event: React.TransitionEvent<HTMLElement>) {
     if (event.target !== event.currentTarget || event.propertyName !== "width") return;
-    if (targetExpandedRef.current !== expandedRef.current) return;
+    if (targetExpandedRef.current !== expanded) return;
     setSizePhase("idle");
   }
 
@@ -129,9 +129,9 @@ function Card({ typeLabel, canEdit, onClose }: { typeLabel: string | null; canEd
         <span className="template-body-small min-w-0 flex-1 truncate text-text-primary">{typeLabel}</span>
         <div className="flex items-center gap-0.5">
           {canEdit ? (
-            <button type="button" aria-label="Add field" className={iconButtonClassName}>
+            <FeatureAddMenu className={iconButtonClassName} attributeNames={attributeNames} onCreated={(content) => applyStandDocument.current(content)}>
               <PanelIcon src="/icons/map/add-field.svg" size="size-6" />
-            </button>
+            </FeatureAddMenu>
           ) : null}
           <button
             type="button"
@@ -147,7 +147,7 @@ function Card({ typeLabel, canEdit, onClose }: { typeLabel: string | null; canEd
           </button>
         </div>
       </div>
-      <FeatureDetails />
+      <FeatureDetails applyStandDocument={applyStandDocument} onAttributeNames={setAttributeNames} />
       {expanded ? null : (
         <div
           role="separator"

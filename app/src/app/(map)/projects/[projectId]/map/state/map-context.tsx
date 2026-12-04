@@ -48,6 +48,8 @@ type MapContextValue = {
   setHoverAction: (id: number | null) => void;
   deleteAction: (id: number) => Promise<void>;
   actions: ProjectAction[];
+  renameNewAction: number | null;
+  setRenameNewAction: (id: number | null) => void;
   createAction: (featureId?: string) => Promise<number>;
   setStatusAction: (id: number, status: ActionStatus) => void;
   selectedAction: number | null;
@@ -100,6 +102,7 @@ export function MapProvider({
 }) {
   const [contextMenu, setContextMenuState] = useState<MapMenu | null>(null);
   const [leftSidebarOpen, setLeftSidebarOpen] = useState(true);
+  const [renameNewAction, setRenameNewAction] = useState<number | null>(null);
   const [rightSidebarOpen, setRightSidebarOpenState] = useState(true);
   const [tool, setToolState] = useState<MapTool>("pointer");
   const [linkingState, setLinkingState] = useState(false);
@@ -167,6 +170,8 @@ export function MapProvider({
     const id = await insertAction();
     if (featureToLink !== null) await linkFeature(id, featureToLink);
     setSelectedActionState(id);
+    setRenameNewAction(id);
+    setRightSidebarOpenState(true);
     setLinkingState(false);
     return id;
   };
@@ -271,6 +276,8 @@ export function MapProvider({
         deleteAction: async (id) => { if (canEdit) await deleteAction(id); },
         actions,
         createAction,
+        renameNewAction,
+        setRenameNewAction,
         setStatusAction,
         selectedAction,
         setSelectedAction,

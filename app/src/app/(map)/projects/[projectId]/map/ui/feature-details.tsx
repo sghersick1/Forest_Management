@@ -24,7 +24,10 @@ const fieldCardClassName =
   "shrink-0 rounded-[4px] border border-border-map bg-surface-canvas px-1.5 py-1 focus-within:border-border-selected";
 
 // Title and description for the selected polygon.
-export function FeatureDetails() {
+export function FeatureDetails({ applyStandDocument, onAttributeNames }: {
+  applyStandDocument: RefObject<(content: unknown[]) => void>;
+  onAttributeNames: (names: string[]) => void;
+}) {
   const {
     projectId,
     features,
@@ -71,7 +74,14 @@ export function FeatureDetails() {
             />
           </div>
           {feature.geometry.type === "Polygon" ? (
-            <StandPlanPreview key={selectedFeature} projectId={projectId} standId={selectedFeature} description={description} />
+            <StandPlanPreview
+              key={selectedFeature}
+              projectId={projectId}
+              standId={selectedFeature}
+              description={description}
+              applyStandDocument={applyStandDocument}
+              onAttributeNames={onAttributeNames}
+            />
           ) : null}
         </div>
       </div>
