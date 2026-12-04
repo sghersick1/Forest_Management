@@ -2,119 +2,131 @@
 
 /*
  * Floating title and description for the selected feature.
- * The grip moves the card. The bottom edge changes its height.
+ * The card is pinned 16px from the top of the map and from the Features sidebar.
+ * The bottom edge changes its height. The shortest height is 80px.
+ * Expanding fills the map with 16px of space on each side.
  */
 
+import { useEffect, useRef, useState } from "react";
+import type { GeoJSONStoreFeatures } from "terra-draw";
 import { FeatureDetails } from "./feature-details";
 import { useMap } from "../state/map-context";
-import { ToolTip, useToolTip } from "./map-toolbar";
-import {
-  featureDetailsMinHeight,
-  featureDetailsWidth,
-  useFeatureDetailsFrame,
-  type FeatureDetailsEdges,
-} from "../state/use-feature-details-frame";
+
+const cardWidth = 264;
+const defaultHeight = 296;
+const minHeight = 80;
+const inset = 16;
 
 const iconButtonClassName =
-  "relative flex size-6 shrink-0 items-center justify-center rounded-[4px] text-text-tertiary transition-colors hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary";
+  "relative flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-text-primary transition-colors duration-200 ease-in-out hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary";
+
+const geometryLabels: Partial<Record<GeoJSONStoreFeatures["geometry"]["type"], string>> = {
+  Polygon: "Polygon",
+};
 
 // The feature details card. It is absent until a feature is selected.
 export function FeatureDetailsPanel() {
-  const { selectedFeature, setSelectedFeature } = useMap();
-  const open = selectedFeature !== null;
-  const moveTip = useToolTip();
-  const {
-    panelRef,
-    left,
-    top,
-    height,
-    maxHeight,
-    edges,
-    onMovePointerDown,
-    onMovePointerMove,
-    onResizePointerDown,
-    onResizePointerMove,
-    onPointerUp,
-  } = useFeatureDetailsFrame(open);
+  const { features, selectedFeature, setSelectedFeature, canEdit } = useMap();
+  if (selectedFeature === null) return null;
+  const feature = features.find((item) => String(item.id) === selectedFeature);
+  return (
+    <Card
+      typeLabel={feature ? (geometryLabels[feature.geometry.type] ?? null) : null}
+      canEdit={canEdit}
+      onClose={() => setSelectedFeature(null)}
+    />
+  );
+}
 
-  if (!open) return null;
+// A new card starts condensed. The height set by dragging stays through expand and collapse.
+function Card({ typeLabel, canEdit, onClose }: { typeLabel: string | null; canEdit: boolean; onClose: () => void }) {
+  const [expanded, setExpanded] = useState(false);
+  const [height, setHeight] = useState(defaultHeight);
+  const resize = useRef<{ startY: number; startHeight: number } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      document.documentElement.classList.remove("panel-resizing");
+    };
+  }, []);
+
+  function onResizePointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    event.preventDefault();
+    resize.current = { startY: event.clientY, startHeight: height };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    document.documentElement.classList.add("panel-resizing");
+  }
+
+  function onResizePointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    const start = resize.current;
+    const map = event.currentTarget.parentElement?.parentElement;
+    if (!start || !map) return;
+    const next = start.startHeight + event.clientY - start.startY;
+    setHeight(Math.round(Math.min(Math.max(next, minHeight), map.clientHeight - 2 * inset)));
+  }
+
+  function onResizePointerUp(event: React.PointerEvent<HTMLDivElement>) {
+    resize.current = null;
+    document.documentElement.classList.remove("panel-resizing");
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  }
+
+  const anchor = { top: inset, left: `calc(var(--map-left-width, 0px) + ${inset}px)` };
+  const style = expanded
+    ? {
+        ...anchor,
+        right: `calc(var(--map-right-width, 0px) + ${inset}px)`,
+        bottom: inset,
+      }
+    : { ...anchor, width: cardWidth, height };
+
   return (
     <aside
-      ref={panelRef}
       aria-label="Feature details"
-      style={{ left, top, height, maxHeight: height, width: featureDetailsWidth }}
-      className="absolute z-20 flex min-h-0 flex-col overflow-hidden bg-surface-canvas shadow-md"
+      style={style}
+      className="rounded-none border border-border-map bg-surface-neutral shadow-lg absolute z-20 flex max-h-[calc(100%-2rem)] min-h-0 flex-col overflow-hidden"
     >
-      <div className="flex h-8 shrink-0 items-center justify-between border-b border-border-map bg-surface-canvas px-1">
-        <button
-          type="button"
-          aria-label="Move feature details"
-          onPointerEnter={() => moveTip.show("details", true)}
-          onPointerLeave={() => moveTip.hide("details")}
-          onFocus={() => moveTip.show("details", false)}
-          onBlur={() => moveTip.hide("details")}
-          onPointerDown={(event) => {
-            moveTip.dismiss("details");
-            onMovePointerDown(event);
-          }}
-          onPointerMove={onMovePointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-          className={`${iconButtonClassName} cursor-grab touch-none`}
-        >
-          <PanelIcon src="/icons/map/grip-vertical.svg" />
-          {moveTip.current ? (
-            <ToolTip
-              label={<span>Drag <span className="text-text-tertiary">to move</span></span>}
-              animate={moveTip.current.animate}
-              align="left"
-            />
-          ) : null}
-        </button>
+      <div className="flex h-9 shrink-0 items-center justify-between border-b border-border-map bg-surface-canvas px-3">
+        <span className="template-body-small min-w-0 flex-1 truncate text-text-primary">{typeLabel}</span>
         <div className="flex items-center gap-0.5">
-          <button type="button" aria-label="Open document" className={`${iconButtonClassName} cursor-pointer`}>
-            <PanelIcon src="/icons/map/open-document.svg" size="size-[22px]" />
-          </button>
+          {canEdit ? (
+            <button type="button" aria-label="Add field" className={iconButtonClassName}>
+              <PanelIcon src="/icons/map/add-field.svg" size="size-6" />
+            </button>
+          ) : null}
           <button
             type="button"
-            aria-label="Close feature details"
-            onClick={() => setSelectedFeature(null)}
-            className={`${iconButtonClassName} cursor-pointer`}
+            aria-label={expanded ? "Collapse feature details" : "Expand feature details"}
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+            className={iconButtonClassName}
           >
+            <PanelIcon src={expanded ? "/icons/map/collapse-document.svg" : "/icons/map/open-document.svg"} size="size-[22px]" />
+          </button>
+          <button type="button" aria-label="Close feature details" onClick={onClose} className={iconButtonClassName}>
             <PanelIcon src="/icons/map/close-outline.svg" size="size-[18px]" />
           </button>
         </div>
       </div>
       <FeatureDetails />
-      <StuckEdges edges={edges} />
-      <div
-        role="separator"
-        aria-orientation="horizontal"
-        aria-label="Resize feature details"
-        aria-valuemin={featureDetailsMinHeight}
-        aria-valuenow={Math.round(height)}
-        aria-valuemax={maxHeight === undefined ? undefined : Math.round(maxHeight)}
-        tabIndex={0}
-        onPointerDown={onResizePointerDown}
-        onPointerMove={onResizePointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        className="absolute inset-x-0 bottom-0 z-20 h-2 cursor-row-resize touch-none"
-      />
+      {expanded ? null : (
+        <div
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label="Resize feature details"
+          aria-valuemin={minHeight}
+          aria-valuenow={height}
+          tabIndex={0}
+          onPointerDown={onResizePointerDown}
+          onPointerMove={onResizePointerMove}
+          onPointerUp={onResizePointerUp}
+          onPointerCancel={onResizePointerUp}
+          className="absolute inset-x-0 bottom-0 z-20 h-2 cursor-row-resize touch-none"
+        />
+      )}
     </aside>
-
-  );
-}
-
-function StuckEdges({ edges }: { edges: FeatureDetailsEdges }) {
-  const mark = "pointer-events-none absolute z-30 bg-border-selected";
-  return (
-    <>
-      {edges.left ? <span aria-hidden="true" className={`${mark} inset-y-0 left-0 w-0.5`} /> : null}
-      {edges.right ? <span aria-hidden="true" className={`${mark} inset-y-0 right-0 w-0.5`} /> : null}
-      {edges.top ? <span aria-hidden="true" className={`${mark} inset-x-0 top-0 h-0.5`} /> : null}
-      {edges.bottom ? <span aria-hidden="true" className={`${mark} inset-x-0 bottom-0 h-0.5`} /> : null}
-    </>
   );
 }
 

@@ -9,7 +9,7 @@ export function detailsThumb(scrollHeight: number, clientHeight: number, scrollT
   const height = Math.min(clientHeight, Math.max(18, (clientHeight * clientHeight) / scrollHeight));
   const travel = clientHeight - height;
   const top = travel * (clamp(scrollTop, 0, overflow) / overflow);
-  return { height, top };
+  return { height, top, travel };
 }
 
 function clamp(value: number, min: number, max: number) {

@@ -8,24 +8,20 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { ParagraphField } from "@/app/components/texts/paragraph-field";
 import type { TextFieldChange } from "@/app/components/texts/text-field-change";
-import { actionsForStand } from "@/lib/actions/action-feature-links";
-import { StandManagementActions } from "../../actions/stand-management-actions";
 import { useMap } from "../state/map-context";
 import { useFeatureEdits } from "../state/feature-edits";
-import { polygonAcres, formatAcres } from "../logic/polygon-acres";
 import { detailsThumb } from "./feature-details-thumb";
 import { FeatureName } from "./feature-name";
-import { MapPlanLink } from "./map-plan-link";
 import { StandPlanPreview } from "./stand-plan-preview";
 
 const titleClassName =
-  "template-body-small-emphasized block w-full cursor-text break-words border-0 bg-transparent p-0 text-left whitespace-normal text-text-primary";
+  "template-body-small block w-full cursor-text break-words border-0 bg-transparent p-0 text-left whitespace-normal text-text-primary";
 
 const descriptionClassName =
   "template-body-small box-border block min-h-[1lh] w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-left text-text-primary shadow-none outline-none field-sizing-content";
 
 const fieldCardClassName =
-  "shrink-0 rounded-[4px] border border-border-map bg-surface-canvas px-2 py-1 focus-within:border-border-selected";
+  "shrink-0 rounded-[4px] border border-border-map bg-surface-canvas px-1.5 py-1 focus-within:border-border-selected";
 
 // Title and description for the selected polygon.
 export function FeatureDetails() {
@@ -34,16 +30,12 @@ export function FeatureDetails() {
     features,
     selectedFeature,
     canEdit,
-    actions,
-    actionFeatureLinks,
-    setRightSidebarOpen,
-    setSelectedAction,
-    setHoverAction,
   } = useMap();
   const { describeFeature } = useFeatureEdits();
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
-  useDetailsThumb(scrollerRef, thumbRef);
+  useDetailsThumb(scrollerRef, contentRef, thumbRef);
   if (selectedFeature === null) return null;
 
   const feature = features.find((item) => String(item.id) === selectedFeature);
@@ -51,56 +43,37 @@ export function FeatureDetails() {
 
   const featureName = typeof feature.properties.name === "string" ? feature.properties.name : "";
   const description = typeof feature.properties.description === "string" ? feature.properties.description : "";
-  const acres = polygonAcres(feature);
 
   return (
-    <div className="relative min-h-0 flex-1">
-      <div ref={scrollerRef} className="feature-details-scroll flex h-full min-h-0 flex-col gap-1.5 overflow-y-auto bg-surface-neutral pt-1.5 pb-3">
-        <div className={fieldCardClassName}>
-          <p className="template-label-xs text-text-tertiary">Title</p>
-          <FeatureName
-            key={selectedFeature}
-            id={selectedFeature}
-            name={featureName}
-            features={features}
-            activate="click"
-            className={titleClassName}
-          />
-          {acres !== null ? <p className="template-body-small mt-0.5 text-text-secondary">{formatAcres(acres)}</p> : null}
-        </div>
-        <div className={fieldCardClassName}>
-          <p className="template-label-xs text-text-tertiary">Description</p>
-          <ParagraphField
-            key={selectedFeature}
-            value={description}
-            placeholder=""
-            className={descriptionClassName}
-            readOnly={!canEdit}
-            onText={(change) => saveDescription(selectedFeature, change, describeFeature)}
-          />
-        </div>
-        {feature.geometry.type === "Polygon" ? (
-          <>
+    <div className="feature-details-scope relative min-h-0 flex-1">
+      <div ref={scrollerRef} className="feature-details-scroll h-full min-h-0 overflow-y-auto bg-surface-neutral pt-1.5">
+        <div ref={contentRef} className="flex flex-col gap-1.5">
+          <div className={fieldCardClassName}>
+            <p className="template-label-xs text-text-tertiary">Title</p>
+            <FeatureName
+              key={selectedFeature}
+              id={selectedFeature}
+              name={featureName}
+              features={features}
+              activate="click"
+              className={titleClassName}
+            />
+          </div>
+          <div className={fieldCardClassName}>
+            <p className="template-label-xs text-text-tertiary">Description</p>
+            <ParagraphField
+              key={selectedFeature}
+              value={description}
+              placeholder=""
+              className={descriptionClassName}
+              readOnly={!canEdit}
+              onText={(change) => saveDescription(selectedFeature, change, describeFeature)}
+            />
+          </div>
+          {feature.geometry.type === "Polygon" ? (
             <StandPlanPreview key={selectedFeature} projectId={projectId} standId={selectedFeature} description={description} />
-            <div className={fieldCardClassName} onKeyDown={(event) => event.stopPropagation()} onKeyUp={(event) => event.stopPropagation()}>
-              <StandManagementActions
-                actions={actionsForStand(actions, actionFeatureLinks, selectedFeature)}
-                onOpenAction={(id) => {
-                  setRightSidebarOpen(true);
-                  setSelectedAction(id);
-                }}
-                onHoverAction={setHoverAction}
-              />
-            </div>
-            <MapPlanLink
-              featureId={selectedFeature}
-              readOnly
-              className="template-body-small self-start rounded-[4px] bg-(--plan-accent) px-2.5 py-1.5 text-white hover:opacity-90"
-            >
-              View Stand Plan
-            </MapPlanLink>
-          </>
-        ) : null}
+          ) : null}
+        </div>
       </div>
       <div
         className="absolute inset-y-0 right-0 z-10 w-1.5"
@@ -110,7 +83,7 @@ export function FeatureDetails() {
           ref={thumbRef}
           aria-hidden="true"
           hidden
-          className="absolute top-0 right-px w-1 rounded-full bg-surface-header"
+          className="feature-details-thumb absolute top-0 right-px w-1 rounded-full bg-surface-header"
         />
       </div>
     </div>
@@ -118,31 +91,37 @@ export function FeatureDetails() {
 }
 
 // Paints the thumb in the right padding without re-rendering the fields.
+// Script sizes it when the panel or its content resizes. A CSS scroll timeline moves it,
+// so it never trails the scroll. Browsers without scroll timelines move it on each scroll.
 function useDetailsThumb(
   scrollerRef: RefObject<HTMLDivElement | null>,
+  contentRef: RefObject<HTMLDivElement | null>,
   thumbRef: RefObject<HTMLDivElement | null>,
 ) {
   useEffect(() => {
     const el = scrollerRef.current;
+    const content = contentRef.current;
     const thumb = thumbRef.current;
-    if (!el || !thumb) return;
+    if (!el || !content || !thumb) return;
+    const timeline = CSS.supports("animation-timeline: --a");
     const paint = () => {
       const next = detailsThumb(el.scrollHeight, el.clientHeight, el.scrollTop);
       thumb.hidden = next === null;
       if (!next) return;
       thumb.style.height = `${next.height}px`;
-      thumb.style.transform = `translateY(${next.top}px)`;
+      thumb.style.setProperty("--thumb-travel", `${next.travel}px`);
+      if (!timeline) thumb.style.transform = `translateY(${next.top}px)`;
     };
     paint();
-    el.addEventListener("scroll", paint, { passive: true });
+    if (!timeline) el.addEventListener("scroll", paint, { passive: true });
     const observer = new ResizeObserver(paint);
     observer.observe(el);
-    for (const child of el.children) observer.observe(child);
+    observer.observe(content);
     return () => {
       el.removeEventListener("scroll", paint);
       observer.disconnect();
     };
-  }, [scrollerRef, thumbRef]);
+  }, [scrollerRef, contentRef, thumbRef]);
 }
 
 // Drag moves with the pointer. A click on the padding jumps the thumb there.

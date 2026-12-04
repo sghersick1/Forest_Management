@@ -13,7 +13,9 @@ export const metadata: Metadata = {
   description: "Forest Management",
 };
 
-// Kept out of the Tailwind CSS pipeline, which drops scrollbar pseudos.
+// Kept out of the Tailwind CSS pipeline, which drops scrollbar pseudos and the scroll-timeline rules.
+// The details-panel thumb moves on the compositor in step with the scroll. Script sets --thumb-travel
+// when sizes change, and moves the thumb itself where scroll timelines are unsupported.
 const scrollbar = `
 * {
   scrollbar-width: thin;
@@ -45,6 +47,24 @@ const scrollbar = `
   width: 0;
   height: 0;
   display: none;
+}
+@supports (animation-timeline: --a) {
+  .feature-details-scope {
+    timeline-scope: --details-scroll;
+  }
+  .feature-details-scroll {
+    scroll-timeline: --details-scroll block;
+  }
+  .feature-details-thumb {
+    animation-name: feature-details-thumb;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --details-scroll;
+  }
+}
+@keyframes feature-details-thumb {
+  from { transform: translateY(0); }
+  to { transform: translateY(var(--thumb-travel, 0px)); }
 }
 `;
 

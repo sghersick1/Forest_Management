@@ -13,9 +13,9 @@ describe("details thumb", () => {
   });
 
   it("tracks scroll and stays inside a short panel", () => {
-    expect(detailsThumb(200, 100, 0)).toEqual({ height: 50, top: 0 });
-    expect(detailsThumb(200, 100, 100)).toEqual({ height: 50, top: 50 });
-    expect(detailsThumb(200, 100, -20)).toEqual({ height: 50, top: 0 });
-    expect(detailsThumb(40, 10, 30)).toEqual({ height: 10, top: 0 });
+    expect(detailsThumb(200, 100, 0)).toEqual({ height: 50, top: 0, travel: 50 });
+    expect(detailsThumb(200, 100, 100)).toEqual({ height: 50, top: 50, travel: 50 });
+    expect(detailsThumb(200, 100, -20)).toEqual({ height: 50, top: 0, travel: 50 });
+    expect(detailsThumb(40, 10, 30)).toEqual({ height: 10, top: 0, travel: 0 });
   });
 });
