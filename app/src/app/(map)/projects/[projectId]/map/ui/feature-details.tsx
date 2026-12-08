@@ -5,11 +5,12 @@
  * The card mounts this only while a feature is selected.
  */
 
-import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { ParagraphField } from "@/app/components/texts/paragraph-field";
 import type { TextFieldChange } from "@/app/components/texts/text-field-change";
 import { useMap } from "../state/map-context";
 import { useFeatureEdits } from "../state/feature-edits";
+import { AttributeOptionsMenu } from "./attribute-options-menu";
 import { detailsThumb } from "./feature-details-thumb";
 import { FeatureName } from "./feature-name";
 import { StandPlanPreview } from "./stand-plan-preview";
@@ -20,8 +21,9 @@ const titleClassName =
 const descriptionClassName =
   "template-body-small box-border block min-h-[1lh] w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-left text-text-primary shadow-none outline-none field-sizing-content";
 
-const fieldCardClassName =
-  "shrink-0 rounded-[4px] border border-border-map bg-surface-canvas px-1.5 py-1 focus-within:border-border-selected";
+function attributeCardClass(selected: boolean) {
+  return `shrink-0 rounded-[4px] border ${selected ? "border-border-selected" : "border-border-map"} bg-surface-canvas px-1.5 py-1 outline-none focus-within:border-border-selected`;
+}
 
 // Title and description for the selected polygon.
 export function FeatureDetails({ applyStandDocument, onAttributeNames }: {
@@ -38,7 +40,11 @@ export function FeatureDetails({ applyStandDocument, onAttributeNames }: {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
+  const [lockedMenu, setLockedMenu] = useState<{ card: "title" | "description"; x: number; y: number } | null>(null);
   useDetailsThumb(scrollerRef, contentRef, thumbRef);
+  useEffect(() => {
+    setLockedMenu(null);
+  }, [selectedFeature]);
   if (selectedFeature === null) return null;
 
   const feature = features.find((item) => String(item.id) === selectedFeature);
@@ -47,11 +53,21 @@ export function FeatureDetails({ applyStandDocument, onAttributeNames }: {
   const featureName = typeof feature.properties.name === "string" ? feature.properties.name : "";
   const description = typeof feature.properties.description === "string" ? feature.properties.description : "";
 
+  function openLockedMenu(card: "title" | "description") {
+    return (event: ReactMouseEvent<HTMLDivElement>) => {
+      if (!canEdit) return;
+      event.preventDefault();
+      event.stopPropagation();
+      event.currentTarget.focus({ preventScroll: true });
+      setLockedMenu({ card, x: event.clientX, y: event.clientY });
+    };
+  }
+
   return (
     <div className="feature-details-scope relative min-h-0 flex-1">
       <div ref={scrollerRef} className="feature-details-scroll h-full min-h-0 overflow-y-auto bg-surface-neutral pt-1.5">
         <div ref={contentRef} className="flex flex-col gap-1.5">
-          <div className={fieldCardClassName}>
+          <div tabIndex={canEdit ? -1 : undefined} className={attributeCardClass(lockedMenu?.card === "title")} onContextMenu={openLockedMenu("title")}>
             <p className="template-label-xs text-text-tertiary">Title</p>
             <FeatureName
               key={selectedFeature}
@@ -62,7 +78,7 @@ export function FeatureDetails({ applyStandDocument, onAttributeNames }: {
               className={titleClassName}
             />
           </div>
-          <div className={fieldCardClassName}>
+          <div tabIndex={canEdit ? -1 : undefined} className={attributeCardClass(lockedMenu?.card === "description")} onContextMenu={openLockedMenu("description")}>
             <p className="template-label-xs text-text-tertiary">Description</p>
             <ParagraphField
               key={selectedFeature}
@@ -85,6 +101,16 @@ export function FeatureDetails({ applyStandDocument, onAttributeNames }: {
           ) : null}
         </div>
       </div>
+      {lockedMenu ? (
+        <AttributeOptionsMenu
+          x={lockedMenu.x}
+          y={lockedMenu.y}
+          locked
+          onRename={() => {}}
+          onDelete={() => {}}
+          onClose={() => setLockedMenu(null)}
+        />
+      ) : null}
       <div
         className="absolute inset-y-0 right-0 z-10 w-1.5"
         onPointerDown={(event) => dragDetailsThumb(event, scrollerRef.current, thumbRef.current)}

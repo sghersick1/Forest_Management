@@ -1,39 +1,64 @@
-import { Fragment, createContext, useContext, type CSSProperties, type ReactNode } from "react";
+"use client";
+
+import { Fragment, createContext, useContext, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { ParagraphField } from "@/app/components/texts/paragraph-field";
-import type { TextFieldChange } from "@/app/components/texts/text-field-change";
+import { keepMapSelection, type TextFieldChange } from "@/app/components/texts/text-field-change";
+import { standAttributeHeadingText } from "@/lib/maps/stand-documents";
 import { documentEntries, editableParagraphText, headingLevel, isDocumentBlock, type DocumentBlock } from "./stand-document-blocks";
 import "./stand-plan-renderer.css";
 
 const fieldCardClassName =
-  "shrink-0 rounded-[4px] border border-border-map bg-surface-canvas px-2 py-1 focus-within:border-border-selected";
+  "shrink-0 rounded-[4px] border bg-surface-canvas px-2 py-1 outline-none";
+
+function fieldCardClass(selected: boolean, showFocus: boolean) {
+  const border = selected ? "border-border-selected" : "border-border-map";
+  return showFocus ? `${fieldCardClassName} ${border} focus-within:border-border-selected` : `${fieldCardClassName} border-border-map`;
+}
 
 const paragraphFieldClassName =
   "template-body-small box-border block min-h-[1lh] w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-left text-text-primary shadow-none outline-none field-sizing-content";
 
+// Same box as the read-only label so rename does not move text or grow the card.
+const attributeLabelClassName =
+  "template-label-xs m-0 block h-4 w-full appearance-none rounded-none border-0 bg-transparent p-0 text-left leading-4 text-text-tertiary outline-none";
+
 export type ParagraphEdit = (block: DocumentBlock, change: TextFieldChange) => void;
+
+export type AttributeActions = {
+  onContextMenu: (block: DocumentBlock, event: MouseEvent<HTMLDivElement>) => void;
+  menuBlock: DocumentBlock | null;
+  renaming: DocumentBlock | null;
+  onRename: (block: DocumentBlock, name: string) => void;
+  onRenameCancel: () => void;
+};
 
 // Set only where paragraphs may be edited. The plan page leaves it unset and stays read-only.
 const ParagraphEditContext = createContext<ParagraphEdit | null>(null);
+const AttributeActionsContext = createContext<AttributeActions | null>(null);
 
 export function StandPlanRenderer({
   blocks,
   collapsible = false,
   onParagraphEdit,
+  attributeActions,
 }: {
   blocks: DocumentBlock[];
   collapsible?: boolean;
   onParagraphEdit?: ParagraphEdit;
+  attributeActions?: AttributeActions;
 }) {
   const entries = documentEntries(blocks, collapsible);
   return (
     <ParagraphEditContext.Provider value={onParagraphEdit ?? null}>
-      {collapsible ? (
-        <Entries entries={entries} collapsible asFields />
-      ) : (
-        <div className="stand-plan-text">
-          <Entries entries={entries} collapsible={false} />
-        </div>
-      )}
+      <AttributeActionsContext.Provider value={attributeActions ?? null}>
+        {collapsible ? (
+          <Entries entries={entries} collapsible asFields />
+        ) : (
+          <div className="stand-plan-text">
+            <Entries entries={entries} collapsible={false} />
+          </div>
+        )}
+      </AttributeActionsContext.Provider>
     </ParagraphEditContext.Provider>
   );
 }
@@ -69,7 +94,7 @@ function Entries({ entries, collapsible, asFields = false }: {
 
     if (asFields && section) {
       output.push(
-        <FieldCard key={key} label={inline(block.content, false) || "Untitled heading"}>
+        <FieldCard key={key} heading={block} label={inline(block.content, false) || "Untitled heading"}>
           <Nested block={block} collapsible={false} inList />
           <Entries entries={section} collapsible={false} />
         </FieldCard>,
@@ -101,12 +126,107 @@ function Entries({ entries, collapsible, asFields = false }: {
   return output;
 }
 
-function FieldCard({ label, children }: { label?: ReactNode; children: ReactNode }) {
+function FieldCard({ heading, label, children }: { heading?: DocumentBlock; label?: ReactNode; children: ReactNode }) {
+  const actions = useContext(AttributeActionsContext);
+  const renaming = heading && actions?.renaming === heading;
+  const menuOpen = Boolean(heading && actions && actions.menuBlock === heading);
+  const name = heading ? standAttributeHeadingText(heading.content)?.trim() ?? "" : "";
+
   return (
-    <div className={fieldCardClassName}>
-      {label ? <p className="template-label-xs text-text-tertiary">{label}</p> : null}
+    <div
+      tabIndex={heading && actions ? -1 : undefined}
+      className={fieldCardClass(menuOpen, !renaming)}
+      onContextMenu={heading && actions ? (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        event.currentTarget.focus({ preventScroll: true });
+        actions.onContextMenu(heading, event);
+      } : undefined}
+    >
+      {renaming && heading && actions ? (
+        <div className="relative">
+          <AttributeNameInput
+            value={name}
+            onCommit={(next) => actions.onRename(heading, next)}
+            onCancel={actions.onRenameCancel}
+          />
+          <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[0.5px] bg-border-map" />
+        </div>
+      ) : label ? (
+        <p className={attributeLabelClassName}>{label}</p>
+      ) : null}
       <div className="stand-plan-text stand-plan-field template-body-small text-text-primary">{children}</div>
     </div>
+  );
+}
+
+function AttributeNameInput({
+  value,
+  onCommit,
+  onCancel,
+}: {
+  value: string;
+  onCommit: (name: string) => void;
+  onCancel: () => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  const canceling = useRef(false);
+  const committed = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    const id = window.setTimeout(() => {
+      input.focus();
+      input.select();
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  function commit(next: string) {
+    if (committed.current) return;
+    committed.current = true;
+    if (canceling.current) {
+      canceling.current = false;
+      onCancel();
+      return;
+    }
+    const label = next.trim();
+    if (!label || label === value) {
+      onCancel();
+      return;
+    }
+    onCommit(label);
+  }
+
+  return (
+    <input
+      ref={inputRef}
+      aria-label="Attribute name"
+      value={draft}
+      onChange={(event) => setDraft(event.target.value)}
+      onFocus={(event) => {
+        const input = event.currentTarget;
+        window.setTimeout(() => input.select(), 0);
+      }}
+      onBlur={(event) => commit(event.currentTarget.value)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          event.currentTarget.blur();
+        }
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          canceling.current = true;
+          keepMapSelection();
+          event.currentTarget.blur();
+        }
+      }}
+      onClick={(event) => event.stopPropagation()}
+      className={attributeLabelClassName}
+    />
   );
 }
 

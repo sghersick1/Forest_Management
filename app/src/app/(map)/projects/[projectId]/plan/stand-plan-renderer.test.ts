@@ -27,6 +27,25 @@ describe("stand plan paragraph editing", () => {
     expect(paragraphWithText(block, "")).toEqual({ ...block, content: [] });
   });
 
+  it("selects an attribute card only for an editor context menu", () => {
+    const blocks = [heading("Current conditions", 2), paragraph("Dry ridge")];
+    const read = renderToStaticMarkup(createElement(StandPlanRenderer, { blocks, collapsible: true }));
+    const open = renderToStaticMarkup(createElement(StandPlanRenderer, {
+      blocks,
+      collapsible: true,
+      attributeActions: {
+        onContextMenu: () => {},
+        menuBlock: blocks[0],
+        renaming: null,
+        onRename: () => {},
+        onRenameCancel: () => {},
+      },
+    }));
+    expect(read).not.toContain('tabindex="-1"');
+    expect(open).toContain('tabindex="-1"');
+    expect(open).toContain("outline-none border-border-selected ");
+  });
+
   it("renders an editable field only when an edit handler is given", () => {
     const blocks = [heading("Current conditions", 2), paragraph("Dry ridge")];
     const read = renderToStaticMarkup(createElement(StandPlanRenderer, { blocks, collapsible: true }));

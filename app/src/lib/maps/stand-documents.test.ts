@@ -5,7 +5,14 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
-import { appendStandAttribute, isStandAttributeNameTaken, standAttributeNames } from "./stand-documents";
+import {
+  appendStandAttribute,
+  deleteStandAttributeContent,
+  isStandAttributeNameTaken,
+  renameStandAttributeContent,
+  standAttributeNames,
+  standAttributeRange,
+} from "./stand-documents";
 
 const standId = "a11eb000-0000-4000-8000-000000000001";
 
@@ -95,5 +102,55 @@ describe("appendStandAttribute", () => {
       "Attribute already exists.",
     );
     expect(saved.content).toBeUndefined();
+  });
+});
+
+describe("rename and delete stand attributes", () => {
+  const content = [
+    { type: "heading", props: { level: 2 }, content: "Current Conditions" },
+    { type: "paragraph", content: "Oak slope" },
+    { type: "heading", props: { level: 2 }, content: "Age" },
+    { type: "paragraph", content: "80" },
+  ];
+
+  it("spans a heading through the blocks under it", () => {
+    expect(standAttributeRange(content, 0)).toEqual({ start: 0, end: 2 });
+    expect(standAttributeRange(content, 2)).toEqual({ start: 2, end: 4 });
+    expect(standAttributeRange(content, 1)).toBeNull();
+  });
+
+  it("renames one heading and keeps the rest", () => {
+    expect(renameStandAttributeContent(content, 0, "  Site conditions ")).toEqual([
+      { type: "heading", props: { level: 2 }, content: "Site conditions" },
+      { type: "paragraph", content: "Oak slope" },
+      { type: "heading", props: { level: 2 }, content: "Age" },
+      { type: "paragraph", content: "80" },
+    ]);
+  });
+
+  it("rejects a blank or taken rename", () => {
+    expect(() => renameStandAttributeContent(content, 0, "   ")).toThrow("Attribute name is required.");
+    expect(() => renameStandAttributeContent(content, 0, "AGE")).toThrow("Attribute already exists.");
+    expect(() => renameStandAttributeContent(content, 0, "title")).toThrow("Attribute already exists.");
+  });
+
+  it("allows a case-only rename of the same heading", () => {
+    expect(renameStandAttributeContent(content, 0, "current conditions")).toEqual([
+      { type: "heading", props: { level: 2 }, content: "current conditions" },
+      { type: "paragraph", content: "Oak slope" },
+      { type: "heading", props: { level: 2 }, content: "Age" },
+      { type: "paragraph", content: "80" },
+    ]);
+  });
+
+  it("deletes a heading and its section", () => {
+    expect(deleteStandAttributeContent(content, 0)).toEqual([
+      { type: "heading", props: { level: 2 }, content: "Age" },
+      { type: "paragraph", content: "80" },
+    ]);
+    expect(deleteStandAttributeContent(content, 2)).toEqual([
+      { type: "heading", props: { level: 2 }, content: "Current Conditions" },
+      { type: "paragraph", content: "Oak slope" },
+    ]);
   });
 });
