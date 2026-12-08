@@ -18,7 +18,7 @@ export function DetailsSidebar() {
     onPointerDown,
     onPointerMove,
     onPointerUp,
-  } = useSidebarWidth("details-sidebar-width", "end", rightSidebarOpen);
+  } = useSidebarWidth("details-sidebar-width", "end", rightSidebarOpen, 272);
 
   if (!rightSidebarOpen) return null;
 

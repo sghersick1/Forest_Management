@@ -89,6 +89,16 @@ export function ActionDetails({
         {canEdit ? (
           <>
             <button
+              ref={setFeaturesButton}
+              type="button"
+              aria-label="Select features"
+              aria-expanded={linking}
+              onClick={() => setLinking(!linking)}
+              className={`${toolButtonClass} action-detail-pill cursor-pointer bg-surface-canvas`}
+            >
+              <Image src="/icons/map/action-link-features.svg" alt="" width={14} height={14} />
+            </button>
+            <button
               ref={setResourcesButton}
               type="button"
               aria-label="Resources"
@@ -102,14 +112,11 @@ export function ActionDetails({
               <Image src="/icons/map/action-resources.svg" alt="" width={14} height={14} />
             </button>
             <button
-              ref={setFeaturesButton}
               type="button"
-              aria-label="Select features"
-              aria-expanded={linking}
-              onClick={() => setLinking(!linking)}
+              aria-label="Templates"
               className={`${toolButtonClass} action-detail-pill cursor-pointer bg-surface-canvas`}
             >
-              <Image src="/icons/map/action-link-features.svg" alt="" width={16} height={16} />
+              <Image src="/icons/map/action-templates.svg" alt="" width={16} height={16} />
             </button>
           </>
         ) : null}

@@ -8,28 +8,29 @@
 import { useEffect, useRef, useState } from "react";
 
 const defaultWidth = 224;
-const minWidth = 200;
+const defaultMinWidth = 200;
 
 // Width, bounds, and pointer handlers for one sidebar.
 export function useSidebarWidth(
   storageKey: string,
   edge: "start" | "end",
   open = true,
+  minWidth = defaultMinWidth,
   occupiedWidthProperty?: string,
 ) {
   const asideRef = useRef<HTMLElement>(null);
   const dragging = useRef(false);
-  const [width, setWidth] = useState(defaultWidth);
+  const [width, setWidth] = useState(() => Math.max(defaultWidth, minWidth));
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const raw = localStorage.getItem(storageKey);
     const stored = raw === null ? Number.NaN : Number(raw);
     if (Number.isFinite(stored)) {
-      setWidth(clampWidth(stored, asideRef.current?.parentElement));
+      setWidth(clampWidth(stored, asideRef.current?.parentElement, minWidth));
     }
     setReady(true);
-  }, [storageKey]);
+  }, [storageKey, minWidth]);
 
   useEffect(() => {
     if (!ready) return;
@@ -39,19 +40,19 @@ export function useSidebarWidth(
   useEffect(() => {
     if (open) {
       setWidth((current) =>
-        clampWidth(current, asideRef.current?.parentElement),
+        clampWidth(current, asideRef.current?.parentElement, minWidth),
       );
       return;
     }
     dragging.current = false;
     document.documentElement.classList.remove("sidebar-resizing");
-  }, [open]);
+  }, [open, minWidth]);
 
   useEffect(() => {
     // Keeps the sidebar inside the map after the window changes size.
     function onResize() {
       setWidth((current) =>
-        clampWidth(current, asideRef.current?.parentElement),
+        clampWidth(current, asideRef.current?.parentElement, minWidth),
       );
     }
 
@@ -60,7 +61,7 @@ export function useSidebarWidth(
       window.removeEventListener("resize", onResize);
       document.documentElement.classList.remove("sidebar-resizing");
     };
-  }, []);
+  }, [minWidth]);
 
   // Exposes the occupied width to the bottom panel between the sidebars.
   useEffect(() => {
@@ -90,7 +91,7 @@ export function useSidebarWidth(
       edge === "start"
         ? event.clientX - bounds.left
         : bounds.right - event.clientX;
-    setWidth(clampWidth(next, parent));
+    setWidth(clampWidth(next, parent, minWidth));
   }
 
   // Ends the sidebar resize drag.
@@ -113,7 +114,11 @@ export function useSidebarWidth(
 }
 
 // Keeps the sidebar between its minimum and 45% of the map width.
-function clampWidth(width: number, parent: Element | null | undefined) {
+function clampWidth(
+  width: number,
+  parent: Element | null | undefined,
+  minWidth: number,
+) {
   const max = parent ? parent.clientWidth * 0.45 : Number.POSITIVE_INFINITY;
   return Math.round(Math.min(Math.max(width, minWidth), max));
 }
