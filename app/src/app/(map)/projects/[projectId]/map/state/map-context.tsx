@@ -72,6 +72,18 @@ type MapContextValue = {
     url: string;
     description?: string;
   }) => Promise<ProjectResource>;
+  waitForSidebarWrites: () => Promise<void>;
+  commitSyncedAction: (
+    actionId: number,
+    patch: {
+      name: string;
+      description: string;
+      templateId: number | null;
+      editedAt: string;
+      resourceIds?: number[];
+    },
+  ) => void;
+  clearTemplate: (templateId: number) => void;
 };
 
 const MapContext = createContext<MapContextValue | null>(null);
@@ -112,7 +124,17 @@ export function MapProvider({
   const [storedSelectedAction, setSelectedActionState] = useState<number | null>(null);
   const renameNewFeatureRef = useRef<(id: string | null) => void>(() => {});
   const { saveFailed, reportSaveError, dismissSaveError } = useSaveError();
-  const { actions, renameAction, describeAction, setStatusAction, createAction: insertAction, deleteAction } = useMapActions(projectId, initialActions, reportSaveError);
+  const {
+    actions,
+    renameAction,
+    describeAction,
+    setStatusAction,
+    createAction: insertAction,
+    deleteAction,
+    patchAction,
+    clearTemplate,
+    waitForWrites: waitForActionWrites,
+  } = useMapActions(projectId, initialActions, reportSaveError);
   const { links, toggleLinkedFeature: toggleActionFeature, linkFeature } = useActionFeatures(
     projectId,
     initialActionFeatures,
@@ -124,6 +146,8 @@ export function MapProvider({
     attachResource: attachActionResource,
     unlinkResource: unlinkActionResource,
     createAndAttach,
+    replaceLinks,
+    waitForWrites: waitForResourceWrites,
   } = useActionResources(projectId, initialResources, initialActionResources, reportSaveError);
   const { features, insertFeature: storeFeature, updateFeature, deleteFeature, renameFeature, describeFeature, waitForFeatureWrites } = useMapFeatures(
     projectId,
@@ -229,13 +253,18 @@ export function MapProvider({
     toggleActionFeature(selectedAction, featureId);
   };
 
+  const selectedActionRecord = selectedAction === null
+    ? null
+    : actions.find((action) => action.id === selectedAction) ?? null;
+  const selectedActionSynced = selectedActionRecord?.templateId != null;
+
   const attachResource = (resourceId: number) => {
-    if (!canEdit || selectedAction === null) return;
+    if (!canEdit || selectedAction === null || selectedActionSynced) return;
     attachActionResource(selectedAction, resourceId);
   };
 
   const unlinkResource = (resourceId: number) => {
-    if (!canEdit || selectedAction === null) return;
+    if (!canEdit || selectedAction === null || selectedActionSynced) return;
     unlinkActionResource(selectedAction, resourceId);
   };
 
@@ -244,10 +273,33 @@ export function MapProvider({
     url: string;
     description?: string;
   }) => {
-    if (!canEdit || selectedAction === null) {
+    if (!canEdit || selectedAction === null || selectedActionSynced) {
       throw new Error("You cannot edit this project.");
     }
     return createAndAttach(selectedAction, input);
+  };
+
+  const waitForSidebarWrites = async () => {
+    await Promise.all([waitForActionWrites(), waitForResourceWrites()]);
+  };
+
+  const commitSyncedAction = (
+    actionId: number,
+    patch: {
+      name: string;
+      description: string;
+      templateId: number | null;
+      editedAt: string;
+      resourceIds?: number[];
+    },
+  ) => {
+    patchAction(actionId, {
+      name: patch.name,
+      description: patch.description,
+      templateId: patch.templateId,
+      editedAt: patch.editedAt,
+    });
+    if (patch.resourceIds !== undefined) replaceLinks(actionId, patch.resourceIds);
   };
 
   return (
@@ -295,6 +347,9 @@ export function MapProvider({
         attachResource,
         unlinkResource,
         createAndAttachResource,
+        waitForSidebarWrites,
+        commitSyncedAction,
+        clearTemplate,
       }}
     >
       <FeatureEditsProvider

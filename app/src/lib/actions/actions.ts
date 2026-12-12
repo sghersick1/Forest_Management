@@ -11,6 +11,7 @@ export type ProjectAction = {
   description: string;
   status: ActionStatus;
   editedAt: string;
+  templateId: number | null;
 };
 
 type ActionRow = {
@@ -19,9 +20,10 @@ type ActionRow = {
   description: string;
   status: string;
   edited_at: string;
+  template_id: number | null;
 };
 
-const actionColumns = "id, name, description, status, edited_at";
+const actionColumns = "id, name, description, status, edited_at, template_id";
 
 function toProjectAction(row: ActionRow): ProjectAction {
   return {
@@ -30,6 +32,7 @@ function toProjectAction(row: ActionRow): ProjectAction {
     description: row.description,
     status: parseActionStatus(row.status),
     editedAt: row.edited_at,
+    templateId: row.template_id,
   };
 }
 

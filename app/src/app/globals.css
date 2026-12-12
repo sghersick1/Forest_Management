@@ -203,6 +203,22 @@ html.panel-resizing .feature-details-panel.is-toggling-size {
   }
 }
 
+/* Action template library cards: Figma's inside stroke and two drop shadows. */
+.template-popup-card {
+  border: 0.75px solid var(--border-map);
+  border-radius: 12px;
+  background: var(--surface-canvas);
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 10%), 0 4px 6px -4px rgb(0 0 0 / 10%);
+}
+
+.template-label-compact {
+  font-family: var(--font-roboto), sans-serif;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 12px;
+  letter-spacing: 0.4px;
+}
+
 .template-body-large {
   font-family: var(--font-roboto), sans-serif;
   font-size: 18px;

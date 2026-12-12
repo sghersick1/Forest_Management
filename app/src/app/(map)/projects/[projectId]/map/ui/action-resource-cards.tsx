@@ -17,10 +17,13 @@ export function ActionResourceCards() {
     actionResourceLinks,
     selectedAction,
     canEdit,
+    actions,
     unlinkResource,
   } = useMap();
 
   if (selectedAction === null) return null;
+
+  const synced = actions.some((action) => action.id === selectedAction && action.templateId !== null);
 
   const attachedIds = linkedResourceIds(actionResourceLinks, selectedAction);
   const cards = visibleActionResources(resources, attachedIds);
@@ -50,7 +53,7 @@ export function ActionResourceCards() {
               </span>
             )}
             <p className="template-body-small mt-0.5 truncate text-text-tertiary">{resource.url}</p>
-            {canEdit ? (
+            {canEdit && !synced ? (
               <button
                 type="button"
                 aria-label="Unlink resource"

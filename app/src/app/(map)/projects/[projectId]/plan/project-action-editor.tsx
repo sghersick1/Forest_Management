@@ -40,9 +40,11 @@ export function ProjectActionEditor({
     }
   };
 
+  const textEditable = canEdit && action.templateId === null;
+
   return (
     <section className="border-b border-border-map pb-5 last:border-0">
-      {canEdit ? (
+      {textEditable ? (
         <SentenceField
           value={action.name}
           ariaLabel="Action name"
@@ -62,7 +64,7 @@ export function ProjectActionEditor({
         <ActionDescriptionField
           value={action.description}
           name={action.name}
-          onSave={canEdit ? (description) => onDescribe(action.id, description) : undefined}
+          onSave={textEditable ? (description) => onDescribe(action.id, description) : undefined}
         />
         <AssociatedStands
           stands={stands}

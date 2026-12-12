@@ -21,12 +21,12 @@ export function useMapActions(
   const [actions, readActions, commitActions] = useLatestState(initialActions);
   const queue = useWriteQueue(onSaveError);
 
-  // Renames one action and writes that name.
+  // Renames one action and writes that name. A synced action stays locked.
   const renameAction = useCallback((id: number, name: string) => {
     const nextName = name.trim();
     if (nextName === "") return;
     const current = readActions().find((action) => action.id === id);
-    if (!current || current.name === nextName) return;
+    if (!current || current.templateId !== null || current.name === nextName) return;
     commitActions(replaceAction(readActions(), id, { name: nextName }));
     void queue.enqueue(() => renameProjectAction(projectId, id, nextName));
   }, [projectId, readActions, commitActions, queue]);
@@ -34,7 +34,7 @@ export function useMapActions(
   // Sets one action description and writes that text. Whitespace stays as typed.
   const describeAction = useCallback((id: number, description: string) => {
     const current = readActions().find((action) => action.id === id);
-    if (!current || current.description === description) return;
+    if (!current || current.templateId !== null || current.description === description) return;
     commitActions(replaceAction(readActions(), id, { description }));
     void queue.enqueue(() => describeProjectAction(projectId, id, description));
   }, [projectId, readActions, commitActions, queue]);
@@ -59,7 +59,32 @@ export function useMapActions(
     commitActions(readActions().filter((action) => action.id !== id));
   }, [projectId, readActions, commitActions, queue]);
 
-  return { actions, renameAction, describeAction, setStatusAction, createAction, deleteAction };
+  const patchAction = useCallback((
+    id: number,
+    patch: Partial<Pick<ProjectAction, "name" | "description" | "templateId" | "editedAt">>,
+  ) => {
+    commitActions(readActions().map((action) => (action.id === id ? { ...action, ...patch } : action)));
+  }, [readActions, commitActions]);
+
+  const clearTemplate = useCallback((templateId: number) => {
+    commitActions(readActions().map((action) => (
+      action.templateId === templateId ? { ...action, templateId: null } : action
+    )));
+  }, [readActions, commitActions]);
+
+  const waitForWrites = useCallback(() => queue.idle(), [queue]);
+
+  return {
+    actions,
+    renameAction,
+    describeAction,
+    setStatusAction,
+    createAction,
+    deleteAction,
+    patchAction,
+    clearTemplate,
+    waitForWrites,
+  };
 }
 
 function replaceAction(
