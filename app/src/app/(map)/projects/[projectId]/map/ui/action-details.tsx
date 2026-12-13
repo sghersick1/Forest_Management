@@ -167,14 +167,14 @@ export function ActionDetails({
             onClick={() => void unsync()}
             className="ml-auto flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-primary hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected disabled:cursor-wait"
           >
-            <span aria-hidden="true" className="size-[18px] bg-text-primary mask-[url(/icons/map/action-unsync.svg)] mask-center mask-no-repeat mask-size-contain" />
+            <span aria-hidden="true" className="size-[18px] bg-text-primary mask-[url(/icons/map/unsync-icon.svg)] mask-center mask-no-repeat mask-size-contain" />
           </button>
         ) : null}
         <button type="button" aria-label="Close action" onClick={() => setSelectedAction(null)} className={`${synced && canEdit ? "" : "ml-auto"} flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-primary hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected`}>
           <span aria-hidden="true" className="size-[18px] bg-current mask-[url(/icons/map/action-close.svg)] mask-center mask-no-repeat mask-size-contain" />
         </button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-4">
         {textEditable ? (
           <textarea
             aria-label="Action name"
