@@ -21,6 +21,7 @@ import {
   actionCanBecomeTemplate,
   filterTemplatesBySearch,
   formatTemplateDate,
+  mergeLoadedTemplates,
 } from "@/lib/actions/action-template";
 import type { ActionTemplateRecord } from "@/lib/actions/action-templates";
 import type { ProjectAction } from "@/lib/actions/actions";
@@ -39,13 +40,12 @@ export function ActionTemplatesDialog({
   const titleId = useId();
   const {
     projectId,
-    resources,
     actionResourceLinks,
-    currentUserId,
     waitForSidebarWrites,
     commitSyncedAction,
     clearTemplate,
   } = useMap();
+  const droppedTemplateIds = useRef(new Set<number>());
   const [templates, setTemplates] = useState<ActionTemplateRecord[] | null>(null);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -68,7 +68,14 @@ export function ActionTemplatesDialog({
     let cancelled = false;
     listProjectActionTemplates()
       .then((rows) => {
-        if (!cancelled) setTemplates(rows);
+        if (cancelled) return;
+        const dropped = droppedTemplateIds.current;
+        setTemplates((current) =>
+          mergeLoadedTemplates(
+            rows.filter((row) => !dropped.has(row.id)),
+            current?.filter((row) => !dropped.has(row.id)) ?? null,
+          ),
+        );
       })
       .catch(() => {
         if (!cancelled) setError("Could not load templates.");
@@ -79,9 +86,6 @@ export function ActionTemplatesDialog({
   }, []);
 
   const resourceLinkCount = linkedResourceIds(actionResourceLinks, action.id).length;
-  const ownedResourceCount = linkedResourceIds(actionResourceLinks, action.id).filter((id) =>
-    resources.some((resource) => resource.id === id && resource.ownerId === currentUserId),
-  ).length;
   const canCreate = actionCanBecomeTemplate(action, resourceLinkCount);
   const visible = templates ? filterTemplatesBySearch(templates, query) : [];
   const previewTitle = actionTitleForEditor(action.name) || action.name;
@@ -136,6 +140,7 @@ export function ActionTemplatesDialog({
     try {
       await deleteProjectActionTemplate(template.id);
       clearTemplate(template.id);
+      droppedTemplateIds.current.add(template.id);
       setTemplates((current) => (current ?? []).filter((item) => item.id !== template.id));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not delete template.");
@@ -219,7 +224,7 @@ export function ActionTemplatesDialog({
                 <TemplateMeta
                   name={previewTitle}
                   useCount={0}
-                  resourceCount={ownedResourceCount}
+                  resourceCount={resourceLinkCount}
                   editedAt={action.editedAt}
                 />
               </div>

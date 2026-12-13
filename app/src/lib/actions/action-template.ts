@@ -27,6 +27,18 @@ export function actionCanBecomeTemplate(
   return named || described || resourceLinkCount > 0;
 }
 
+// A list that started before a local create must keep that template.
+// Rows already in the loaded list keep the loaded order.
+export function mergeLoadedTemplates<T extends { id: number }>(
+  loaded: readonly T[],
+  current: readonly T[] | null,
+): T[] {
+  if (current === null) return [...loaded];
+  const loadedIds = new Set(loaded.map((item) => item.id));
+  const pending = current.filter((item) => !loadedIds.has(item.id));
+  return [...pending, ...loaded];
+}
+
 // Blank query keeps every template. A query keeps case-insensitive name matches.
 export function filterTemplatesBySearch<T extends TemplateListItem>(
   templates: readonly T[],

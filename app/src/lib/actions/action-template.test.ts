@@ -7,6 +7,7 @@ import {
   actionCanBecomeTemplate,
   filterTemplatesBySearch,
   formatTemplateDate,
+  mergeLoadedTemplates,
 } from "./action-template";
 
 const blank = { name: "Untitled action", description: "", templateId: null };
@@ -24,6 +25,26 @@ describe("actionCanBecomeTemplate", () => {
 
   it("hides create when the action is already synced", () => {
     expect(actionCanBecomeTemplate({ name: "Thinning", description: "", templateId: 4 }, 2)).toBe(false);
+  });
+});
+
+describe("mergeLoadedTemplates", () => {
+  const created = { id: 9, name: "New" };
+  const loaded = [
+    { id: 1, name: "Old" },
+    { id: 2, name: "Older" },
+  ];
+
+  it("returns the loaded list before any local edit", () => {
+    expect(mergeLoadedTemplates(loaded, null)).toEqual(loaded);
+  });
+
+  it("keeps a template created while the list was in flight", () => {
+    expect(mergeLoadedTemplates(loaded, [created])).toEqual([created, ...loaded]);
+  });
+
+  it("does not duplicate a template the list already includes", () => {
+    expect(mergeLoadedTemplates([created, ...loaded], [created])).toEqual([created, ...loaded]);
   });
 });
 
