@@ -181,7 +181,7 @@ export function ActionDetails({
           </button>
         ) : null}
         <button type="button" aria-label="Close action" {...tip.bind("close")} onClick={() => setSelectedAction(null)} className={`${synced && canEdit ? "" : "ml-auto"} flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-primary hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected`}>
-          <span aria-hidden="true" className="size-[18px] bg-current mask-[url(/icons/map/action-close.svg)] mask-center mask-no-repeat mask-size-contain" />
+          <span aria-hidden="true" className="size-[18px] bg-current mask-[url(/icons/map/close-outline.svg)] mask-center mask-no-repeat mask-contain" />
           {tip.current?.id === "close" ? <ToolTip label="Close" animate={tip.current.animate} /> : null}
         </button>
       </div>
@@ -225,6 +225,7 @@ export function ActionDetails({
             value={action.description}
             placeholder="Add description..."
             readOnly={!textEditable}
+            preserveWhitespace
             onText={(change) => describeAction(action.id, change.action === "delete" ? "" : change.text)}
             className={descriptionClass}
           />

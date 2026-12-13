@@ -64,8 +64,16 @@ export function ActionTemplatesDialog({
       if (document.querySelector(":popover-open")) return;
       dialog.close();
     }
+    function onPointerDown(event: PointerEvent) {
+      if (event.target instanceof Node && dialog.contains(event.target)) return;
+      dialog.close();
+    }
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
   }, []);
 
   useEffect(() => {
@@ -161,9 +169,6 @@ export function ActionTemplatesDialog({
       data-testid="templates-dialog"
       aria-labelledby={titleId}
       onClose={onClose}
-      onClick={(event) => {
-        if (event.target === dialogRef.current) dialogRef.current?.close();
-      }}
       className="fixed inset-auto top-1/2 left-1/2 z-50 m-0 max-h-none w-[min(100%-2rem,478px)] max-w-none -translate-x-1/2 -translate-y-1/2 border-0 bg-transparent p-0 text-text-primary shadow-none"
     >
       <div className="flex max-h-[calc(100dvh-2rem)] flex-col gap-1.5">
@@ -291,7 +296,7 @@ function TemplateRow({
         aria-controls={menuOpen ? menuId : undefined}
         disabled={disabled}
         onClick={() => setMenuOpen((open) => !open)}
-        className={`absolute top-1/2 right-1 flex size-7 -translate-y-1/2 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-text-primary transition-colors duration-200 ease-in-out hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary disabled:cursor-wait ${menuOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"}`}
+        className={`absolute top-1/2 right-1.5 flex size-7 -translate-y-1/2 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-text-primary transition-colors duration-200 ease-in-out hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary disabled:cursor-wait ${menuOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"}`}
       >
         <span aria-hidden="true" className="size-6 bg-current text-text-tertiary mask-[url(/icons/map/more-horizontal.svg)] mask-center mask-no-repeat mask-size-contain" />
       </button>
