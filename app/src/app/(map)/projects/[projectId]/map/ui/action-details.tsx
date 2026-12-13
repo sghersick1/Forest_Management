@@ -18,6 +18,7 @@ import { ActionStatusButton } from "./action-status";
 import { ResourcesLibrary } from "./resources-library";
 import { clickLeavesLinkMode } from "./link-mode-click";
 import { ActionFeatures } from "./action-features";
+import { ToolTip, useToolTip } from "./tool-tip";
 import { ActionTemplatesDialog } from "./action-templates-dialog";
 import { unsyncProjectAction } from "@/lib/actions/update-action-template";
 
@@ -55,6 +56,7 @@ export function ActionDetails({
   const [resourcesOpen, setResourcesOpen] = useState(false);
   const [templatesKey, setTemplatesKey] = useState(0);
   const [unsyncing, setUnsyncing] = useState(false);
+  const tip = useToolTip();
   // Popups anchor to these buttons, so they live in state and render once the button exists.
   const [resourcesButton, setResourcesButton] = useState<HTMLButtonElement | null>(null);
   const [featuresButton, setFeaturesButton] = useState<HTMLButtonElement | null>(null);
@@ -122,10 +124,12 @@ export function ActionDetails({
               type="button"
               aria-label="Select features"
               aria-expanded={linking}
+              {...tip.bind("features")}
               onClick={() => setLinking(!linking)}
               className={`${toolButtonClass} action-detail-pill cursor-pointer bg-surface-canvas`}
             >
               <Image src="/icons/map/action-link-features.svg" alt="" width={14} height={14} />
+              {tip.current?.id === "features" ? <ToolTip label="Select features" animate={tip.current.animate} /> : null}
             </button>
             {synced ? null : (
             <button
@@ -133,6 +137,7 @@ export function ActionDetails({
               type="button"
               aria-label="Resources"
               aria-expanded={resourcesOpen}
+              {...tip.bind("resources")}
               onClick={() => {
                 setResourcesOpen((open) => !open);
                 setLinking(false);
@@ -140,12 +145,14 @@ export function ActionDetails({
               className={`${toolButtonClass} action-detail-pill cursor-pointer bg-surface-canvas`}
             >
               <Image src="/icons/map/action-resources.svg" alt="" width={14} height={14} />
+              {tip.current?.id === "resources" ? <ToolTip label="Resources" animate={tip.current.animate} /> : null}
             </button>
             )}
             <button
               type="button"
               aria-label="Templates"
               aria-expanded={templatesKey > 0}
+              {...tip.bind("templates")}
               onClick={() => {
                 const dialog = document.querySelector<HTMLDialogElement>("[data-testid=templates-dialog]");
                 if (dialog?.open) return;
@@ -156,6 +163,7 @@ export function ActionDetails({
               className={`${toolButtonClass} action-detail-pill cursor-pointer bg-surface-canvas`}
             >
               <Image src="/icons/map/action-templates.svg" alt="" width={16} height={16} />
+              {tip.current?.id === "templates" ? <ToolTip label="Templates" animate={tip.current.animate} /> : null}
             </button>
           </>
         ) : null}
@@ -164,14 +172,17 @@ export function ActionDetails({
             type="button"
             aria-label="Unsync"
             disabled={unsyncing}
+            {...tip.bind("unsync")}
             onClick={() => void unsync()}
             className="ml-auto flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-primary hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected disabled:cursor-wait"
           >
             <span aria-hidden="true" className="size-[18px] bg-text-primary mask-[url(/icons/map/unsync-icon.svg)] mask-center mask-no-repeat mask-size-contain" />
+            {tip.current?.id === "unsync" ? <ToolTip label="Unsync" animate={tip.current.animate} /> : null}
           </button>
         ) : null}
-        <button type="button" aria-label="Close action" onClick={() => setSelectedAction(null)} className={`${synced && canEdit ? "" : "ml-auto"} flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-primary hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected`}>
+        <button type="button" aria-label="Close action" {...tip.bind("close")} onClick={() => setSelectedAction(null)} className={`${synced && canEdit ? "" : "ml-auto"} flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-primary hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected`}>
           <span aria-hidden="true" className="size-[18px] bg-current mask-[url(/icons/map/action-close.svg)] mask-center mask-no-repeat mask-size-contain" />
+          {tip.current?.id === "close" ? <ToolTip label="Close" animate={tip.current.animate} /> : null}
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-4">

@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import { PopupContainer } from "@/app/components/popup/popup";
 import { PopupMenuItem } from "@/app/components/popup/popup-menu";
 import { useAnchoredMenu } from "./anchored-menu";
+import { ToolTip, useToolTip } from "./tool-tip";
 import {
   applyProjectActionTemplate,
   createProjectActionTemplate,
@@ -36,7 +37,9 @@ export function ActionTemplatesDialog({
   action: ProjectAction;
   onClose: () => void;
 }) {
+  const tip = useToolTip();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const titleId = useId();
   const {
     projectId,
@@ -55,6 +58,7 @@ export function ActionTemplatesDialog({
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (!dialog.open) dialog.show();
+    searchRef.current?.focus();
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
       if (document.querySelector(":popover-open")) return;
@@ -169,6 +173,7 @@ export function ActionTemplatesDialog({
             <button
               type="button"
               aria-label="Close templates"
+              {...tip.bind("close")}
               onClick={() => dialogRef.current?.close()}
               className="relative ml-auto flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-text-primary transition-colors duration-200 ease-in-out hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary"
             >
@@ -177,16 +182,17 @@ export function ActionTemplatesDialog({
                 className="size-[18px] bg-current [mask-mode:alpha] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
                 style={{ maskImage: "url(/icons/map/close-outline.svg)" }}
               />
+              {tip.current?.id === "close" ? <ToolTip label="Close" animate={tip.current.animate} /> : null}
             </button>
           </div>
           <div className="flex h-11 shrink-0 items-center border-b-[0.75px] border-border-map px-2">
             <div className="flex w-full items-center gap-2 px-2">
               <Image src="/icons/map/template-search.svg" alt="" width={14} height={14} />
               <input
+                ref={searchRef}
                 aria-label="Search templates"
                 placeholder="Search"
                 value={query}
-                autoFocus
                 onChange={(event) => setQuery(event.currentTarget.value)}
                 className="template-body-small min-w-0 flex-1 border-0 bg-transparent text-text-primary outline-none placeholder:text-text-tertiary"
               />
@@ -394,20 +400,26 @@ function TemplateMeta({
   resourceCount: number;
   editedAt: string;
 }) {
+  const tip = useToolTip();
   return (
     <>
       <p className="template-body-medium-emphasized break-words text-text-primary">{name}</p>
       <p className="template-label-compact mt-0.5 flex min-h-4 flex-wrap items-center gap-x-2 gap-y-1 text-text-tertiary">
-        <span className="inline-flex items-center gap-0.5">
+        <span className="inline-flex items-center gap-0.5" {...tip.bind("uses")}>
           <Image src="/icons/map/template-uses.svg" alt="" width={12} height={12} />
           <span data-testid="template-use-count">{useCount}</span>
+          {tip.current?.id === "uses" ? <ToolTip label="Active uses" animate={tip.current.animate} /> : null}
         </span>
-        <span className="inline-flex items-center gap-0.5">
+        <span className="inline-flex items-center gap-0.5" {...tip.bind("resources")}>
           <Image src="/icons/map/action-resources.svg" alt="" width={12} height={12} />
           <span data-testid="template-resource-count">{resourceCount}</span>
+          {tip.current?.id === "resources" ? <ToolTip label="Resources attached" animate={tip.current.animate} /> : null}
         </span>
         <span aria-hidden="true" className="h-2 border-l border-border-map" />
-        <span>{formatTemplateDate(editedAt)}</span>
+        <span {...tip.bind("edited")}>
+          {formatTemplateDate(editedAt)}
+          {tip.current?.id === "edited" ? <ToolTip label="Date edited" animate={tip.current.animate} /> : null}
+        </span>
       </p>
     </>
   );

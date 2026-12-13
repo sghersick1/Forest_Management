@@ -5,6 +5,7 @@ import { PopupContainer } from "@/app/components/popup/popup";
 import { createStandAttribute } from "@/lib/maps/stand-document-actions";
 import { isStandAttributeNameTaken } from "@/lib/maps/stand-documents";
 import { trackBesideSidebar } from "./sidebar-popup-position";
+import { ToolTip, useToolTip } from "./tool-tip";
 
 export function AddFieldPopup({ triggerRef, projectId, standId, attributeNames, onCreated, onClose }: {
   triggerRef: RefObject<HTMLButtonElement | null>;
@@ -15,6 +16,7 @@ export function AddFieldPopup({ triggerRef, projectId, standId, attributeNames, 
   onClose: () => void;
 }) {
   const nameErrorId = useId();
+  const tip = useToolTip();
   const [name, setName] = useState("");
   const [value, setValue] = useState("");
   const [saving, setSaving] = useState(false);
@@ -74,8 +76,9 @@ export function AddFieldPopup({ triggerRef, projectId, standId, attributeNames, 
     >
       <header className="-mx-1.5 -mt-1.5 flex h-9 items-center justify-between border-b border-border-map pl-[17px] pr-2">
         <span className="template-body-small">Text Attribute</span>
-        <button type="button" aria-label="Close add field" onClick={close} className="flex size-7 cursor-pointer items-center justify-center rounded hover:bg-surface-translucent-placeholder-2">
+        <button type="button" aria-label="Close add field" {...tip.bind("close")} onClick={close} className="flex size-7 cursor-pointer items-center justify-center rounded hover:bg-surface-translucent-placeholder-2">
           <Image src="/icons/map/close-outline.svg" alt="" width={18} height={18} />
+          {tip.current?.id === "close" ? <ToolTip label="Close" animate={tip.current.animate} /> : null}
         </button>
       </header>
       <form onSubmit={(event) => void createAttribute(event)} className="flex flex-col gap-2 px-[11px] pb-3 pt-[26px]">

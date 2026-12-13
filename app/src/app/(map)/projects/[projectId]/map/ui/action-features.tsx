@@ -10,6 +10,7 @@ import { useEffect, useLayoutEffect, useId, useMemo, useRef, useState } from "re
 import { createPortal } from "react-dom";
 import { PopupContainer, PopupDivider } from "@/app/components/popup/popup";
 import { useMap } from "../state/map-context";
+import { ToolTip, useToolTip } from "./tool-tip";
 import { placeBesideSidebar, trackBesideSidebar } from "./sidebar-popup-position";
 
 const iconButtonClassName =
@@ -27,6 +28,7 @@ export function ActionFeatures({
   onClose: () => void;
 }) {
   const { features, linkedFeatureIds, toggleLinkedFeature } = useMap();
+  const tip = useToolTip();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
@@ -84,6 +86,7 @@ export function ActionFeatures({
         <button
           type="button"
           aria-label="Close select features"
+          {...tip.bind("close")}
           onClick={onClose}
           className={iconButtonClassName}
         >
@@ -92,6 +95,7 @@ export function ActionFeatures({
             className="size-[18px] bg-current [mask-mode:alpha] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
             style={{ maskImage: "url(/icons/map/close-outline.svg)" }}
           />
+          {tip.current?.id === "close" ? <ToolTip label="Close" animate={tip.current.animate} /> : null}
         </button>
       </div>
       <PopupDivider />

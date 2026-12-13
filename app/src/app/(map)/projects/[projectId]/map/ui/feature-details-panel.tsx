@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import type { GeoJSONStoreFeatures } from "terra-draw";
 import { FeatureAddMenu } from "./feature-add-menu";
 import { FeatureDetails } from "./feature-details";
+import { ToolTip, useToolTip } from "./tool-tip";
 import { useMap } from "../state/map-context";
 
 const cardWidth = 264;
@@ -42,6 +43,7 @@ export function FeatureDetailsPanel() {
 
 // A new card starts condensed. The height set by dragging stays through expand and collapse.
 function Card({ typeLabel, canEdit, onClose }: { typeLabel: string | null; canEdit: boolean; onClose: () => void }) {
+  const tip = useToolTip();
   const applyStandDocument = useRef<(content: unknown[]) => void>(() => {});
   const [attributeNames, setAttributeNames] = useState<string[]>([]);
   const [expanded, setExpanded] = useState(false);
@@ -125,7 +127,7 @@ function Card({ typeLabel, canEdit, onClose }: { typeLabel: string | null; canEd
       onTransitionEnd={onSizeTransitionEnd}
       className={`feature-details-panel rounded-none border border-border-map bg-surface-neutral shadow-lg absolute z-20 flex max-h-[calc(100%-2rem)] min-h-0 flex-col overflow-hidden${sizePhase === "idle" ? "" : " is-toggling-size"}`}
     >
-      <div className="flex h-9 shrink-0 items-center justify-between border-b border-border-map bg-surface-canvas px-3">
+      <div className="flex h-9 shrink-0 items-center justify-between border-b border-border-map bg-surface-canvas pr-1.5 pl-3">
         <span className="template-body-small min-w-0 flex-1 truncate text-text-primary">{typeLabel}</span>
         <div className="flex items-center gap-0.5">
           {canEdit ? (
@@ -142,8 +144,9 @@ function Card({ typeLabel, canEdit, onClose }: { typeLabel: string | null; canEd
           >
             <PanelIcon src={expanded ? "/icons/map/collapse-document.svg" : "/icons/map/open-document.svg"} size="size-[22px]" />
           </button>
-          <button type="button" aria-label="Close feature details" onClick={onClose} className={iconButtonClassName}>
+          <button type="button" aria-label="Close feature details" {...tip.bind("close")} onClick={onClose} className={iconButtonClassName}>
             <PanelIcon src="/icons/map/close-outline.svg" size="size-[18px]" />
+            {tip.current?.id === "close" ? <ToolTip label="Close" animate={tip.current.animate} /> : null}
           </button>
         </div>
       </div>

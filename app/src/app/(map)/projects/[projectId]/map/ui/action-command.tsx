@@ -14,6 +14,7 @@ import { editedLabel } from "../logic/action-edited";
 import { useMap } from "../state/map-context";
 import { ActionDetails } from "./action-details";
 import { ActionStatusButton } from "./action-status";
+import { ToolTip, useToolTip } from "./tool-tip";
 
 const headerButtonClass =
   "flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-text-primary transition-colors duration-200 ease-in-out hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary";
@@ -39,6 +40,7 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
   const visibleActions = actions.filter((action) => (activeFilterIds.length === 0 || linkedActionIds.has(action.id)) && (statusFilter.length === 0 || statusFilter.includes(action.status)) && action.name.toLowerCase().includes(actionQuery.trim().toLowerCase()));
   const activeFilterCount = activeFilterIds.length + statusFilter.length;
   const { previous: previousAction, next: nextAction } = adjacentVisibleActions(visibleActions, selectedAction);
+  const tip = useToolTip();
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
@@ -69,27 +71,32 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
             <button
               type="button"
               aria-label="Previous action"
+              {...tip.bind("previous")}
               disabled={!previousAction}
               onClick={() => previousAction && setSelectedAction(previousAction.id)}
               className={`${headerButtonClass} disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent`}
             >
               <Image src="/icons/map/action-previous.svg" alt="" width={20} height={20} />
+              {tip.current?.id === "previous" && previousAction ? <ToolTip label="Previous" animate={tip.current.animate} /> : null}
             </button>
             <button
               type="button"
               aria-label="Next action"
+              {...tip.bind("next")}
               disabled={!nextAction}
               onClick={() => nextAction && setSelectedAction(nextAction.id)}
               className={`${headerButtonClass} disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent`}
             >
               <Image src="/icons/map/action-next.svg" alt="" width={20} height={20} />
+              {tip.current?.id === "next" && nextAction ? <ToolTip label="Next" animate={tip.current.animate} /> : null}
             </button>
           </div>
         ) : (
           <div className="ml-auto flex items-center gap-1">
         <div ref={filterRef} className="relative" onKeyDown={(event) => { if (event.key === "Escape") { setFilterOpen(false); filterRef.current?.querySelector("button")?.focus(); } }}>
-          <button type="button" aria-label={activeFilterCount ? `Filter actions (${activeFilterCount} active)` : "Filter actions"} aria-expanded={filterOpen} aria-haspopup="dialog" onClick={() => setFilterOpen(!filterOpen)} className={`relative ${headerButtonClass}`}>
+          <button type="button" aria-label={activeFilterCount ? `Filter actions (${activeFilterCount} active)` : "Filter actions"} aria-expanded={filterOpen} aria-haspopup="dialog" onClick={() => setFilterOpen(!filterOpen)} onPointerEnter={() => tip.show("filter", true)} onPointerLeave={() => tip.hide("filter")} onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) tip.show("filter", false); }} onBlur={() => tip.hide("filter")} onPointerDown={() => tip.dismiss("filter")} className={`relative ${headerButtonClass}`}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+            {tip.current?.id === "filter" ? <ToolTip label="Filter actions" animate={tip.current.animate} /> : null}
             {activeFilterCount > 0 ? <span aria-hidden="true" className="absolute right-0.5 top-0.5 size-1.5 rounded-full bg-red-500" /> : null}
           </button>
           {filterOpen ? <PopupContainer role="dialog" aria-label="Filter actions by feature" className="absolute right-0 top-full z-30 mt-1 w-56 max-w-[80vw] overflow-hidden">
@@ -111,6 +118,11 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
           type="button"
           aria-label="Add action"
           disabled={creating}
+          onPointerEnter={() => tip.show("add", true)}
+          onPointerLeave={() => tip.hide("add")}
+          onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) tip.show("add", false); }}
+          onBlur={() => tip.hide("add")}
+          onPointerDown={() => tip.dismiss("add")}
           onClick={async () => {
             setCreating(true);
             setCreateError(null);
@@ -123,6 +135,7 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
           className={headerButtonClass}
         >
           <img src="/icons/map/add-outline.svg" alt="" width={18} height={18} className="shrink-0" />
+          {tip.current?.id === "add" ? <ToolTip label="Add action" animate={tip.current.animate} /> : null}
         </button> : null}
           </div>
         )}
