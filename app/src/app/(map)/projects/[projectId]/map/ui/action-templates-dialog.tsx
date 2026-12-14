@@ -173,8 +173,8 @@ export function ActionTemplatesDialog({
       className="fixed inset-auto top-1/2 left-1/2 z-50 m-0 max-h-none w-[min(100%-2rem,478px)] max-w-none -translate-x-1/2 -translate-y-1/2 border-0 bg-transparent p-0 text-text-primary shadow-none"
     >
       <div className="flex max-h-[calc(100dvh-2rem)] flex-col gap-1.5">
-        <div className="template-popup-card flex h-[458px] min-h-0 shrink flex-col overflow-hidden">
-          <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b-[0.75px] border-border-map py-2 pr-2 pl-4">
+        <div className="template-popup-card flex h-[458px] min-h-[220px] shrink flex-col overflow-hidden">
+          <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border-map py-2 pr-2 pl-4">
             <h2 id={titleId} className="template-body-large text-text-primary">Templates</h2>
             <button
               type="button"
@@ -191,7 +191,7 @@ export function ActionTemplatesDialog({
               {tip.current?.id === "close" ? <ToolTip label="Close" animate={tip.current.animate} /> : null}
             </button>
           </div>
-          <div className="flex h-11 shrink-0 items-center border-b-[0.75px] border-border-map px-2">
+          <div className="flex h-11 shrink-0 items-center border-b border-border-map px-2">
             <div className="flex w-full items-center gap-2 px-2">
               <Image src="/icons/map/template-search.svg" alt="" width={14} height={14} />
               <input
@@ -227,7 +227,7 @@ export function ActionTemplatesDialog({
         </div>
         {canCreate ? (
           <div className="template-popup-card shrink-0 overflow-hidden">
-            <div className="flex h-8 items-center gap-1.5 border-b-[0.75px] border-border-map px-4 py-1">
+            <div className="flex h-8 items-center gap-1.5 border-b border-border-map px-4 py-1">
               <Image src="/icons/map/template-create.svg" alt="" width={12} height={12} />
               <span className="template-body-small flex-1 text-text-primary">Create template</span>
             </div>
@@ -238,13 +238,14 @@ export function ActionTemplatesDialog({
                   useCount={0}
                   resourceCount={resourceLinkCount}
                   editedAt={action.editedAt}
+                  clampName
                 />
               </div>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => void createTemplate()}
-                className="template-body-small inline-flex h-6 shrink-0 cursor-pointer items-center gap-2 rounded-full border-[0.5px] border-border-map bg-surface-canvas px-3 text-text-tertiary shadow-[0_1px_4px_rgb(12_12_13/5%)] hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected disabled:cursor-wait"
+                className="template-body-small inline-flex h-6 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-border-map bg-surface-canvas px-3 text-text-tertiary shadow-[0_1px_4px_rgb(12_12_13/5%)] hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected disabled:cursor-wait"
               >
                 <span aria-hidden="true" className="size-2 shrink-0 bg-current mask-[url(/icons/map/add-outline.svg)] mask-center mask-no-repeat mask-size-contain" />
                 New Template
@@ -400,16 +401,18 @@ function TemplateMeta({
   useCount,
   resourceCount,
   editedAt,
+  clampName = false,
 }: {
   name: string;
   useCount: number;
   resourceCount: number;
   editedAt: string;
+  clampName?: boolean;
 }) {
   const tip = useToolTip();
   return (
     <>
-      <p className="template-body-medium-emphasized break-words text-text-primary">{name}</p>
+      <p className={`template-body-medium-emphasized break-words text-text-primary ${clampName ? "line-clamp-2" : ""}`}>{name}</p>
       <p className="template-label-compact mt-0.5 flex min-h-4 flex-wrap items-center gap-x-2 gap-y-1 text-text-tertiary">
         <span className="inline-flex items-center gap-0.5" {...tip.bind("uses")}>
           <Image src="/icons/map/template-uses.svg" alt="" width={12} height={12} />

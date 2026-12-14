@@ -8,6 +8,7 @@ import { isTypingTarget } from "../sketch/events/keyboard";
 import { ToolTip, useToolTip } from "./tool-tip";
 import { ShareDialog } from "@/app/components/header/share-dialog";
 import { useLatest } from "@/app/hooks/use-latest";
+import { isCommandShortcut, useIsApplePlatform } from "@/app/hooks/use-command-key";
 import { useMap } from "../state/map-context";
 import { MapPlanLink } from "./map-plan-link";
 
@@ -17,7 +18,7 @@ export function MapTopBar({ title, projectId, email }: { title: string; projectI
   const { leftSidebarOpen, setLeftSidebarOpen, rightSidebarOpen, setRightSidebarOpen, selectedFeature } = useMap();
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (!["a", "f"].includes(event.key.toLowerCase()) || event.repeat || event.metaKey || event.ctrlKey || event.altKey || isTypingTarget(event.target)) return;
+      if (!["a", "f"].includes(event.key.toLowerCase()) || event.repeat || !isCommandShortcut(event) || isTypingTarget(event.target)) return;
       event.preventDefault();
       if (event.key.toLowerCase() === "a") setRightSidebarOpen(!rightSidebarOpen);
       else setLeftSidebarOpen(!leftSidebarOpen);
@@ -224,10 +225,11 @@ function NavIcon({ src }: { src: string }) {
 function ShareProfile({ email, projectId }: { email: string; projectId: number }) {
   const [open, setOpen] = useState(false);
   const tip = useToolTip();
+  const apple = useIsApplePlatform();
   useEffect(() => {
     if (!email) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== "u" || event.repeat || event.metaKey || event.ctrlKey || event.altKey || isTypingTarget(event.target)) return;
+      if (event.key.toLowerCase() !== "u" || event.repeat || !isCommandShortcut(event) || isTypingTarget(event.target)) return;
       event.preventDefault();
       setOpen((value) => !value);
     };
@@ -240,7 +242,7 @@ function ShareProfile({ email, projectId }: { email: string; projectId: number }
       <button
         type="button"
         aria-label="View access"
-        aria-keyshortcuts="U"
+        aria-keyshortcuts={`${apple ? "Meta" : "Control"}+U`}
         aria-haspopup="dialog"
         aria-expanded={open}
         onPointerEnter={() => tip.show("access", true)}
@@ -254,7 +256,7 @@ function ShareProfile({ email, projectId }: { email: string; projectId: number }
         className="relative flex size-6 cursor-pointer items-center justify-center rounded-[4px] text-text-primary hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary"
       >
         <span aria-hidden="true" className="size-[18px] shrink-0 bg-current [mask-image:url(/icons/user-circle.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]" />
-        {tip.current ? <ToolTip label="View access" shortcut="U" animate={tip.current.animate} /> : null}
+        {tip.current ? <ToolTip label="View access" shortcut={`${apple ? "⌘" : "Ctrl+"}U`} animate={tip.current.animate} /> : null}
       </button>
       {open ? (
         <ShareDialog
@@ -274,8 +276,10 @@ function ShareProfile({ email, projectId }: { email: string; projectId: number }
 function SidebarToggle({ side, open, onToggle }: { side: "left" | "right"; open: boolean; onToggle: () => void }) {
   const tip = useToolTip();
   const tipId = side === "right" ? "actions" : "features";
+  const apple = useIsApplePlatform();
+  const letter = side === "right" ? "A" : "F";
   return (
-    <button type="button" aria-label={side === "right" ? "Toggle actions panel" : "Toggle left sidebar"} aria-keyshortcuts={side === "right" ? "A" : "F"}
+    <button type="button" aria-label={side === "right" ? "Toggle actions panel" : "Toggle left sidebar"} aria-keyshortcuts={`${apple ? "Meta" : "Control"}+${letter}`}
       onPointerEnter={() => { tip.show(tipId, true); }}
       onPointerLeave={() => tip.hide(tipId)}
       onFocus={() => { tip.show(tipId, false); }}
@@ -287,7 +291,7 @@ function SidebarToggle({ side, open, onToggle }: { side: "left" | "right"; open:
         <rect x="2" y="2.5" width="12" height="11" rx="1.5" />
         <path d={side === "left" ? "M6 2.5v11" : "M10 2.5v11"} />
       </svg>
-      {tip.current ? <ToolTip label={side === "right" ? "Toggle actions" : "Toggle features"} shortcut={side === "right" ? "A" : "F"} animate={tip.current.animate} align={side === "right" ? "right" : "left"} /> : null}
+      {tip.current ? <ToolTip label={side === "right" ? "Toggle actions" : "Toggle features"} shortcut={`${apple ? "⌘" : "Ctrl+"}${letter}`} animate={tip.current.animate} align={side === "right" ? "right" : "left"} /> : null}
     </button>
   );
 }
