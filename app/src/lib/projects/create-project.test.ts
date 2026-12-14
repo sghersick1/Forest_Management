@@ -68,7 +68,7 @@ describe("submitNewProject", () => {
 
     await expect(
       submitNewProject({ error: null }, form("1840 County Road 12, Ely, MN")),
-    ).rejects.toThrow("redirect:/projects/9");
+    ).rejects.toThrow("redirect:/projects/9/map");
 
     expect(geocodeAddress).toHaveBeenCalledWith("1840 County Road 12, Ely, MN");
     expect(createProject).toHaveBeenCalledWith(
@@ -86,7 +86,7 @@ describe("submitNewProject", () => {
 
     await expect(
       submitNewProject({ error: null }, form("1840 County Road 12")),
-    ).rejects.toThrow("redirect:/projects/9");
+    ).rejects.toThrow("redirect:/projects/9/map");
 
     expect(createProject).toHaveBeenCalledWith(
       userId,
@@ -101,7 +101,7 @@ describe("submitNewProject", () => {
 
     await expect(
       submitNewProject({ error: null }, form("1840 County Road 12")),
-    ).rejects.toThrow("redirect:/projects/9");
+    ).rejects.toThrow("redirect:/projects/9/map");
 
     expect(createProject).toHaveBeenCalledWith(
       userId,
@@ -114,7 +114,7 @@ describe("submitNewProject", () => {
   it("skips geocoding when the address is blank", async () => {
     await expect(
       submitNewProject({ error: null }, form("   ")),
-    ).rejects.toThrow("redirect:/projects/9");
+    ).rejects.toThrow("redirect:/projects/9/map");
 
     expect(geocodeAddress).not.toHaveBeenCalled();
     expect(createProject).toHaveBeenCalledWith(

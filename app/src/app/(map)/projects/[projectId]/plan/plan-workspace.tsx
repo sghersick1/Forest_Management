@@ -299,7 +299,7 @@ export function PlanWorkspace({
         <main className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[8px] border border-border-map bg-surface-canvas">
           <header className="flex h-9 shrink-0 items-center justify-between gap-3 border-b border-border-map px-4">
             <nav aria-label="Plan location" className="template-body-small flex min-w-0 items-center gap-2 text-text-secondary">
-              <Link href={projectHref} onNavigate={saveBeforeNavigation(projectHref)} className="min-w-0 truncate hover:text-text-primary hover:underline">
+              <Link href={mapHref} onNavigate={saveBeforeNavigation(mapHref)} className="min-w-0 truncate hover:text-text-primary hover:underline">
                 {currentProjectTitle}
               </Link>
               <span aria-hidden="true">&gt;</span>

@@ -48,7 +48,7 @@ export async function submitNewProject(
   }
 
   revalidatePath("/projects");
-  redirect(`/projects/${project.id}`);
+  redirect(`/projects/${project.id}/map`);
 }
 
 async function mapPointForAddress(

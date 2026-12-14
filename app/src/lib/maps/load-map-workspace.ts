@@ -117,20 +117,20 @@ async function loadWorkspace<Extras>(
 const loadMapWorkspace = cache((projectId: string) => loadWorkspace(projectId, loadMapExtras));
 const loadPlanWorkspace = cache((projectId: string) => loadWorkspace(projectId, loadPlanExtras));
 
-function readyOrRedirect<Extras>(projectId: string, workspace: WorkspaceResult<Extras>) {
+function readyOrRedirect<Extras>(next: string, workspace: WorkspaceResult<Extras>) {
   if (workspace.status === "unauthenticated") {
-    redirect(`/auth/login?next=/projects/${projectId}`);
+    redirect(`/auth/login?next=${next}`);
   }
   if (workspace.status !== "ready") notFound();
   return workspace;
 }
 
 export async function requireMapWorkspace(projectId: string): Promise<MapWorkspace> {
-  return readyOrRedirect(projectId, await loadMapWorkspace(projectId));
+  return readyOrRedirect(`/projects/${projectId}/map`, await loadMapWorkspace(projectId));
 }
 
 export async function requirePlanWorkspace(projectId: string): Promise<PlanWorkspace> {
-  return readyOrRedirect(projectId, await loadPlanWorkspace(projectId));
+  return readyOrRedirect(`/projects/${projectId}/plan`, await loadPlanWorkspace(projectId));
 }
 
 export function requestedFeature(

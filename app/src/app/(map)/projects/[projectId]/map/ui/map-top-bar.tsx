@@ -211,9 +211,7 @@ function ProjectNav({ title, projectId }: { title: string; projectId: number }) 
       {open && !editing ? (
         <div id={menuId} role="menu" aria-label="Project" className="absolute top-[calc(100%+4px)] left-1/2 flex w-max min-w-[256px] -translate-x-1/2 flex-col gap-[2px] rounded-[8px] border border-border-map bg-surface-canvas p-1 shadow-[0_2px_6px_rgb(0_0_0/0.35)]">
           <Link role="menuitem" href="/" className={navItemClass}><NavIcon src="/icons/home.svg" />Home</Link>
-          <Link role="menuitem" href="/projects" className={navItemClass}><NavIcon src="/icons/folder.svg" />Projects</Link>
-          <Link role="menuitem" href={`/projects/${projectId}`} className={navItemClass}><NavIcon src="/icons/file-earmark.svg" /><span className="min-w-0 truncate">{displayTitle}</span></Link>
-        </div>
+          <Link role="menuitem" href="/projects" className={navItemClass}><NavIcon src="/icons/folder.svg" />Projects</Link>        </div>
       ) : null}
     </div>
   );

@@ -342,7 +342,7 @@ function ProjectCard({
   return (
     <li id={`project-${project.id}`} aria-busy={!ready} className="group relative flex min-w-0 flex-col gap-2">
       <Link
-        href={`/projects/${project.id}`}
+        href={`/projects/${project.id}/map`}
         onMouseDown={() => {
           if (!renaming) {
             return;
@@ -412,7 +412,7 @@ function ProjectCard({
             />
           ) : (
             <Link
-              href={`/projects/${project.id}`}
+              href={`/projects/${project.id}/map`}
               onContextMenu={openFromContext}
               className="template-body-small-emphasized min-w-0 flex-1 truncate text-text-primary outline-none"
             >
