@@ -55,8 +55,9 @@ export function ActionTemplatesDialog({
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
+    const current = dialogRef.current;
+    if (!current) return;
+    const dialog: HTMLDialogElement = current;
     if (!dialog.open) dialog.show();
     searchRef.current?.focus();
     function onKeyDown(event: KeyboardEvent) {
