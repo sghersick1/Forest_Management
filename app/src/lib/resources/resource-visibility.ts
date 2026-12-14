@@ -5,7 +5,8 @@
 
 export type ResourceRecord = {
   id: number;
-  ownerId: string;
+  // Null once the owner removed it from their library or deleted their account.
+  ownerId: string | null;
   title: string;
   url: string;
   description: string;

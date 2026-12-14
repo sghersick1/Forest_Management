@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(13);
+SELECT plan(22);
 
 INSERT INTO auth.users (
   instance_id,
@@ -170,13 +170,25 @@ SELECT is(
   'a demoted owner cannot change a resource attached in the project'
 );
 
+SELECT set_config(
+  'test.resource_id',
+  (SELECT id::text FROM public.resources WHERE owner_id = 'b2222222-2222-4222-8222-222222222222'),
+  true
+);
+
 DELETE FROM public.resources
 WHERE owner_id = 'b2222222-2222-4222-8222-222222222222';
 
 SELECT is(
-  (SELECT count(*)::int FROM public.resources WHERE owner_id = 'b2222222-2222-4222-8222-222222222222'),
+  (SELECT owner_id FROM public.resources WHERE id = current_setting('test.resource_id')::bigint),
+  NULL,
+  'deleting a used resource leaves the library but keeps the row'
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM public.action_resources WHERE resource_id = current_setting('test.resource_id')::bigint),
   1,
-  'a demoted owner cannot delete a resource attached in the project'
+  'deleting a used resource keeps its action link'
 );
 
 DELETE FROM public.action_resources
@@ -200,20 +212,130 @@ SELECT is(
 );
 
 SELECT is(
-  (SELECT count(*)::int FROM public.resources WHERE owner_id = 'b2222222-2222-4222-8222-222222222222'),
+  (SELECT count(*)::int FROM public.resources WHERE id = current_setting('test.resource_id')::bigint),
   0,
   'a resource owned by someone else stays hidden once it is unlinked'
 );
 
+RESET ROLE;
+
+INSERT INTO public.resources (owner_id, kind, title, url)
+VALUES ('b2222222-2222-4222-8222-222222222222', 'link', 'Unused', 'https://example.com/unused');
+
+SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub = 'b2222222-2222-4222-8222-222222222222';
 
 DELETE FROM public.resources
 WHERE owner_id = 'b2222222-2222-4222-8222-222222222222';
 
 SELECT is(
-  (SELECT count(*)::int FROM public.resources WHERE owner_id = 'b2222222-2222-4222-8222-222222222222'),
+  (SELECT count(*)::int FROM public.resources WHERE title = 'Unused'),
   0,
   'an owner can delete a resource that is attached nowhere'
+);
+
+-- A synced action keeps its link when the owner deletes the resource.
+RESET ROLE;
+
+SELECT set_config('app.template_write', 'on', true);
+
+INSERT INTO public.action_templates (owner_id, name)
+VALUES ('b3333333-3333-4333-8333-333333333333', 'Used template');
+INSERT INTO public.action_templates (owner_id, name)
+VALUES ('b3333333-3333-4333-8333-333333333333', 'Unused template');
+INSERT INTO public.resources (owner_id, kind, title, url)
+VALUES
+  ('b3333333-3333-4333-8333-333333333333', 'link', 'Synced', 'https://example.com/synced'),
+  ('b3333333-3333-4333-8333-333333333333', 'link', 'Account used', 'https://example.com/account-used'),
+  ('b3333333-3333-4333-8333-333333333333', 'link', 'Account unused', 'https://example.com/account-unused');
+
+INSERT INTO public.action_template_resources (template_id, resource_id)
+SELECT templates.id, resources.id
+FROM public.action_templates AS templates, public.resources AS resources
+WHERE templates.name = 'Used template' AND resources.title = 'Synced';
+
+INSERT INTO public.action_resources (action_id, project_id, resource_id)
+SELECT current_setting('test.action_id')::bigint, current_setting('test.project_id')::bigint, id
+FROM public.resources
+WHERE title IN ('Synced', 'Account used');
+
+UPDATE public.actions
+SET template_id = (SELECT id FROM public.action_templates WHERE name = 'Used template')
+WHERE id = current_setting('test.action_id')::bigint;
+
+SELECT set_config('app.template_write', 'off', true);
+
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub = 'b3333333-3333-4333-8333-333333333333';
+
+DELETE FROM public.resources WHERE title = 'Synced';
+
+SELECT is(
+  (SELECT owner_id FROM public.resources WHERE title = 'Synced'),
+  NULL,
+  'deleting a resource on a synced action keeps the row without an owner'
+);
+
+SELECT is(
+  (
+    SELECT count(*)::int
+    FROM public.action_resources
+    JOIN public.resources ON resources.id = action_resources.resource_id
+    WHERE resources.title = 'Synced'
+  ),
+  1,
+  'deleting a resource keeps the synced action link'
+);
+
+SELECT is(
+  (
+    SELECT count(*)::int
+    FROM public.action_template_resources
+    JOIN public.resources ON resources.id = action_template_resources.resource_id
+    WHERE resources.title = 'Synced'
+  ),
+  1,
+  'deleting a resource keeps the template link'
+);
+
+-- Deleting the account keeps what is still used and removes the rest.
+RESET ROLE;
+
+DELETE FROM auth.users WHERE id = 'b3333333-3333-4333-8333-333333333333';
+
+SELECT is(
+  (SELECT owner_id FROM public.resources WHERE title = 'Account used'),
+  NULL,
+  'deleting an account keeps a used resource without an owner'
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM public.resources WHERE title = 'Account unused'),
+  0,
+  'deleting an account removes an unused resource'
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM public.action_templates WHERE name = 'Unused template'),
+  0,
+  'deleting an account removes an unused template'
+);
+
+SELECT is(
+  (SELECT owner_id FROM public.action_templates WHERE name = 'Used template'),
+  NULL,
+  'deleting an account keeps a used template without an owner'
+);
+
+SELECT is(
+  (
+    SELECT count(*)::int
+    FROM public.actions
+    WHERE id = current_setting('test.action_id')::bigint
+      AND template_id IS NOT NULL
+  ),
+  1,
+  'deleting an account keeps the action synced'
 );
 
 SELECT * FROM finish();

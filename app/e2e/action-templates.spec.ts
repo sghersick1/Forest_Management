@@ -16,7 +16,7 @@ async function addNamedAction(page: Page, name: string, description?: string) {
   const field = page.getByRole("textbox", { name: "Description" });
   await field.click();
   await field.fill(description);
-  await field.press("Enter");
+  await field.blur();
   await expect(field).toHaveValue(description);
 }
 
@@ -101,7 +101,7 @@ test.describe("action templates", () => {
     const description = page.getByRole("textbox", { name: "Description" });
     await description.click();
     await description.fill("Detached description");
-    await description.press("Enter");
+    await description.blur();
 
     await page.reload();
     await openNamedAction(page, renamed);

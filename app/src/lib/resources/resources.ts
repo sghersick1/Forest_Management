@@ -17,7 +17,7 @@ export type ProjectResource = ResourceRecord & {
 
 type ResourceRow = {
   id: number;
-  owner_id: string;
+  owner_id: string | null;
   kind: string;
   title: string;
   description: string;

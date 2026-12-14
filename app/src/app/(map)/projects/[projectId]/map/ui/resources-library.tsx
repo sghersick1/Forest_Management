@@ -66,7 +66,7 @@ export function ResourcesLibrary({
   const library = useMemo(
     () =>
       resources
-        .filter((resource) => resource.ownerId === currentUserId)
+        .filter((resource) => currentUserId !== null && resource.ownerId === currentUserId)
         .map((resource) => ({ id: resource.id, title: resource.title })),
     [resources, currentUserId],
   );
