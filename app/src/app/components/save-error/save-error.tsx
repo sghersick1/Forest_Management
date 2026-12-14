@@ -37,11 +37,11 @@ export function SaveErrorNotice({
         type="button"
         aria-label="Dismiss save error"
         onClick={onDismiss}
-        className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[5px] text-text-tertiary hover:bg-surface-translucent-placeholder-2 hover:text-text-primary focus-visible:outline-2 focus-visible:outline-border-selected"
+        className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-tertiary hover:bg-surface-translucent-placeholder-2 hover:text-text-primary focus-visible:outline-2 focus-visible:outline-border-selected"
       >
         <span
           aria-hidden="true"
-          className="size-3.5 bg-current mask-[url(/icons/map/action-close.svg)] mask-center mask-no-repeat mask-size-contain"
+          className="size-3.5 bg-current mask-[url(/icons/map/close-outline.svg)] mask-center mask-no-repeat mask-contain"
         />
       </button>
     </PopupContainer>

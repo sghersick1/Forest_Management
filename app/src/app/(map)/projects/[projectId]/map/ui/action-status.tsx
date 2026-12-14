@@ -9,6 +9,7 @@ import Image from "next/image";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useAnchoredMenu } from "./anchored-menu";
+import { ToolTip, useToolTip } from "./tool-tip";
 import {
   ACTION_STATUSES,
   actionStatusLabel,
@@ -32,10 +33,11 @@ export function ActionStatusButton({
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  const tip = useToolTip();
   const label = actionStatusLabel(status);
   const className = showLabel
     ? "inline-flex h-6 max-w-full shrink-0 items-center gap-1 rounded-full bg-surface-canvas px-1.5 text-text-tertiary action-detail-pill cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary"
-    : "inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-[4px] border-0 bg-transparent p-0 transition-[filter,transform] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary [@media(hover:hover)_and_(pointer:fine)]:hover:brightness-[0.8] active:scale-[0.97]";
+    : "relative inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-[4px] border-0 bg-transparent p-0 transition-[filter,transform] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary [@media(hover:hover)_and_(pointer:fine)]:hover:brightness-[0.8] active:scale-[0.97]";
 
   return (
     <>
@@ -45,6 +47,7 @@ export function ActionStatusButton({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`${label}. Change status`}
+        {...tip.bind("status")}
         onMouseDown={(event) => {
           // Keep the glyph from taking focus so the row does not stick in focus-within hover.
           event.preventDefault();
@@ -61,6 +64,7 @@ export function ActionStatusButton({
         {showLabel ? (
           <span className="template-body-small min-w-0 truncate">{label}</span>
         ) : null}
+        {tip.current?.id === "status" ? <ToolTip label="Action status" animate={tip.current.animate} /> : null}
       </button>
       {open ? (
         <ActionStatusMenu

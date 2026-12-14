@@ -10,6 +10,7 @@ import { useEffect, useLayoutEffect, useId, useMemo, useRef, useState } from "re
 import { createPortal } from "react-dom";
 import { PopupContainer, PopupDivider } from "@/app/components/popup/popup";
 import { useMap } from "../state/map-context";
+import { ToolTip, useToolTip } from "./tool-tip";
 import { placeBesideSidebar, trackBesideSidebar } from "./sidebar-popup-position";
 
 const iconButtonClassName =
@@ -27,6 +28,7 @@ export function ActionFeatures({
   onClose: () => void;
 }) {
   const { features, linkedFeatureIds, toggleLinkedFeature } = useMap();
+  const tip = useToolTip();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
@@ -84,6 +86,7 @@ export function ActionFeatures({
         <button
           type="button"
           aria-label="Close select features"
+          {...tip.bind("close")}
           onClick={onClose}
           className={iconButtonClassName}
         >
@@ -92,6 +95,7 @@ export function ActionFeatures({
             className="size-[18px] bg-current [mask-mode:alpha] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
             style={{ maskImage: "url(/icons/map/close-outline.svg)" }}
           />
+          {tip.current?.id === "close" ? <ToolTip label="Close" animate={tip.current.animate} /> : null}
         </button>
       </div>
       <PopupDivider />
@@ -106,8 +110,10 @@ export function ActionFeatures({
           className="template-body-small min-w-0 flex-1 border-0 bg-transparent text-text-primary outline-none placeholder:text-text-tertiary"
         />
       </div>
-      <PopupDivider />
-      <div className="flex max-h-64 min-h-[120px] flex-col gap-0.5 overflow-y-auto px-0 py-2">
+      {/* No bottom margin: the list below runs flush from this divider to the popup border. */}
+      <div aria-hidden="true" className="-mx-1.5 mt-1.5 border-t border-border-map" />
+      <div className="-mx-1.5 -mb-1.5 max-h-64 min-h-[120px] overflow-y-auto">
+        <div className="flex flex-col gap-0.5 px-1.5 py-2">
         {items.map((item) => (
           <div
             key={item.id}
@@ -134,6 +140,7 @@ export function ActionFeatures({
             </button>
           </div>
         ))}
+        </div>
       </div>
     </PopupContainer>,
     document.body,

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { renameProjectTitle } from "@/lib/projects/rename-project";
 import { isTypingTarget } from "../sketch/events/keyboard";
-import { ToolTip, useToolTip } from "./map-toolbar";
+import { ToolTip, useToolTip } from "./tool-tip";
 import { ShareDialog } from "@/app/components/header/share-dialog";
 import { useLatest } from "@/app/hooks/use-latest";
 import { useMap } from "../state/map-context";
@@ -241,7 +241,7 @@ function ShareProfile({ email, projectId }: { email: string; projectId: number }
     <>
       <button
         type="button"
-        aria-label="View Access"
+        aria-label="View access"
         aria-keyshortcuts="U"
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -256,7 +256,7 @@ function ShareProfile({ email, projectId }: { email: string; projectId: number }
         className="relative flex size-6 cursor-pointer items-center justify-center rounded-[4px] text-text-primary hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary"
       >
         <span aria-hidden="true" className="size-[18px] shrink-0 bg-current [mask-image:url(/icons/user-circle.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]" />
-        {tip.current ? <ToolTip label="View Access" shortcut="U" animate={tip.current.animate} /> : null}
+        {tip.current ? <ToolTip label="View access" shortcut="U" animate={tip.current.animate} /> : null}
       </button>
       {open ? (
         <ShareDialog
@@ -289,7 +289,7 @@ function SidebarToggle({ side, open, onToggle }: { side: "left" | "right"; open:
         <rect x="2" y="2.5" width="12" height="11" rx="1.5" />
         <path d={side === "left" ? "M6 2.5v11" : "M10 2.5v11"} />
       </svg>
-      {tip.current ? <ToolTip label={side === "right" ? "Toggle Actions" : "Toggle Features"} shortcut={side === "right" ? "A" : "F"} animate={tip.current.animate} align={side === "right" ? "right" : "left"} /> : null}
+      {tip.current ? <ToolTip label={side === "right" ? "Toggle actions" : "Toggle features"} shortcut={side === "right" ? "A" : "F"} animate={tip.current.animate} align={side === "right" ? "right" : "left"} /> : null}
     </button>
   );
 }

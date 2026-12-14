@@ -2,7 +2,7 @@
 
 /*
  * A description that grows with its text.
- * Focus opens the field. Enter closes it. Shift+Enter adds a line.
+ * Focus opens the field. Enter adds a line. Escape cancels. Blur saves.
  * Text edits directly on the canvas without input chrome.
  */
 
@@ -56,10 +56,6 @@ export function ParagraphField({
 
   function onKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (!editing) return;
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault();
-      event.currentTarget.blur();
-    }
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();

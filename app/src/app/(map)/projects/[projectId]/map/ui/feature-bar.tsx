@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMap } from "../state/map-context";
 import { FeatureListRow } from "./feature-list-row";
+import { ToolTip, useToolTip } from "./tool-tip";
 
 const headerButtonClass =
   "flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-text-primary transition-colors duration-200 ease-in-out hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary";
@@ -28,6 +29,7 @@ export function FeatureBar() {
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
   const searchButton = useRef<HTMLButtonElement>(null);
+  const tip = useToolTip();
   const visibleFeatures = features.filter((feature) => {
     const name = typeof feature.properties.name === "string" ? feature.properties.name : String(feature.id);
     return name.toLowerCase().includes(query.trim().toLowerCase());
@@ -66,15 +68,17 @@ export function FeatureBar() {
               className="template-body-small h-7 min-w-0 flex-1 border-0 bg-transparent px-1 py-0 leading-7 text-text-primary outline-none placeholder:text-text-tertiary"
             />
           </div>
-            <button type="button" aria-label="Close feature search" onClick={closeSearch} className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-text-primary transition-colors duration-200 ease-in-out hover:bg-surface-translucent-placeholder-2 outline-none">
+            <button type="button" aria-label="Close feature search" {...tip.bind("closeSearch")} onClick={closeSearch} className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-text-primary transition-colors duration-200 ease-in-out hover:bg-surface-translucent-placeholder-2 outline-none">
               <img src="/icons/map/close-outline.svg" alt="" width={18} height={18} />
+              {tip.current?.id === "closeSearch" ? <ToolTip label="Close" animate={tip.current.animate} /> : null}
             </button>
           </>
         ) : (
           <>
             <p className="template-body-medium-emphasized min-w-0 flex-1 text-text-primary">Features</p>
-            <button ref={searchButton} type="button" aria-label="Search features" onClick={() => setSearching(true)} className={headerButtonClass}>
+            <button ref={searchButton} type="button" aria-label="Search features" {...tip.bind("find")} onClick={() => setSearching(true)} className={headerButtonClass}>
               <img src="/icons/map/search-outline.svg" alt="" width={18} height={18} />
+              {tip.current?.id === "find" ? <ToolTip label="Find" animate={tip.current.animate} /> : null}
             </button>
           </>
         )}

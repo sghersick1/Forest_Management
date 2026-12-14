@@ -61,11 +61,23 @@ export function useActionResources(
     [projectId, readResources, commitResources, readLinks, commitLinks],
   );
 
+  const replaceLinks = useCallback((actionId: number, resourceIds: number[]) => {
+    const rest = readLinks().filter((link) => link.actionId !== actionId);
+    commitLinks([
+      ...rest,
+      ...resourceIds.map((resourceId) => ({ actionId, resourceId })),
+    ]);
+  }, [readLinks, commitLinks]);
+
+  const waitForWrites = useCallback(() => queue.idle(), [queue]);
+
   return {
     resources,
     links,
     attachResource,
     unlinkResource,
     createAndAttach,
+    replaceLinks,
+    waitForWrites,
   };
 }

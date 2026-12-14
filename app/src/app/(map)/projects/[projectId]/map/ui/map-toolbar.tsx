@@ -6,8 +6,9 @@
  * Hover or focus shows the name and shortcut above the button.
  */
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMap } from "../state/map-context";
+import { ToolTip, useToolTip } from "./tool-tip";
 
 const tools = [
   {
@@ -38,15 +39,10 @@ const tools = [
 
 const cell = 40;
 const springFrequency = 50;
-const tipDelayMs = 300;
-const tipBridgeMs = 80;
-const tipEase = "cubic-bezier(0.23, 1, 0.32, 1)";
 
 const toolbarMaterial =
   "absolute bottom-2 left-1/2 z-20 -translate-x-1/2 bg-surface-canvas shadow-sm border border-border-map";
 
-type ToolId = (typeof tools)[number]["id"] | "actions" | "features" | "access";
-type Tip = { id: ToolId; animate: boolean };
 
 // The tool radio group and its sliding thumb.
 export function MapToolbar() {
@@ -128,126 +124,6 @@ export function MapToolbar() {
         );
       })}
     </div>
-  );
-}
-
-// The open description, plus show, hide, and press-to-dismiss.
-export function useToolTip() {
-  const [current, setCurrent] = useState<Tip | null>(null);
-  const currentRef = useRef<Tip | null>(null);
-  const openTimer = useRef<number | null>(null);
-  const closeTimer = useRef<number | null>(null);
-  const held = useRef<ToolId | null>(null);
-
-  function setTip(next: Tip | null) {
-    currentRef.current = next;
-    setCurrent(next);
-  }
-
-  function clearOpen() {
-    if (openTimer.current === null) return;
-    window.clearTimeout(openTimer.current);
-    openTimer.current = null;
-  }
-
-  function clearClose() {
-    if (closeTimer.current === null) return;
-    window.clearTimeout(closeTimer.current);
-    closeTimer.current = null;
-  }
-
-  useEffect(() => {
-    return () => {
-      if (openTimer.current !== null) window.clearTimeout(openTimer.current);
-      if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
-    };
-  }, []);
-
-  return {
-    current,
-    show(id: ToolId, fromPointer: boolean) {
-      if (held.current === id) return;
-      const visible = currentRef.current !== null;
-      clearOpen();
-      clearClose();
-      const immediate = !fromPointer || visible;
-      const animate =
-        !visible &&
-        !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (immediate) {
-        setTip({ id, animate });
-        return;
-      }
-      openTimer.current = window.setTimeout(() => {
-        openTimer.current = null;
-        setTip({ id, animate });
-      }, tipDelayMs);
-    },
-    hide(id: ToolId, immediate = false) {
-      if (held.current === id) held.current = null;
-      clearOpen();
-      if (immediate) {
-        clearClose();
-        setTip(null);
-        return;
-      }
-      if (closeTimer.current !== null) return;
-      closeTimer.current = window.setTimeout(() => {
-        closeTimer.current = null;
-        setTip(null);
-      }, tipBridgeMs);
-    },
-    dismiss(id: ToolId) {
-      held.current = id;
-      clearOpen();
-      clearClose();
-      setTip(null);
-    },
-  };
-}
-
-// Name and shortcut, centered on the control.
-export function ToolTip({
-  label,
-  shortcut,
-  animate,
-  align = "center",
-  place = "below",
-}: {
-  align?: "center" | "right" | "left";
-  place?: "above" | "below";
-  label: ReactNode;
-  shortcut?: string;
-  animate: boolean;
-}) {
-  const [on, setOn] = useState(!animate);
-
-  useEffect(() => {
-    if (!animate) {
-      setOn(true);
-      return;
-    }
-    const frame = requestAnimationFrame(() => setOn(true));
-    return () => cancelAnimationFrame(frame);
-  }, [animate]);
-
-  return (
-    <span
-      role="tooltip"
-      className={`pointer-events-none absolute left-1/2 z-30 flex items-center gap-2 rounded-[6px] bg-white px-2 py-[3px] text-[11px] leading-4 font-medium whitespace-nowrap text-text-primary shadow-[0_2px_6px_rgb(0_0_0/0.35)] ${place === "above" ? "bottom-full mb-1" : "top-full mt-1"}`}
-      style={{
-        left: align === "right" ? "auto" : align === "left" ? 0 : "50%",
-        right: align === "right" ? 0 : "auto",
-        opacity: on ? 1 : 0,
-        transform: `translate3d(${align === "center" ? "-50%" : "0"}, ${on ? 0 : 4}px, 0)`,
-        transition: animate
-          ? `opacity 150ms ${tipEase}, transform 150ms ${tipEase}`
-          : "none",
-      }}
-    >
-      {label}
-      {shortcut ? <span className="text-text-tertiary">{shortcut}</span> : null}
-    </span>
   );
 }
 
