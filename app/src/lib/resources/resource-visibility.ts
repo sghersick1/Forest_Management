@@ -13,12 +13,12 @@ export type ResourceRecord = {
 };
 
 // Attached resources for one action, in attached-id order.
-export function visibleActionResources(
-  resources: readonly ResourceRecord[],
+export function visibleActionResources<T extends ResourceRecord>(
+  resources: readonly T[],
   attachedIds: readonly number[],
-): ResourceRecord[] {
+): T[] {
   const byId = new Map(resources.map((resource) => [resource.id, resource]));
-  const visible: ResourceRecord[] = [];
+  const visible: T[] = [];
   for (const id of attachedIds) {
     const resource = byId.get(id);
     if (resource) visible.push(resource);
