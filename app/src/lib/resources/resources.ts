@@ -125,3 +125,22 @@ export async function createAndLinkResource(
   if (error) throw new Error(error.message);
   return mapRow(data as ResourceRow);
 }
+
+// Renames one resource the caller owns.
+export async function renameResource(
+  resourceId: number,
+  title: string,
+  supabase: SupabaseClient,
+): Promise<string> {
+  if (!Number.isInteger(resourceId)) throw new Error("Invalid resource.");
+  const next = normalizeResourceTitle(title);
+  if (!next) throw new Error("Resource title is required.");
+
+  const { error } = await supabase
+    .from("resources")
+    .update({ title: next })
+    .eq("id", resourceId);
+
+  if (error) throw new Error(error.message);
+  return next;
+}

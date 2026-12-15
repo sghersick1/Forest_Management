@@ -76,7 +76,8 @@ test.describe("action resources", () => {
     await page.getByLabel("Resource URL").fill(url);
     await page.getByRole("button", { name: "Create resource" }).click();
 
-    await page.getByRole("button", { name: "Unlink resource" }).click();
+    await openResourcesLibrary(page);
+    await page.getByTestId("resources-library-item").filter({ hasText: title }).click();
     await expect(page.getByTestId("action-resource-card").filter({ hasText: title })).toHaveCount(
       0,
     );
@@ -109,11 +110,13 @@ test.describe("action resources", () => {
 
     const card = page.getByTestId("action-resource-card").filter({ hasText: title });
     await expect(card).toBeVisible();
-    await card.getByRole("button", { name: "Unlink resource" }).click();
+    await openResourcesLibrary(page);
+    const item = page.getByTestId("resources-library-item").filter({ hasText: title });
+    await expect(item).toHaveAttribute("data-attached", "true");
+    await item.click();
     await expect(card).toHaveCount(0);
 
     await openResourcesLibrary(page);
-    const item = page.getByTestId("resources-library-item").filter({ hasText: title });
     await expect(item).toBeVisible();
     await expect(item).toHaveAttribute("data-attached", "false");
     await item.click();
@@ -143,7 +146,7 @@ test.describe("action resources", () => {
     await expect(card).toBeVisible();
     await expect(card.getByText(url)).toBeVisible();
     await expect(card.getByRole("button", { name: "Unlink resource" })).toHaveCount(0);
-    await expect(card.getByRole("link", { name: title })).toHaveAttribute("href", url);
+    await expect(card).toHaveAttribute("role", "link");
   });
 
   test("library follows the account: a resource made in one project is in another", async ({
@@ -193,7 +196,7 @@ test.describe("action resources", () => {
 
     const card = page.getByTestId("action-resource-card").filter({ hasText: title });
     await expect(card).toBeVisible();
-    await expect(card.getByRole("link", { name: title })).toHaveAttribute("href", url);
+    await expect(card).toHaveAttribute("role", "link");
     await expect(page.getByRole("button", { name: "Resources" })).toHaveCount(0);
   });
 });

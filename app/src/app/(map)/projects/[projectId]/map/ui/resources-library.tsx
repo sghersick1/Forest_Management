@@ -49,6 +49,7 @@ export function ResourcesLibrary({
     selectedAction,
     currentUserId,
     attachResource,
+    unlinkResource,
     createAndAttachResource,
   } = useMap();
   const tip = useToolTip();
@@ -206,7 +207,8 @@ export function ResourcesLibrary({
               data-testid="resources-library-item"
               data-attached={item.attached ? "true" : "false"}
               onClick={() => {
-                if (!item.attached) attachResource(item.id);
+                if (item.attached) unlinkResource(item.id);
+                else attachResource(item.id);
               }}
               className="flex w-full cursor-pointer items-center gap-1 rounded-[4px] px-[6.2px] py-0.5 text-left transition-colors hover:bg-surface-translucent-placeholder-2"
             >

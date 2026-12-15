@@ -1,10 +1,10 @@
 /*
- * Tests create-and-attach as one database call.
+ * Tests create-and-attach as one database call, and rename.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
-import { createAndLinkResource } from "./resources";
+import { createAndLinkResource, renameResource } from "./resources";
 
 const row = {
   id: 7,
@@ -19,6 +19,17 @@ const row = {
 
 function clientWith(rpc: ReturnType<typeof vi.fn>) {
   return { rpc } as unknown as SupabaseClient;
+}
+
+function clientWithUpdate(update: ReturnType<typeof vi.fn>) {
+  const eq = vi.fn().mockResolvedValue({ error: null });
+  update.mockReturnValue({ eq });
+  const from = vi.fn().mockReturnValue({ update });
+  return {
+    client: { from } as unknown as SupabaseClient,
+    from,
+    eq,
+  };
 }
 
 describe("createAndLinkResource", () => {
@@ -64,5 +75,46 @@ describe("createAndLinkResource", () => {
     await expect(
       createAndLinkResource(3, 5, { title: "Guide", url: "https://example.com" }, clientWith(rpc)),
     ).rejects.toThrow("new row violates row-level security policy");
+  });
+});
+
+describe("renameResource", () => {
+  it("trims the title and updates the row", async () => {
+    const update = vi.fn();
+    const { client, from, eq } = clientWithUpdate(update);
+
+    await expect(renameResource(7, "  Field guide  ", client)).resolves.toBe("Field guide");
+
+    expect(from).toHaveBeenCalledExactlyOnceWith("resources");
+    expect(update).toHaveBeenCalledExactlyOnceWith({ title: "Field guide" });
+    expect(eq).toHaveBeenCalledExactlyOnceWith("id", 7);
+  });
+
+  it("rejects a blank title before calling the database", async () => {
+    const update = vi.fn();
+    const { client } = clientWithUpdate(update);
+
+    await expect(renameResource(7, "   ", client)).rejects.toThrow("Resource title is required.");
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("rejects a non-integer resource id before calling the database", async () => {
+    const update = vi.fn();
+    const { client } = clientWithUpdate(update);
+
+    await expect(renameResource(7.5, "Guide", client)).rejects.toThrow("Invalid resource.");
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("throws the database error when the update is refused", async () => {
+    const eq = vi.fn().mockResolvedValue({
+      error: { message: "new row violates row-level security policy" },
+    });
+    const update = vi.fn().mockReturnValue({ eq });
+    const client = { from: vi.fn().mockReturnValue({ update }) } as unknown as SupabaseClient;
+
+    await expect(renameResource(7, "Guide", client)).rejects.toThrow(
+      "new row violates row-level security policy",
+    );
   });
 });

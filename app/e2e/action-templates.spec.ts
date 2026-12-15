@@ -92,7 +92,7 @@ test.describe("action templates", () => {
     await createTemplateFromOpenAction(page, name);
     await page.getByRole("button", { name: "Close templates" }).click();
 
-    await page.getByRole("button", { name: "Unsync" }).click();
+    await page.getByRole("button", { name: "Unsync template" }).click();
     const renamed = `${name} detached`;
     const title = page.getByRole("textbox", { name: "Action name" });
     await expect(title).toBeVisible();
@@ -185,9 +185,10 @@ test.describe("action templates", () => {
     await expect(page.getByRole("button", { name: "Resources" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Unlink resource" })).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Unsync" }).click();
+    await page.getByRole("button", { name: "Unsync template" }).click();
     await expect(page.getByRole("button", { name: "Resources" })).toBeVisible();
-    await page.getByRole("button", { name: "Unlink resource" }).click();
+    await page.getByRole("button", { name: "Resources" }).click();
+    await page.getByTestId("resources-library-item").filter({ hasText: resource }).click();
     await expect(page.getByTestId("action-resource-card").filter({ hasText: resource })).toHaveCount(0);
   });
 
@@ -242,7 +243,7 @@ test.describe("action templates", () => {
     const card = page.getByTestId("action-resource-card").filter({ hasText: resource });
     await expect(card).toBeVisible();
     await expect(page.getByRole("button", { name: "Templates" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Unsync" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Unsync template" })).toHaveCount(0);
     await expect(card.getByRole("button", { name: "Unlink resource" })).toHaveCount(0);
   });
 });

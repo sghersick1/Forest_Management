@@ -67,6 +67,7 @@ type MapContextValue = {
   actionResourceLinks: ActionResourceLink[];
   attachResource: (resourceId: number) => void;
   unlinkResource: (resourceId: number) => void;
+  renameResource: (resourceId: number, title: string) => void;
   createAndAttachResource: (input: {
     title: string;
     url: string;
@@ -145,6 +146,7 @@ export function MapProvider({
     links: actionResourceLinks,
     attachResource: attachActionResource,
     unlinkResource: unlinkActionResource,
+    renameResource: renameActionResource,
     createAndAttach,
     replaceLinks,
     waitForWrites: waitForResourceWrites,
@@ -268,6 +270,11 @@ export function MapProvider({
     unlinkActionResource(selectedAction, resourceId);
   };
 
+  const renameResource = (resourceId: number, title: string) => {
+    if (!canEdit || selectedActionSynced) return;
+    renameActionResource(resourceId, title);
+  };
+
   const createAndAttachResource = async (input: {
     title: string;
     url: string;
@@ -346,6 +353,7 @@ export function MapProvider({
         actionResourceLinks,
         attachResource,
         unlinkResource,
+        renameResource,
         createAndAttachResource,
         waitForSidebarWrites,
         commitSyncedAction,

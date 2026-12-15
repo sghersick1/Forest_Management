@@ -170,14 +170,14 @@ export function ActionDetails({
         {synced && canEdit ? (
           <button
             type="button"
-            aria-label="Unsync"
+            aria-label="Unsync template"
             disabled={unsyncing}
             {...tip.bind("unsync")}
             onClick={() => void unsync()}
             className="ml-auto flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-primary hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected disabled:cursor-wait"
           >
             <span aria-hidden="true" className="size-[18px] bg-text-primary mask-[url(/icons/map/unsync-icon.svg)] mask-center mask-no-repeat mask-size-contain" />
-            {tip.current?.id === "unsync" ? <ToolTip label="Unsync" animate={tip.current.animate} /> : null}
+            {tip.current?.id === "unsync" ? <ToolTip label="Unsync template" animate={tip.current.animate} /> : null}
           </button>
         ) : null}
         <button type="button" aria-label="Close action" {...tip.bind("close")} onClick={() => setSelectedAction(null)} className={`${synced && canEdit ? "" : "ml-auto"} flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-primary hover:bg-surface-translucent-placeholder-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected`}>
