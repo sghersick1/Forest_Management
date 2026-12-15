@@ -7,3 +7,5 @@ skills-lock.json
 .cursor
 node_modules
 package-lock.json
+.vercel
+.env*

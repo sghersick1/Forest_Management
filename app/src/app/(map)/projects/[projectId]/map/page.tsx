@@ -6,6 +6,7 @@
 import { Suspense } from "react";
 import type { MapFeature } from "@/lib/maps/map-features";
 import { requestedFeature, requireMapWorkspace } from "@/lib/maps/load-map-workspace";
+import { planMode } from "@/lib/flags";
 import { MapProvider } from "./state/map-context";
 import { MapTopBar } from "./ui/map-top-bar";
 import { MapStage } from "./ui/map-stage";
@@ -50,6 +51,7 @@ async function ProjectMap({
   const query = await searchParams;
   const workspace = await requireMapWorkspace(projectId);
   const selectedFeature = requestedFeature(workspace.map.features, query.feature);
+  const showDocument = await planMode();
 
   return (
     <MapProvider
@@ -65,7 +67,7 @@ async function ProjectMap({
       initialSelectedFeature={selectedFeature?.id ?? null}
     >
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <MapTopBar title={workspace.project.title ?? "Untitled"} projectId={workspace.projectId} email={workspace.account.email} />
+      <MapTopBar title={workspace.project.title ?? "Untitled"} projectId={workspace.projectId} email={workspace.account.email} showDocument={showDocument} />
       <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
         <MapStage
           projectId={workspace.projectId}

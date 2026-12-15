@@ -14,7 +14,7 @@ import { MapPlanLink } from "./map-plan-link";
 
 // Compact controls for the two independent map sidebars.
 // The project name sits in the center and opens links back to Home, Projects, and this project.
-export function MapTopBar({ title, projectId, email }: { title: string; projectId: number; email: string }) {
+export function MapTopBar({ title, projectId, email, showDocument }: { title: string; projectId: number; email: string; showDocument: boolean }) {
   const { leftSidebarOpen, setLeftSidebarOpen, rightSidebarOpen, setRightSidebarOpen, selectedFeature } = useMap();
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -31,13 +31,15 @@ export function MapTopBar({ title, projectId, email }: { title: string; projectI
       <SidebarToggle side="left" open={leftSidebarOpen} onToggle={() => setLeftSidebarOpen(!leftSidebarOpen)} />
       <ProjectNav title={title} projectId={projectId} />
       <div className="ml-auto flex items-center gap-2">
-        <MapPlanLink
-          featureId={selectedFeature}
-          className="template-body-small flex h-6 cursor-pointer items-center gap-1.5 rounded-[100px] bg-border-selected px-3 text-white transition-colors duration-200 ease-in-out hover:bg-[color-mix(in_srgb,var(--border-selected)_85%,black)]"
-        >
-          Document
-          <span aria-hidden="true" className="size-3 shrink-0 bg-current [mask-image:url(/icons/map/document.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]" />
-        </MapPlanLink>
+        {showDocument ? (
+          <MapPlanLink
+            featureId={selectedFeature}
+            className="template-body-small flex h-6 cursor-pointer items-center gap-1.5 rounded-[100px] bg-border-selected px-3 text-white transition-colors duration-200 ease-in-out hover:bg-[color-mix(in_srgb,var(--border-selected)_85%,black)]"
+          >
+            Document
+            <span aria-hidden="true" className="size-3 shrink-0 bg-current [mask-image:url(/icons/map/document.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]" />
+          </MapPlanLink>
+        ) : null}
         <ShareProfile email={email} projectId={projectId} />
         <SidebarToggle side="right" open={rightSidebarOpen} onToggle={() => setRightSidebarOpen(!rightSidebarOpen)} />
       </div>

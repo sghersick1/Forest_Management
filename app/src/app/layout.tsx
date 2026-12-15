@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Roboto } from "next/font/google";
+import { VercelToolbar } from "@vercel/toolbar/next";
 import "./globals.css";
 
 const roboto = Roboto({
@@ -69,6 +70,7 @@ const scrollbar = `
 `;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  const shouldInjectToolbar = process.env.NODE_ENV === "development";
   return (
     <html
       lang="en"
@@ -77,6 +79,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex h-dvh flex-col overflow-y-auto">
         <style href="scrollbar">{scrollbar}</style>
         {children}
+        {shouldInjectToolbar ? <VercelToolbar /> : null}
       </body>
     </html>
   );
