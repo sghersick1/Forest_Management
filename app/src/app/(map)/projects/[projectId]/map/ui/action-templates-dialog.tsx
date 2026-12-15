@@ -204,7 +204,13 @@ export function ActionTemplatesDialog({
               />
             </div>
           </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-2 pt-2">
+          <div
+            className={`flex min-h-0 flex-1 flex-col px-2 pt-2 ${
+              templates !== null && visible.length === 0 && !query.trim()
+                ? "items-center justify-center pb-12"
+                : "gap-1.5 overflow-y-auto"
+            }`}
+          >
             {templates === null && !error ? (
               <p className="template-body-small px-3 py-4 text-text-tertiary">Loading templates…</p>
             ) : null}
@@ -218,9 +224,22 @@ export function ActionTemplatesDialog({
               />
             ))}
             {templates !== null && visible.length === 0 ? (
-              <p className="template-body-small px-2 py-4 text-text-tertiary">
-                {query.trim() ? "No matching templates" : "No templates yet"}
-              </p>
+              query.trim() ? (
+                <p className="template-body-small px-2 py-4 text-text-tertiary">No matching templates</p>
+              ) : (
+                <>
+                  <Image
+                    src="/images/no-action-templates-empty.png"
+                    alt=""
+                    width={1024}
+                    height={752}
+                    className="h-auto w-40 max-w-full"
+                  />
+                  <p className="template-body-medium text-center text-text-tertiary">
+                    No action templates created yet
+                  </p>
+                </>
+              )
             ) : null}
           </div>
           {error ? <p role="alert" className="template-body-small px-4 py-3 text-red-700">{error}</p> : null}

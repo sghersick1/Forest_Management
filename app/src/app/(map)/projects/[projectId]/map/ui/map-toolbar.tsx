@@ -46,12 +46,12 @@ const toolbarMaterial =
 
 // The tool radio group and its sliding thumb.
 export function MapToolbar() {
-  const { tool, setTool, selectedAction, canEdit } = useMap();
+  const { tool, setTool, linking, canEdit } = useMap();
   const index = tools.findIndex((item) => item.id === tool);
   const thumbX = useCriticallyDamped(index * cell);
   const tip = useToolTip();
 
-  if (!canEdit || selectedAction !== null) return null;
+  if (!canEdit || linking) return null;
 
   // Moves the tool with the arrow keys.
   function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {

@@ -131,18 +131,28 @@ function Card({ typeLabel, canEdit, onClose }: { typeLabel: string | null; canEd
         <span className="template-body-small min-w-0 flex-1 truncate text-text-primary">{typeLabel}</span>
         <div className="flex items-center gap-0.5">
           {canEdit ? (
-            <FeatureAddMenu className={iconButtonClassName} attributeNames={attributeNames} onCreated={(content) => applyStandDocument.current(content)}>
+            <FeatureAddMenu
+              className={iconButtonClassName}
+              attributeNames={attributeNames}
+              onCreated={(content) => applyStandDocument.current(content)}
+              tipBind={tip.bind("add")}
+            >
               <PanelIcon src="/icons/map/add-field.svg" size="size-6" />
+              {tip.current?.id === "add" ? <ToolTip label="Add..." animate={tip.current.animate} /> : null}
             </FeatureAddMenu>
           ) : null}
           <button
             type="button"
             aria-label={expanded ? "Collapse feature details" : "Expand feature details"}
             aria-expanded={expanded}
+            {...tip.bind("expand")}
             onClick={toggleExpanded}
             className={iconButtonClassName}
           >
             <PanelIcon src={expanded ? "/icons/map/collapse-document.svg" : "/icons/map/open-document.svg"} size="size-[22px]" />
+            {tip.current?.id === "expand" ? (
+              <ToolTip label={expanded ? "Collapse" : "Expand"} animate={tip.current.animate} />
+            ) : null}
           </button>
           <button type="button" aria-label="Close feature details" {...tip.bind("close")} onClick={onClose} className={iconButtonClassName}>
             <PanelIcon src="/icons/map/close-outline.svg" size="size-[18px]" />

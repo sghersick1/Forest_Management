@@ -1,6 +1,6 @@
 import { AddFieldPopup } from "./add-field-popup";
 import Image from "next/image";
-import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type FocusEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useMap } from "../state/map-context";
 import { useAnchoredMenu } from "./anchored-menu";
@@ -11,10 +11,19 @@ const entries = [
   { label: "Action", icon: "/icons/map/detail-add-action.svg" },
 ];
 
-export function FeatureAddMenu({ className, attributeNames, onCreated, children }: {
+type TipBind = {
+  onPointerEnter: () => void;
+  onPointerLeave: () => void;
+  onFocus: (event: FocusEvent<HTMLElement>) => void;
+  onBlur: () => void;
+  onPointerDown: () => void;
+};
+
+export function FeatureAddMenu({ className, attributeNames, onCreated, tipBind, children }: {
   className: string;
   attributeNames: readonly string[];
   onCreated: (content: unknown[]) => void;
+  tipBind?: TipBind;
   children: ReactNode;
 }) {
   const { projectId, createAction, selectedFeature } = useMap();
@@ -44,6 +53,7 @@ export function FeatureAddMenu({ className, attributeNames, onCreated, children 
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
+        {...tipBind}
         onClick={() => { setFieldOpen(false); setOpen((value) => !value); }}
         onKeyUp={(event) => {
           if (event.key === "Escape") event.stopPropagation();
