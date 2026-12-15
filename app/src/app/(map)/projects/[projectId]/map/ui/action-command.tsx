@@ -44,6 +44,18 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
+  async function addAction() {
+    setCreating(true);
+    setCreateError(null);
+    try {
+      await createAction(featureId);
+    } catch {
+      setCreateError("Could not create action. Please try again.");
+    } finally {
+      setCreating(false);
+    }
+  }
+
   useEffect(() => {
     return () => setHoverAction(null);
   }, [setHoverAction]);
@@ -123,15 +135,7 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
           onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) tip.show("add", false); }}
           onBlur={() => tip.hide("add")}
           onPointerDown={() => tip.dismiss("add")}
-          onClick={async () => {
-            setCreating(true);
-            setCreateError(null);
-            try {
-              await createAction(featureId);
-            }
-            catch { setCreateError("Could not create action. Please try again."); }
-            finally { setCreating(false); }
-          }}
+          onClick={() => void addAction()}
           className={headerButtonClass}
         >
           <img src="/icons/map/add-outline.svg" alt="" width={18} height={18} className="shrink-0" />
@@ -141,7 +145,23 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
         )}
       </div>
       {createError ? <p role="alert" className="template-body-small px-4 py-2 text-text-primary">{createError}</p> : null}
-      {selectedAction !== null ? <div className="min-h-0 flex-1"><ActionDetails key={selectedAction} renameNewAction={renameNewAction} setRenameNewAction={setRenameNewAction} /></div> : <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto bg-transparent px-2 py-2">
+      {selectedAction !== null ? <div className="min-h-0 flex-1"><ActionDetails key={selectedAction} renameNewAction={renameNewAction} setRenameNewAction={setRenameNewAction} /></div> : <div className={`flex min-h-0 flex-1 flex-col bg-transparent px-2 py-2 ${visibleActions.length === 0 ? "items-center justify-center pb-16" : "gap-1.5 overflow-y-auto"}`}>
+        {visibleActions.length === 0 ? (
+          <>
+            <Image src="/images/no-actions.png" alt="" width={1024} height={752} className="h-auto w-40 max-w-full" />
+            <p className="template-body-medium text-center text-text-tertiary">No actions added yet</p>
+            {canEdit ? (
+              <button
+                type="button"
+                disabled={creating}
+                onClick={() => void addAction()}
+                className="template-body-small flex h-7 cursor-pointer items-center gap-1.5 rounded-[100px] bg-[#F2C94C] px-3 text-white mt-3 transition-[background-color,transform] duration-200 ease-in-out hover:bg-[color-mix(in_srgb,#F2C94C_85%,black)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary disabled:cursor-default disabled:opacity-50"
+              >
+                Add action
+              </button>
+            ) : null}
+          </>
+        ) : null}
         {visibleActions.map((action) => {
           const hovered = hoverAction === action.id;
           return (
