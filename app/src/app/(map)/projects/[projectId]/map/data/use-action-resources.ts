@@ -14,6 +14,7 @@ import type { ProjectResource } from "@/lib/resources/resources";
 import {
   createAndLinkProjectResource,
   linkProjectActionResource,
+  renameProjectResource,
   unlinkProjectActionResource,
 } from "@/lib/resources/update-resource";
 import { useLatestState } from "./use-latest-state";
@@ -69,6 +70,20 @@ export function useActionResources(
     ]);
   }, [readLinks, commitLinks]);
 
+  const renameResource = useCallback(
+    (resourceId: number, title: string) => {
+      const next = title.trim();
+      if (!next) return;
+      const current = readResources().find((item) => item.id === resourceId);
+      if (!current || current.title === next) return;
+      commitResources(
+        readResources().map((item) => (item.id === resourceId ? { ...item, title: next } : item)),
+      );
+      void queue.enqueue(() => renameProjectResource(resourceId, next));
+    },
+    [readResources, commitResources, queue],
+  );
+
   const waitForWrites = useCallback(() => queue.idle(), [queue]);
 
   return {
@@ -78,6 +93,7 @@ export function useActionResources(
     unlinkResource,
     createAndAttach,
     replaceLinks,
+    renameResource,
     waitForWrites,
   };
 }

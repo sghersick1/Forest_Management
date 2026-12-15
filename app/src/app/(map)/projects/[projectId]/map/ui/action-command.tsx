@@ -155,7 +155,7 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
                 type="button"
                 disabled={creating}
                 onClick={() => void addAction()}
-                className="template-body-small flex h-7 cursor-pointer items-center gap-1.5 rounded-[100px] bg-[#F2C94C] px-3 text-white mt-3 transition-[background-color,transform] duration-200 ease-in-out hover:bg-[color-mix(in_srgb,#F2C94C_85%,black)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary disabled:cursor-default disabled:opacity-50"
+                className="template-body-small flex h-7 cursor-pointer items-center gap-1.5 rounded-[100px] bg-map-action-linked px-3 text-white mt-3 transition-[background-color,transform] duration-200 ease-in-out hover:bg-[color-mix(in_srgb,var(--map-action-linked)_85%,black)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary disabled:cursor-default disabled:opacity-50"
               >
                 Add action
               </button>

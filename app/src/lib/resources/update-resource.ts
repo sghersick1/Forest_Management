@@ -12,6 +12,7 @@ import {
 } from "@/lib/resources/action-resources";
 import {
   createAndLinkResource as writeResourceAndLink,
+  renameResource as writeRenameResource,
   type ProjectResource,
 } from "@/lib/resources/resources";
 
@@ -40,4 +41,12 @@ export async function createAndLinkProjectResource(
 ): Promise<ProjectResource> {
   const supabase = await createClient();
   return writeResourceAndLink(projectId, actionId, input, supabase);
+}
+
+export async function renameProjectResource(
+  resourceId: number,
+  title: string,
+): Promise<string> {
+  const supabase = await createClient();
+  return writeRenameResource(resourceId, title, supabase);
 }
