@@ -39,6 +39,21 @@ export function polygonFillColor(
   return drawing ? paint.polygon : paint.muted;
 }
 
+// Above finished polygons (10) and below TerraDraw's point handles (20 and up).
+const openRingZIndex = 15;
+
+// TerraDraw sorts equal zIndex features by update order, which hides the open ring
+// under finished polygons. A higher zIndex keeps the open ring on top of their borders.
+class OpenRingOnTopPolygonMode extends TerraDrawPolygonMode {
+  styleFeature(feature: Parameters<TerraDrawPolygonMode["styleFeature"]>[0]) {
+    const style = super.styleFeature(feature);
+    if (feature.geometry.type === "Polygon" && feature.properties.currentlyDrawing === true) {
+      style.zIndex = openRingZIndex;
+    }
+    return style;
+  }
+}
+
 // Polygon, select, and render modes with the current paint and reshape state.
 export function createDrawModes(
   paint: MapPaint,
@@ -48,7 +63,7 @@ export function createDrawModes(
   },
 ) {
   return [
-    new TerraDrawPolygonMode({
+    new OpenRingOnTopPolygonMode({
       pointerDistance,
       snapping: {
         toLine: true,

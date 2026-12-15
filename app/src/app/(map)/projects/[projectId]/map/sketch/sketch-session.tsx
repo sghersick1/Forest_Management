@@ -279,6 +279,7 @@ export function SketchSession({
     draw.on("finish", onFinish);
     draw.on("change", onChange);
 
+
     // Updates the tooltip and the polygon under the pointer.
     const onPointerMove = (event: PointerEvent) => {
       const point = containerPoint(host, event);
