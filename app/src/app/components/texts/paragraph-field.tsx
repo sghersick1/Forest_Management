@@ -7,6 +7,7 @@
  */
 
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { keepMapSelection, textFieldChange, type TextFieldChange } from "@/app/components/texts/text-field-change";
 
 const fieldClassName =
@@ -76,8 +77,10 @@ export function ParagraphField({
         onFocus={() => {
           if (editing) return;
           canceling.current = false;
-          setDraft(value);
-          setEditing(true);
+          flushSync(() => {
+            setDraft(value);
+            setEditing(true);
+          });
         }}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={commit}

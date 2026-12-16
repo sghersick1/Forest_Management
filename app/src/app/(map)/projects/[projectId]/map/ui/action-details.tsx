@@ -209,11 +209,17 @@ export function ActionDetails({
                 event.stopPropagation();
                 keepMapSelection();
                 cancelTitle.current = true;
-              } else if (event.key !== "Enter") {
+                event.preventDefault();
+                event.currentTarget.blur();
                 return;
               }
+              if (event.key !== "Enter") return;
               event.preventDefault();
               event.currentTarget.blur();
+              const description = event.currentTarget.parentElement?.querySelector<HTMLTextAreaElement>('textarea[aria-label="Description"]');
+              if (!description) return;
+              description.focus();
+              description.setSelectionRange(0, 0);
             }}
             className={`${titleClass} resize-none overflow-hidden border-0 bg-transparent p-0 text-text-primary outline-none placeholder:text-text-tertiary field-sizing-content`}
           />
