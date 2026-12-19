@@ -1,11 +1,50 @@
-.env
-
 # Local agent skills. Each machine installs its own copy.
 .agents/
 skills-lock.json
-.next
-.cursor
+
+# dependencies
 node_modules
-package-lock.json
-.vercel
+.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+coverage
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# next.js
+.next/
+out/
+
+# production
+build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files
 .env*
+
+# vercel
+.vercel
+
+# editor
+.cursor
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
