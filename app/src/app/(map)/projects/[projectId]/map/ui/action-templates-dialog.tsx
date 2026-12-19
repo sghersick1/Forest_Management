@@ -17,17 +17,17 @@ import {
   createProjectActionTemplate,
   deleteProjectActionTemplate,
   listProjectActionTemplates,
-} from "@/lib/actions/update-action-template";
+} from "@/app/lib/actions/update-action-template";
 import {
   actionCanBecomeTemplate,
   filterTemplatesBySearch,
   formatTemplateDate,
   mergeLoadedTemplates,
-} from "@/lib/actions/action-template";
-import type { ActionTemplateRecord } from "@/lib/actions/action-templates";
-import type { ProjectAction } from "@/lib/actions/actions";
-import { actionTitleForEditor } from "@/lib/actions/action-title";
-import { linkedResourceIds } from "@/lib/resources/action-resource-links";
+} from "@/app/lib/actions/action-template";
+import type { ActionTemplateRecord } from "@/app/lib/actions/action-templates";
+import type { ProjectAction } from "@/app/lib/actions/actions";
+import { actionTitleForEditor } from "@/app/lib/actions/action-title";
+import { linkedResourceIds } from "@/app/lib/resources/action-resource-links";
 import { useMap } from "../state/map-context";
 
 export function ActionTemplatesDialog({

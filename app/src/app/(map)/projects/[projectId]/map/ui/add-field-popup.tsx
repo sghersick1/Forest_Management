@@ -2,8 +2,8 @@ import Image from "next/image";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { PopupContainer } from "@/app/components/popup/popup";
-import { createStandAttribute } from "@/lib/maps/stand-document-actions";
-import { isStandAttributeNameTaken } from "@/lib/maps/stand-documents";
+import { createStandAttribute } from "@/app/lib/maps/stand-document-actions";
+import { isStandAttributeNameTaken } from "@/app/lib/maps/stand-documents";
 import { trackBesideSidebar } from "./sidebar-popup-position";
 import { ToolTip, useToolTip } from "./tool-tip";
 

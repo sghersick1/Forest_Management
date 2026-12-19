@@ -7,9 +7,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { LngLatBounds, type Map as MapLibreMap } from "maplibre-gl";
-import type { MapPolygon } from "@/lib/maps/map-features";
+import type { MapPolygon } from "@/app/lib/maps/map-features";
 import { Map } from "@/app/components/map/map";
-import { updateMapCamera } from "@/lib/maps/map-actions";
+import { updateMapCamera } from "@/app/lib/maps/map-actions";
 import { useLatest } from "@/app/hooks/use-latest";
 import { useMap } from "../state/map-context";
 import { SketchSession } from "../sketch/sketch-session";

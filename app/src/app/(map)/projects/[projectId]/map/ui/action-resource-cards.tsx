@@ -7,10 +7,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import {
   linkedResourceIds,
-} from "@/lib/resources/action-resource-links";
-import { isResourceUrl } from "@/lib/resources/resource-url";
-import { visibleActionResources } from "@/lib/resources/resource-visibility";
-import type { ProjectResource } from "@/lib/resources/resources";
+} from "@/app/lib/resources/action-resource-links";
+import { isResourceUrl } from "@/app/lib/resources/resource-url";
+import { visibleActionResources } from "@/app/lib/resources/resource-visibility";
+import type { ProjectResource } from "@/app/lib/resources/resources";
 import { useMap } from "../state/map-context";
 import { ResourceOptionsMenu } from "./resource-options-menu";
 

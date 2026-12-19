@@ -1,4 +1,4 @@
-import { basemapStyle } from "@/lib/map/basemap-style";
+import { basemapStyle } from "@/app/lib/map/basemap-style";
 
 export async function GET() {
   try {

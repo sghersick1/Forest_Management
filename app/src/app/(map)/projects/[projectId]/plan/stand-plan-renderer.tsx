@@ -3,7 +3,7 @@
 import { Fragment, createContext, useContext, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { ParagraphField } from "@/app/components/texts/paragraph-field";
 import { keepMapSelection, type TextFieldChange } from "@/app/components/texts/text-field-change";
-import { standAttributeHeadingText } from "@/lib/maps/stand-documents";
+import { standAttributeHeadingText } from "@/app/lib/maps/stand-documents";
 import { documentEntries, editableParagraphText, headingLevel, isDocumentBlock, type DocumentBlock } from "./stand-document-blocks";
 import "./stand-plan-renderer.css";
 

@@ -9,14 +9,14 @@ import {
   linksAfterAttach,
   linksAfterUnlink,
   type ActionResourceLink,
-} from "@/lib/resources/action-resource-links";
-import type { ProjectResource } from "@/lib/resources/resources";
+} from "@/app/lib/resources/action-resource-links";
+import type { ProjectResource } from "@/app/lib/resources/resources";
 import {
   createAndLinkProjectResource,
   linkProjectActionResource,
   renameProjectResource,
   unlinkProjectActionResource,
-} from "@/lib/resources/update-resource";
+} from "@/app/lib/resources/update-resource";
 import { useLatestState } from "./use-latest-state";
 import { useWriteQueue } from "./write-queue";
 

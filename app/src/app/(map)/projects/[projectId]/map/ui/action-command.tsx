@@ -8,7 +8,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { PopupContainer, PopupDivider, popupRowClassName } from "@/app/components/popup/popup";
-import { ACTION_STATUSES, type ActionStatus } from "@/lib/actions/action-status";
+import { ACTION_STATUSES, type ActionStatus } from "@/app/lib/actions/action-status";
 import { adjacentVisibleActions } from "../logic/action-navigation";
 import { editedLabel } from "../logic/action-edited";
 import { useMap } from "../state/map-context";

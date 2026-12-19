@@ -7,9 +7,9 @@ import { createPortal } from "react-dom";
 import { Map } from "@/app/components/map/map";
 import { PopupContainer, popupRowClassName } from "@/app/components/popup/popup";
 import { editedLabel } from "@/app/(map)/projects/[projectId]/map/logic/action-edited";
-import { deleteProjectAction } from "@/lib/projects/delete-project";
-import { renameProjectTitle } from "@/lib/projects/rename-project";
-import { canEditProject, type ProjectMembership } from "@/lib/projects/projects";
+import { deleteProjectAction } from "@/app/lib/projects/delete-project";
+import { renameProjectTitle } from "@/app/lib/projects/rename-project";
+import { canEditProject, type ProjectMembership } from "@/app/lib/projects/projects";
 import { NewProjectButton } from "./new-project-button";
 
 export function ProjectBrowser({

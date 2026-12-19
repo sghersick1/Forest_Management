@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import type { ProjectAction } from "@/lib/actions/actions";
+import type { ProjectAction } from "@/app/lib/actions/actions";
 import { StandManagementActions } from "../actions/stand-management-actions";
-import type { MapFeature } from "@/lib/maps/map-features";
+import type { MapFeature } from "@/app/lib/maps/map-features";
 import { SentenceField } from "@/app/components/texts/sentence-field";
 import { polygonAcres, formatAcres } from "../map/logic/polygon-acres";
 import { StandDocumentContent } from "./stand-document-content";

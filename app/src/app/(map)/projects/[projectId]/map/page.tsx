@@ -4,9 +4,9 @@
  */
 
 import { Suspense } from "react";
-import type { MapFeature } from "@/lib/maps/map-features";
-import { requestedFeature, requireMapWorkspace } from "@/lib/maps/load-map-workspace";
-import { planMode } from "@/lib/flags";
+import type { MapFeature } from "@/app/lib/maps/map-features";
+import { requestedFeature, requireMapWorkspace } from "@/app/lib/maps/load-map-workspace";
+import { planMode } from "@/app/lib/flags";
 import { MapProvider } from "./state/map-context";
 import { MapTopBar } from "./ui/map-top-bar";
 import { MapStage } from "./ui/map-stage";

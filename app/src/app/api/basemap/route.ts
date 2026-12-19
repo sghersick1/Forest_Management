@@ -2,7 +2,7 @@ import {
   basemapTarget,
   fetchBasemap,
   hasSignedInSession,
-} from "@/lib/map/basemap-proxy";
+} from "@/app/lib/map/basemap-proxy";
 
 export async function GET(request: Request) {
   if (!(await hasSignedInSession())) {

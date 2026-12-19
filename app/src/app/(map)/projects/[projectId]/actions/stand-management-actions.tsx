@@ -1,4 +1,4 @@
-import type { ProjectAction } from "@/lib/actions/actions";
+import type { ProjectAction } from "@/app/lib/actions/actions";
 import { ActionDescription } from "./action-description";
 
 export function StandManagementActions({ actions, onOpenAction, onHoverAction }: {

@@ -1,6 +1,6 @@
 "use client";
 
-import { isResourceUrl } from "@/lib/resources/resource-url";
+import { isResourceUrl } from "@/app/lib/resources/resource-url";
 
 /*
  * Personal Resources library popup for the open action.
@@ -15,7 +15,7 @@ import { PopupContainer, PopupDivider } from "@/app/components/popup/popup";
 import {
   filterLibraryBySearch,
   libraryItemsWithAttached,
-} from "@/lib/resources/action-resource-links";
+} from "@/app/lib/resources/action-resource-links";
 import { useMap } from "../state/map-context";
 import { POPUP_OVERLAP, placeBesideSidebar, trackBesideSidebar } from "./sidebar-popup-position";
 

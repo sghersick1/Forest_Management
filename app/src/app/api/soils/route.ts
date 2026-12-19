@@ -1,5 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
-import { SoilBoundsError, soilFeatures } from "@/lib/soils/soils";
+import { createClient } from "@/app/lib/supabase/server";
+import { SoilBoundsError, soilFeatures } from "@/app/lib/soils/soils";
 
 export async function POST(request: Request) {
   if (!(await signedIn())) {

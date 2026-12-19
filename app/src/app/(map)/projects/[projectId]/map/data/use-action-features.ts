@@ -9,11 +9,11 @@ import { useCallback } from "react";
 import {
   linksAfterToggle,
   type ActionFeatureLink,
-} from "@/lib/actions/action-feature-links";
+} from "@/app/lib/actions/action-feature-links";
 import {
   linkProjectActionFeature,
   unlinkProjectActionFeature,
-} from "@/lib/actions/update-action";
+} from "@/app/lib/actions/update-action";
 import { useLatestState } from "./use-latest-state";
 import { useWriteQueue } from "./write-queue";
 

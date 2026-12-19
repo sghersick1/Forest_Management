@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { renameProjectTitle } from "@/lib/projects/rename-project";
+import { renameProjectTitle } from "@/app/lib/projects/rename-project";
 import { isTypingTarget } from "../sketch/events/keyboard";
 import { ToolTip, useToolTip } from "./tool-tip";
 import { ShareDialog } from "@/app/components/header/share-dialog";

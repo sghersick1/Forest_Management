@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { getProjectsForUser } from "@/lib/projects/projects";
-import { createClient } from "@/lib/supabase/server";
+import { getProjectsForUser } from "@/app/lib/projects/projects";
+import { createClient } from "@/app/lib/supabase/server";
 import { ProjectBrowser } from "./project-browser";
 import { ProjectTabs } from "./project-tabs";
 

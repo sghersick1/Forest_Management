@@ -14,7 +14,7 @@ import {
   ACTION_STATUSES,
   actionStatusLabel,
   type ActionStatus,
-} from "@/lib/actions/action-status";
+} from "@/app/lib/actions/action-status";
 
 function ActionStatusIcon({ status }: { status: ActionStatus }) {
   return <Image src={`/icons/map/action-status-${status}.svg`} alt="" width={16} height={16} className="shrink-0" />;

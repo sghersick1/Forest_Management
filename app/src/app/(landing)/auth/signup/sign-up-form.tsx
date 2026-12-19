@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { signUp, type SignUpState } from "@/lib/auth/signup";
+import { signUp, type SignUpState } from "@/app/lib/auth/signup";
 
 const initialState: SignUpState = { error: null };
 const fieldClass =

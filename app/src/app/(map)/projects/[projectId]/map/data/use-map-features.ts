@@ -14,7 +14,7 @@ import {
   renameMapFeature,
   describeMapFeature,
   updateMapFeature,
-} from "@/lib/maps/map-actions";
+} from "@/app/lib/maps/map-actions";
 import {
   featureIdList,
   listAfter,

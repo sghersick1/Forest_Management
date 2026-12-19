@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { ProjectAction } from "@/lib/actions/actions";
-import { linkedFeatureIds, type ActionFeatureLink } from "@/lib/actions/action-feature-links";
+import type { ProjectAction } from "@/app/lib/actions/actions";
+import { linkedFeatureIds, type ActionFeatureLink } from "@/app/lib/actions/action-feature-links";
 import { ActionDescriptionField } from "../actions/action-description";
 import { AssociatedStands, type StandOption } from "../actions/associated-stands";
 import { SentenceField } from "@/app/components/texts/sentence-field";

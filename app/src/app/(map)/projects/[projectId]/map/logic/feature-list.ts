@@ -4,7 +4,7 @@
  */
 
 import type { GeoJSONStoreFeatures } from "terra-draw";
-import { parseMapFeatures, type MapFeature } from "@/lib/maps/map-features";
+import { parseMapFeatures, type MapFeature } from "@/app/lib/maps/map-features";
 
 export type FeatureChange =
   | { type: "insert"; feature: GeoJSONStoreFeatures }

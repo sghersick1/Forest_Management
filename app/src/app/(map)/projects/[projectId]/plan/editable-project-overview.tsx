@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { ProjectOverviewFieldKey } from "@/lib/projects/update-project-overview";
+import type { ProjectOverviewFieldKey } from "@/app/lib/projects/update-project-overview";
 
 export type OverviewField = {
   key: ProjectOverviewFieldKey;

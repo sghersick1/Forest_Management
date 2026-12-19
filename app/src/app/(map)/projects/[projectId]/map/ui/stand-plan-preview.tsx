@@ -13,9 +13,9 @@ import {
   renameStandAttributeContent,
   standAttributeNames,
   type StandDocument,
-} from "@/lib/maps/stand-documents";
-import { saveStandDocument } from "@/lib/maps/stand-document-actions";
-import { createClient } from "@/lib/supabase/client";
+} from "@/app/lib/maps/stand-documents";
+import { saveStandDocument } from "@/app/lib/maps/stand-document-actions";
+import { createClient } from "@/app/lib/supabase/client";
 import type { TextFieldChange } from "@/app/components/texts/text-field-change";
 import { useWriteQueue } from "../data/write-queue";
 import { useMap } from "../state/map-context";

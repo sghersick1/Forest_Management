@@ -1,11 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { actionsForStand, type ActionFeatureLink } from "@/lib/actions/action-feature-links";
-import type { ProjectAction } from "@/lib/actions/actions";
-import type { MapFeature } from "@/lib/maps/map-features";
-import type { ProjectOverviewFieldKey } from "@/lib/projects/update-project-overview";
-import type { ProjectDocumentSection } from "@/lib/projects/project-document-sections";
+import { actionsForStand, type ActionFeatureLink } from "@/app/lib/actions/action-feature-links";
+import type { ProjectAction } from "@/app/lib/actions/actions";
+import type { MapFeature } from "@/app/lib/maps/map-features";
+import type { ProjectOverviewFieldKey } from "@/app/lib/projects/update-project-overview";
+import type { ProjectDocumentSection } from "@/app/lib/projects/project-document-sections";
 import { formatAcres, polygonAcres } from "../map/logic/polygon-acres";
 import { PlanBlockEditor, StandDocumentContent } from "./stand-document-content";
 import { EditableProjectOverview, type OverviewField } from "./editable-project-overview";

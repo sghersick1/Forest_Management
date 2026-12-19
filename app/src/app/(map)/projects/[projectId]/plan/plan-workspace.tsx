@@ -3,18 +3,18 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { ProjectAction } from "@/lib/actions/actions";
-import type { MapFeature } from "@/lib/maps/map-features";
-import { renameMapFeature } from "@/lib/maps/map-actions";
-import { actionsForStand, type ActionFeatureLink } from "@/lib/actions/action-feature-links";
+import type { ProjectAction } from "@/app/lib/actions/actions";
+import type { MapFeature } from "@/app/lib/maps/map-features";
+import { renameMapFeature } from "@/app/lib/maps/map-actions";
+import { actionsForStand, type ActionFeatureLink } from "@/app/lib/actions/action-feature-links";
 import { useActionFeatures } from "../map/data/use-action-features";
 import { useMapActions } from "../map/data/use-map-actions";
 import {
   createProjectDocumentSection,
   updateProjectDocumentSection,
   type ProjectDocumentSection,
-} from "@/lib/projects/project-document-sections";
-import { updateProjectOverviewField, type ProjectOverviewFieldKey } from "@/lib/projects/update-project-overview";
+} from "@/app/lib/projects/project-document-sections";
+import { updateProjectOverviewField, type ProjectOverviewFieldKey } from "@/app/lib/projects/update-project-overview";
 import { FullProjectDocument } from "./full-project-document";
 import { EditableProjectOverview, type OverviewField } from "./editable-project-overview";
 import { ProjectDocumentSectionEditor } from "./project-document-section-editor";
@@ -22,7 +22,7 @@ import { ProjectActionEditor } from "./project-action-editor";
 
 import { StandEditor } from "./stand-editor";
 import { createPlanSaveQueue, type DocumentKey } from "./plan-save-queue";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@/app/lib/supabase/client";
 import { SaveErrorNotice, useSaveError } from "@/app/components/save-error/save-error";
 import "./plan-workspace.css";
 

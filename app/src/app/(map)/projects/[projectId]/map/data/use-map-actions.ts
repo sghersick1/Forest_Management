@@ -6,9 +6,9 @@
  */
 
 import { useCallback } from "react";
-import type { ProjectAction } from "@/lib/actions/actions";
-import type { ActionStatus } from "@/lib/actions/action-status";
-import { deleteProjectAction, createProjectAction, describeProjectAction, renameProjectAction, statusProjectAction } from "@/lib/actions/update-action";
+import type { ProjectAction } from "@/app/lib/actions/actions";
+import type { ActionStatus } from "@/app/lib/actions/action-status";
+import { deleteProjectAction, createProjectAction, describeProjectAction, renameProjectAction, statusProjectAction } from "@/app/lib/actions/update-action";
 import { useLatestState } from "./use-latest-state";
 import { useWriteQueue } from "./write-queue";
 

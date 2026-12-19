@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getAccount, type Account } from "@/lib/auth/user-account";
+import { getAccount, type Account } from "@/app/lib/auth/user-account";
 import { AccountMenu } from "@/app/components/header/account-menu";
 import { LogoPlaceholder } from "@/app/components/header/logo-placeholder";
 import { ShareButton } from "@/app/components/header/share-button";

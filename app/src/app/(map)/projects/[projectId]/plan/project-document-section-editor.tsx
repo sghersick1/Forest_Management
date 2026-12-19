@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { ProjectDocumentSection } from "@/lib/projects/project-document-sections";
-import { updateProjectDocumentSection } from "@/lib/projects/project-document-sections";
+import type { ProjectDocumentSection } from "@/app/lib/projects/project-document-sections";
+import { updateProjectDocumentSection } from "@/app/lib/projects/project-document-sections";
 import { SentenceField } from "@/app/components/texts/sentence-field";
 import { PlanBlockEditor } from "./stand-document-content";
 

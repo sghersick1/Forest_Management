@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { signOut } from "@/lib/auth/signout";
+import { signOut } from "@/app/lib/auth/signout";
 
 export function AccountMenu({ name }: { name: string }) {
   const [open, setOpen] = useState(false);

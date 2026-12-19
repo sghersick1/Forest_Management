@@ -9,7 +9,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ParagraphField } from "@/app/components/texts/paragraph-field";
 import { keepMapSelection } from "@/app/components/texts/text-field-change";
-import { actionTitleForEditor, actionTitleRename } from "@/lib/actions/action-title";
+import { actionTitleForEditor, actionTitleRename } from "@/app/lib/actions/action-title";
 import { useLatest } from "@/app/hooks/use-latest";
 import { useMap } from "../state/map-context";
 import { useActionEdits } from "../state/action-edits";
@@ -20,7 +20,7 @@ import { clickLeavesLinkMode } from "./link-mode-click";
 import { ActionFeatures } from "./action-features";
 import { ToolTip, useToolTip } from "./tool-tip";
 import { ActionTemplatesDialog } from "./action-templates-dialog";
-import { unsyncProjectAction } from "@/lib/actions/update-action-template";
+import { unsyncProjectAction } from "@/app/lib/actions/update-action-template";
 
 const toolButtonClass =
   "flex size-6 shrink-0 items-center justify-center rounded-full text-text-tertiary focus-visible:outline-offset-2 focus-visible:outline-2 focus-visible:outline-border-selected";

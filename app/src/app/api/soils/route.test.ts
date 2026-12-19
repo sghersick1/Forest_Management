@@ -9,7 +9,7 @@ const { getClaims } = vi.hoisted(() => ({
   getClaims: vi.fn(),
 }));
 
-vi.mock("@/lib/supabase/server", () => ({
+vi.mock("@/app/lib/supabase/server", () => ({
   createClient: vi.fn(async () => ({
     auth: { getClaims },
   })),

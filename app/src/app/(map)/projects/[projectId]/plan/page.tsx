@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { requestedFeature, requirePlanWorkspace } from "@/lib/maps/load-map-workspace";
+import { requestedFeature, requirePlanWorkspace } from "@/app/lib/maps/load-map-workspace";
 import { PlanWorkspace } from "./plan-workspace";
 
 export default function PlanPage({

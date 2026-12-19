@@ -2,15 +2,15 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { PopupContainer } from "@/app/components/popup/popup";
-import { inviteToProject } from "@/lib/projects/invite-to-project";
-import { loadProjectMembers } from "@/lib/projects/load-project-members";
-import { loadProjectTitle } from "@/lib/projects/load-project-title";
+import { inviteToProject } from "@/app/lib/projects/invite-to-project";
+import { loadProjectMembers } from "@/app/lib/projects/load-project-members";
+import { loadProjectTitle } from "@/app/lib/projects/load-project-title";
 import {
   canChangeMemberRole,
   memberLabel,
   type ProjectMember,
-} from "@/lib/projects/project-members";
-import type { ProjectRole } from "@/lib/projects/projects";
+} from "@/app/lib/projects/project-members";
+import type { ProjectRole } from "@/app/lib/projects/projects";
 
 const roleLabel: Record<ProjectRole, string> = {
   owner: "owner",

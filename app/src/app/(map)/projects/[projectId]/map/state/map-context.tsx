@@ -7,11 +7,11 @@
 
 import { createContext, useContext, useRef, useState } from "react";
 import type { GeoJSONStoreFeatures } from "terra-draw";
-import type { ProjectAction } from "@/lib/actions/actions";
-import type { ActionStatus } from "@/lib/actions/action-status";
-import { highlightedFeatureIds, linkedFeatureIds, type ActionFeatureLink } from "@/lib/actions/action-feature-links";
-import type { ActionResourceLink } from "@/lib/resources/action-resource-links";
-import type { ProjectResource } from "@/lib/resources/resources";
+import type { ProjectAction } from "@/app/lib/actions/actions";
+import type { ActionStatus } from "@/app/lib/actions/action-status";
+import { highlightedFeatureIds, linkedFeatureIds, type ActionFeatureLink } from "@/app/lib/actions/action-feature-links";
+import type { ActionResourceLink } from "@/app/lib/resources/action-resource-links";
+import type { ProjectResource } from "@/app/lib/resources/resources";
 import { SaveErrorNotice, useSaveError } from "@/app/components/save-error/save-error";
 import { keptHoverId, keptSelectedId, selectedForTool } from "../sketch/kinds/polygon/hit";
 import { useActionFeatures } from "../data/use-action-features";

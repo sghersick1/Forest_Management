@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useActionState } from "react";
-import { suggestAddresses } from "@/lib/map/suggest-address";
+import { suggestAddresses } from "@/app/lib/map/suggest-address";
 import {
   submitNewProject,
   type CreateProjectState,
-} from "@/lib/projects/create-project";
+} from "@/app/lib/projects/create-project";
 
 const initialState: CreateProjectState = { error: null };
 

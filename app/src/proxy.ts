@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isProjectChildPath } from "@/lib/auth/project-path";
+import { isProjectChildPath } from "@/app/lib/auth/project-path";
 
 function loginRedirect(request: NextRequest, session: NextResponse) {
   const loginUrl = request.nextUrl.clone();
