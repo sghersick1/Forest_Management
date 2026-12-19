@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { ProjectAction } from "@/app/lib/actions/actions";
 import { linkedFeatureIds, type ActionFeatureLink } from "@/app/lib/actions/action-feature-links";
 import { ActionDescriptionField } from "../actions/action-description";
-import { AssociatedStands, type StandOption } from "../actions/associated-stands";
+import { AssociatedFeatures, type FeatureOption } from "../actions/associated-features";
 import { SentenceField } from "@/app/components/texts/sentence-field";
 
 export function ProjectActionEditor({
@@ -12,7 +12,7 @@ export function ProjectActionEditor({
   canEdit,
   autoEdit,
   onEditFocus,
-  stands,
+  features,
   links,
   onLink,
   onRename,
@@ -22,9 +22,9 @@ export function ProjectActionEditor({
   canEdit: boolean;
   autoEdit: boolean;
   onEditFocus: () => void;
-  stands: StandOption[];
+  features: FeatureOption[];
   links: ActionFeatureLink[];
-  onLink: (id: number, standId: string, linked: boolean) => Promise<void>;
+  onLink: (id: number, featureId: string, linked: boolean) => Promise<void>;
   onRename: (id: number, name: string) => Promise<void>;
   onDescribe: (id: number, description: string) => Promise<void>;
 }) {
@@ -66,10 +66,10 @@ export function ProjectActionEditor({
           name={action.name}
           onSave={textEditable ? (description) => onDescribe(action.id, description) : undefined}
         />
-        <AssociatedStands
-          stands={stands}
-          selectedIds={linkedFeatureIds(links, action.id, stands.map((stand) => stand.id))}
-          onChange={canEdit ? (standId, linked) => onLink(action.id, standId, linked) : undefined}
+        <AssociatedFeatures
+          features={features}
+          selectedIds={linkedFeatureIds(links, action.id, features.map((feature) => feature.id))}
+          onChange={canEdit ? (featureId, linked) => onLink(action.id, featureId, linked) : undefined}
         />
       </div>
       {error ? <p role="alert" className="template-label-small mt-1 text-red-700">Could not save this action.</p> : null}

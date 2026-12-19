@@ -3,9 +3,9 @@
 import { Fragment, createContext, useContext, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { ParagraphField } from "@/app/components/texts/paragraph-field";
 import { keepMapSelection, type TextFieldChange } from "@/app/components/texts/text-field-change";
-import { standAttributeHeadingText } from "@/app/lib/maps/stand-documents";
-import { documentEntries, editableParagraphText, headingLevel, isDocumentBlock, type DocumentBlock } from "./stand-document-blocks";
-import "./stand-plan-renderer.css";
+import { featureAttributeHeadingText } from "@/app/lib/maps/feature-documents";
+import { documentEntries, editableParagraphText, headingLevel, isDocumentBlock, type DocumentBlock } from "./feature-document-blocks";
+import "./feature-plan-renderer.css";
 
 const fieldCardClassName =
   "shrink-0 rounded-[4px] border bg-surface-canvas px-2 py-1 outline-none";
@@ -36,7 +36,7 @@ export type AttributeActions = {
 const ParagraphEditContext = createContext<ParagraphEdit | null>(null);
 const AttributeActionsContext = createContext<AttributeActions | null>(null);
 
-export function StandPlanRenderer({
+export function FeaturePlanRenderer({
   blocks,
   collapsible = false,
   onParagraphEdit,
@@ -54,7 +54,7 @@ export function StandPlanRenderer({
         {collapsible ? (
           <Entries entries={entries} collapsible asFields />
         ) : (
-          <div className="stand-plan-text">
+          <div className="feature-plan-text">
             <Entries entries={entries} collapsible={false} />
           </div>
         )}
@@ -87,7 +87,7 @@ function Entries({ entries, collapsible, asFields = false }: {
         );
         index++;
       }
-      const list = <List className={type === "checkListItem" ? "stand-plan-checklist" : undefined}>{items}</List>;
+      const list = <List className={type === "checkListItem" ? "feature-plan-checklist" : undefined}>{items}</List>;
       output.push(asFields ? <FieldCard key={key}>{list}</FieldCard> : <Fragment key={key}>{list}</Fragment>);
       continue;
     }
@@ -130,7 +130,7 @@ function FieldCard({ heading, label, children }: { heading?: DocumentBlock; labe
   const actions = useContext(AttributeActionsContext);
   const renaming = heading && actions?.renaming === heading;
   const menuOpen = Boolean(heading && actions && actions.menuBlock === heading);
-  const name = heading ? standAttributeHeadingText(heading.content)?.trim() ?? "" : "";
+  const name = heading ? featureAttributeHeadingText(heading.content)?.trim() ?? "" : "";
 
   return (
     <div
@@ -155,7 +155,7 @@ function FieldCard({ heading, label, children }: { heading?: DocumentBlock; labe
       ) : label ? (
         <p className={attributeLabelClassName}>{label}</p>
       ) : null}
-      <div className="stand-plan-text stand-plan-field template-body-small text-text-primary">{children}</div>
+      <div className="feature-plan-text feature-plan-field template-body-small text-text-primary">{children}</div>
     </div>
   );
 }
@@ -238,7 +238,7 @@ function Nested({ block, collapsible, inList = false }: {
   const children = block.children?.filter(isDocumentBlock);
   if (!children?.length) return null;
   return (
-    <div className={inList ? undefined : "stand-plan-nested"}>
+    <div className={inList ? undefined : "feature-plan-nested"}>
       <Entries entries={documentEntries(children, collapsible)} collapsible={collapsible} />
     </div>
   );
@@ -319,7 +319,7 @@ function PlanTable({ content, style }: { content: unknown; style: CSSProperties 
   const headerRows = integer(table.headerRows) ?? 0;
   const headerCols = integer(table.headerCols) ?? 0;
   return (
-    <div className="stand-plan-table">
+    <div className="feature-plan-table">
       <table style={style}>
         <tbody>
           {table.rows.map((value, rowIndex) => {
@@ -394,7 +394,7 @@ function integer(value: unknown): number | undefined {
 function safeUrl(value: unknown, allowContactLinks = true) {
   if (typeof value !== "string" || !value.trim()) return;
   try {
-    const { protocol } = new URL(value, "https://stand-plan.invalid");
+    const { protocol } = new URL(value, "https://feature-plan.invalid");
     if (protocol === "http:" || protocol === "https:" ||
       (allowContactLinks && (protocol === "mailto:" || protocol === "tel:"))) return value;
   } catch {

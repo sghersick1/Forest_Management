@@ -1,37 +1,37 @@
 "use client";
 
 /*
- * Stand plan for the selected feature.
+ * Feature plan for the selected feature.
  * Loads once when a feature is selected. A browser refresh loads the latest saved plan.
  * Plain paragraphs edit inline like the description. Each edit saves the whole document.
  */
 
 import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import {
-  deleteStandAttributeContent,
-  getStandDocument,
-  renameStandAttributeContent,
-  standAttributeNames,
-  type StandDocument,
-} from "@/app/lib/maps/stand-documents";
-import { saveStandDocument } from "@/app/lib/maps/stand-document-actions";
+  deleteFeatureAttributeContent,
+  getFeatureDocument,
+  renameFeatureAttributeContent,
+  featureAttributeNames,
+  type FeatureDocument,
+} from "@/app/lib/maps/feature-documents";
+import { saveFeatureDocument } from "@/app/lib/maps/feature-document-actions";
 import { createClient } from "@/app/lib/supabase/client";
 import type { TextFieldChange } from "@/app/components/texts/text-field-change";
 import { useWriteQueue } from "../data/write-queue";
 import { useMap } from "../state/map-context";
-import { paragraphWithText, standPlanBlocks, type DocumentBlock } from "../../plan/stand-document-blocks";
-import { StandPlanRenderer } from "../../plan/stand-plan-renderer";
+import { paragraphWithText, featurePlanBlocks, type DocumentBlock } from "../../plan/feature-document-blocks";
+import { FeaturePlanRenderer } from "../../plan/feature-plan-renderer";
 import { AttributeOptionsMenu } from "./attribute-options-menu";
 
-export function StandPlanPreview({ projectId, standId, description, applyStandDocument, onAttributeNames }: {
+export function FeaturePlanPreview({ projectId, featureId, description, applyFeatureDocument, onAttributeNames }: {
   projectId: number;
-  standId: string;
+  featureId: string;
   description: string;
-  applyStandDocument: RefObject<(content: unknown[]) => void>;
+  applyFeatureDocument: RefObject<(content: unknown[]) => void>;
   onAttributeNames: (names: string[]) => void;
 }) {
   const { canEdit, reportSaveError } = useMap();
-  const [saved, setSaved] = useState<StandDocument | null>(null);
+  const [saved, setSaved] = useState<FeatureDocument | null>(null);
   const [failed, setFailed] = useState(false);
   const [menu, setMenu] = useState<{ block: DocumentBlock; x: number; y: number } | null>(null);
   const [renaming, setRenaming] = useState<DocumentBlock | null>(null);
@@ -42,7 +42,7 @@ export function StandPlanPreview({ projectId, standId, description, applyStandDo
     const controller = new AbortController();
     const id = ++loadId.current;
 
-    getStandDocument(projectId, standId, createClient(), controller.signal).then(
+    getFeatureDocument(projectId, featureId, createClient(), controller.signal).then(
       (document) => {
         if (!controller.signal.aborted && id === loadId.current) setSaved(document);
       },
@@ -52,38 +52,38 @@ export function StandPlanPreview({ projectId, standId, description, applyStandDo
     );
 
     return () => controller.abort();
-  }, [projectId, standId]);
+  }, [projectId, featureId]);
 
   // A new attribute is already saved. Show that document, and drop a load that started earlier.
   useEffect(() => {
-    applyStandDocument.current = (content) => {
+    applyFeatureDocument.current = (content) => {
       loadId.current += 1;
       setFailed(false);
       setSaved({
         projectId,
-        mapFeatureId: standId,
+        mapFeatureId: featureId,
         content,
         editedAt: new Date().toISOString(),
       });
     };
     return () => {
-      applyStandDocument.current = () => {};
+      applyFeatureDocument.current = () => {};
     };
-  }, [applyStandDocument, projectId, standId]);
+  }, [applyFeatureDocument, projectId, featureId]);
 
   useEffect(() => {
-    onAttributeNames(standAttributeNames(saved?.content ?? []));
+    onAttributeNames(featureAttributeNames(saved?.content ?? []));
   }, [onAttributeNames, saved]);
 
   useEffect(() => {
     setMenu(null);
     setRenaming(null);
-  }, [standId]);
+  }, [featureId]);
 
   function writeContent(content: unknown[]) {
     if (!saved) return;
     setSaved({ ...saved, content, editedAt: new Date().toISOString() });
-    void queue.enqueue(() => saveStandDocument(projectId, standId, content));
+    void queue.enqueue(() => saveFeatureDocument(projectId, featureId, content));
   }
 
   // Shows the edit at once, then queues one save of the whole document.
@@ -109,7 +109,7 @@ export function StandPlanPreview({ projectId, standId, description, applyStandDo
       return;
     }
     try {
-      writeContent(renameStandAttributeContent(saved.content, index, name));
+      writeContent(renameFeatureAttributeContent(saved.content, index, name));
     } catch {
       // Blank or taken names keep the current heading.
     }
@@ -121,24 +121,24 @@ export function StandPlanPreview({ projectId, standId, description, applyStandDo
     const index = saved.content.indexOf(block);
     if (index < 0) return;
     try {
-      writeContent(deleteStandAttributeContent(saved.content, index));
+      writeContent(deleteFeatureAttributeContent(saved.content, index));
     } catch {
       return;
     }
     if (renaming === block) setRenaming(null);
   }
 
-  const blocks = saved ? standPlanBlocks(saved.content, description) : [];
+  const blocks = saved ? featurePlanBlocks(saved.content, description) : [];
   return (
     <>
       {blocks.length ? (
         <section
-          aria-label="Stand plan sections"
+          aria-label="Feature plan sections"
           className="contents"
           onKeyDown={(event) => event.stopPropagation()}
           onKeyUp={(event) => event.stopPropagation()}
         >
-          <StandPlanRenderer
+          <FeaturePlanRenderer
             blocks={blocks}
             collapsible
             onParagraphEdit={canEdit ? editParagraph : undefined}
@@ -152,7 +152,7 @@ export function StandPlanPreview({ projectId, standId, description, applyStandDo
           />
         </section>
       ) : null}
-      {failed ? <p role="status" className="template-body-small px-2 text-text-secondary">Could not load the stand plan.</p> : null}
+      {failed ? <p role="status" className="template-body-small px-2 text-text-secondary">Could not load the feature plan.</p> : null}
       {menu ? (
         <AttributeOptionsMenu
           x={menu.x}

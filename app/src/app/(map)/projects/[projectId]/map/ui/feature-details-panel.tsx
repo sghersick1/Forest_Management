@@ -44,7 +44,7 @@ export function FeatureDetailsPanel() {
 // A new card starts condensed. The height set by dragging stays through expand and collapse.
 function Card({ typeLabel, canEdit, onClose }: { typeLabel: string | null; canEdit: boolean; onClose: () => void }) {
   const tip = useToolTip();
-  const applyStandDocument = useRef<(content: unknown[]) => void>(() => {});
+  const applyFeatureDocument = useRef<(content: unknown[]) => void>(() => {});
   const [attributeNames, setAttributeNames] = useState<string[]>([]);
   const [expanded, setExpanded] = useState(false);
   const [height, setHeight] = useState(defaultHeight);
@@ -134,7 +134,7 @@ function Card({ typeLabel, canEdit, onClose }: { typeLabel: string | null; canEd
             <FeatureAddMenu
               className={iconButtonClassName}
               attributeNames={attributeNames}
-              onCreated={(content) => applyStandDocument.current(content)}
+              onCreated={(content) => applyFeatureDocument.current(content)}
               tipBind={tip.bind("add")}
             >
               <PanelIcon src="/icons/map/add-field.svg" size="size-6" />
@@ -160,7 +160,7 @@ function Card({ typeLabel, canEdit, onClose }: { typeLabel: string | null; canEd
           </button>
         </div>
       </div>
-      <FeatureDetails applyStandDocument={applyStandDocument} onAttributeNames={setAttributeNames} />
+      <FeatureDetails applyFeatureDocument={applyFeatureDocument} onAttributeNames={setAttributeNames} />
       {expanded ? null : (
         <div
           role="separator"

@@ -2,15 +2,15 @@ import Image from "next/image";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { PopupContainer } from "@/app/components/popup/popup";
-import { createStandAttribute } from "@/app/lib/maps/stand-document-actions";
-import { isStandAttributeNameTaken } from "@/app/lib/maps/stand-documents";
+import { createFeatureAttribute } from "@/app/lib/maps/feature-document-actions";
+import { isFeatureAttributeNameTaken } from "@/app/lib/maps/feature-documents";
 import { trackBesideSidebar } from "./sidebar-popup-position";
 import { ToolTip, useToolTip } from "./tool-tip";
 
-export function AddFieldPopup({ triggerRef, projectId, standId, attributeNames, onCreated, onClose }: {
+export function AddFieldPopup({ triggerRef, projectId, featureId, attributeNames, onCreated, onClose }: {
   triggerRef: RefObject<HTMLButtonElement | null>;
   projectId: number;
-  standId: string;
+  featureId: string;
   attributeNames: readonly string[];
   onCreated: (content: unknown[]) => void;
   onClose: () => void;
@@ -22,7 +22,7 @@ export function AddFieldPopup({ triggerRef, projectId, standId, attributeNames, 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
-  const nameTaken = isStandAttributeNameTaken(attributeNames, name);
+  const nameTaken = isFeatureAttributeNameTaken(attributeNames, name);
 
   useLayoutEffect(() => {
     const trigger = triggerRef.current;
@@ -56,7 +56,7 @@ export function AddFieldPopup({ triggerRef, projectId, standId, attributeNames, 
     setSaving(true);
     setError(null);
     try {
-      const content = await createStandAttribute(projectId, standId, label, value);
+      const content = await createFeatureAttribute(projectId, featureId, label, value);
       onCreated(content);
       close();
     } catch (cause) {

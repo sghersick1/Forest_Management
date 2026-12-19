@@ -120,8 +120,8 @@ describe("feature list", () => {
 
   it("renames one feature and leaves the geometry alone", () => {
     const current = named(feature(id), "Polygon 1");
-    const renamed = listAfter([current], { type: "rename", id, name: "North stand" });
-    expect(renamed).toEqual([named(feature(id), "North stand")]);
-    expect(listAfter(renamed ?? [], { type: "rename", id, name: "North stand" })).toBeNull();
+    const renamed = listAfter([current], { type: "rename", id, name: "North feature" });
+    expect(renamed).toEqual([named(feature(id), "North feature")]);
+    expect(listAfter(renamed ?? [], { type: "rename", id, name: "North feature" })).toBeNull();
   });
 });

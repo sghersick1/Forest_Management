@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { ProjectDocumentSection } from "@/app/lib/projects/project-document-sections";
 import { updateProjectDocumentSection } from "@/app/lib/projects/project-document-sections";
 import { SentenceField } from "@/app/components/texts/sentence-field";
-import { PlanBlockEditor } from "./stand-document-content";
+import { PlanBlockEditor } from "./feature-document-content";
 
 export function ProjectDocumentSectionEditor({
   projectId,

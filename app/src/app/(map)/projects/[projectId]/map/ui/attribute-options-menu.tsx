@@ -2,7 +2,7 @@
 
 /*
  * Right-click menu on a feature-details card.
- * Stand attributes can rename or delete. Title and description show the same rows disabled.
+ * Feature attributes can rename or delete. Title and description show the same rows disabled.
  */
 
 import { PopupMenu, PopupMenuItem } from "@/app/components/popup/popup-menu";

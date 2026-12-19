@@ -206,11 +206,11 @@ describe("renameProject", () => {
     const from = vi.fn().mockReturnValue({ update });
     const client = { from } as unknown as SupabaseClient;
 
-    await renameProject(9, "  North stand  ", client);
+    await renameProject(9, "  North feature  ", client);
 
     expect(from).toHaveBeenCalledWith("projects");
     expect(update).toHaveBeenCalledWith({
-      Title: "North stand",
+      Title: "North feature",
       edited_at: expect.any(String),
     });
     expect(eq).toHaveBeenCalledWith("id", 9);
@@ -235,7 +235,7 @@ describe("renameProject", () => {
     const from = vi.fn().mockReturnValue({ update });
     const client = { from } as unknown as SupabaseClient;
 
-    await expect(renameProject(9, "North stand", client)).rejects.toThrow(
+    await expect(renameProject(9, "North feature", client)).rejects.toThrow(
       "Could not rename the project.",
     );
   });

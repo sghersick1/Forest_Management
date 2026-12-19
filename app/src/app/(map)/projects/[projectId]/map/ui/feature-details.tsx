@@ -13,7 +13,7 @@ import { useFeatureEdits } from "../state/feature-edits";
 import { AttributeOptionsMenu } from "./attribute-options-menu";
 import { detailsThumb } from "./feature-details-thumb";
 import { FeatureName } from "./feature-name";
-import { StandPlanPreview } from "./stand-plan-preview";
+import { FeaturePlanPreview } from "./feature-plan-preview";
 
 const titleClassName =
   "template-body-small block w-full cursor-text break-words border-0 bg-transparent p-0 text-left whitespace-normal text-text-primary";
@@ -26,8 +26,8 @@ function attributeCardClass(selected: boolean) {
 }
 
 // Title and description for the selected polygon.
-export function FeatureDetails({ applyStandDocument, onAttributeNames }: {
-  applyStandDocument: RefObject<(content: unknown[]) => void>;
+export function FeatureDetails({ applyFeatureDocument, onAttributeNames }: {
+  applyFeatureDocument: RefObject<(content: unknown[]) => void>;
   onAttributeNames: (names: string[]) => void;
 }) {
   const {
@@ -90,12 +90,12 @@ export function FeatureDetails({ applyStandDocument, onAttributeNames }: {
             />
           </div>
           {feature.geometry.type === "Polygon" ? (
-            <StandPlanPreview
+            <FeaturePlanPreview
               key={selectedFeature}
               projectId={projectId}
-              standId={selectedFeature}
+              featureId={selectedFeature}
               description={description}
-              applyStandDocument={applyStandDocument}
+              applyFeatureDocument={applyFeatureDocument}
               onAttributeNames={onAttributeNames}
             />
           ) : null}

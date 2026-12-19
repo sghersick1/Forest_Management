@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import type { ProjectAction } from "@/app/lib/actions/actions";
 import type { MapFeature } from "@/app/lib/maps/map-features";
 import { renameMapFeature } from "@/app/lib/maps/map-actions";
-import { actionsForStand, type ActionFeatureLink } from "@/app/lib/actions/action-feature-links";
+import { actionsForFeature, type ActionFeatureLink } from "@/app/lib/actions/action-feature-links";
 import { useActionFeatures } from "../map/data/use-action-features";
 import { useMapActions } from "../map/data/use-map-actions";
 import {
@@ -20,7 +20,7 @@ import { EditableProjectOverview, type OverviewField } from "./editable-project-
 import { ProjectDocumentSectionEditor } from "./project-document-section-editor";
 import { ProjectActionEditor } from "./project-action-editor";
 
-import { StandEditor } from "./stand-editor";
+import { FeatureEditor } from "./feature-editor";
 import { createPlanSaveQueue, type DocumentKey } from "./plan-save-queue";
 import { createClient } from "@/app/lib/supabase/client";
 import { SaveErrorNotice, useSaveError } from "@/app/components/save-error/save-error";
@@ -53,8 +53,8 @@ export function PlanWorkspace({
 }) {
   const router = useRouter();
   const [activeId, setActiveId] = useState(selectedId);
-  const [activeSection, setActiveSection] = useState<"full" | "property" | "stand" | "actions" | "resources" | "section">(selectedId ? "stand" : "full");
-  const [standFeatures, setStandFeatures] = useState(features);
+  const [activeSection, setActiveSection] = useState<"full" | "property" | "feature" | "actions" | "resources" | "section">(selectedId ? "feature" : "full");
+  const [planFeatures, setPlanFeatures] = useState(features);
   const [sections, setSections] = useState(initialSections);
   const { saveFailed, reportSaveError, dismissSaveError } = useSaveError();
   const { actions: projectActions, renameAction, describeAction, createAction } = useMapActions(projectId, actions, reportSaveError);
@@ -75,14 +75,14 @@ export function PlanWorkspace({
         await updateProjectDocumentSection(projectId, id, { content });
         return;
       }
-      const { error } = await createClient().from("stand_documents").upsert(
+      const { error } = await createClient().from("feature_documents").upsert(
         { project_id: projectId, map_feature_id: id, content, edited_at: new Date().toISOString() },
         { onConflict: "project_id,map_feature_id" },
       );
       if (error) throw error;
     },
     Object.fromEntries([
-      ...features.map((feature) => [`stand:${feature.id}`, documents[feature.id]]),
+      ...features.map((feature) => [`feature:${feature.id}`, documents[feature.id]]),
       ...initialSections.map((section) => [`section:${section.id}`, section.content]),
     ]),
     draftUserId ? `forest-plan:${draftUserId}:${projectId}` : undefined,
@@ -105,18 +105,18 @@ export function PlanWorkspace({
     return () => window.removeEventListener("beforeunload", warn);
   }, [saveQueue, saveState.status]);
   const currentProjectTitle = propertyFields.find((field) => field.key === "title")?.value || "Untitled";
-  const active = standFeatures.find((feature) => feature.id === activeId) ?? null;
+  const active = planFeatures.find((feature) => feature.id === activeId) ?? null;
 
-  const renameStand = async (id: string, name: string) => {
-    const feature = standFeatures.find((item) => item.id === id);
-    if (!feature || standFeatures.some((item) => item.id !== id && item.name.toLowerCase() === name.toLowerCase())) {
+  const renameFeature = async (id: string, name: string) => {
+    const feature = planFeatures.find((item) => item.id === id);
+    if (!feature || planFeatures.some((item) => item.id !== id && item.name.toLowerCase() === name.toLowerCase())) {
       throw new Error("Feature names must be unique.");
     }
-    setStandFeatures((current) => current.map((item) => item.id === id ? { ...item, name } : item));
+    setPlanFeatures((current) => current.map((item) => item.id === id ? { ...item, name } : item));
     try {
       await renameMapFeature(projectId, id, name);
     } catch (error) {
-      setStandFeatures((current) => current.map((item) => item.id === id && item.name === name ? { ...item, name: feature.name } : item));
+      setPlanFeatures((current) => current.map((item) => item.id === id && item.name === name ? { ...item, name: feature.name } : item));
       throw error;
     }
   };
@@ -130,9 +130,9 @@ export function PlanWorkspace({
     return `${projectHref}/plan${search.size ? `?${search}` : ""}`;
   };
 
-  const selectStand = (id: string) => {
+  const selectFeature = (id: string) => {
     setActiveId(id);
-    setActiveSection("stand");
+    setActiveSection("feature");
     window.history.replaceState(null, "", planHref(id));
   };
 
@@ -223,9 +223,9 @@ export function PlanWorkspace({
               canEdit={canEdit}
               autoEdit={action.id === newActionId}
               onEditFocus={() => setNewActionId(null)}
-              stands={standFeatures}
+              features={planFeatures}
               links={links}
-              onLink={async (id, standId) => toggleLinkedFeature(id, standId)}
+              onLink={async (id, featureId) => toggleLinkedFeature(id, featureId)}
               onRename={async (id, name) => renameAction(id, name)}
               onDescribe={async (id, description) => describeAction(id, description)}
             />
@@ -235,12 +235,12 @@ export function PlanWorkspace({
     </>
   );
 
-  const heading = activeSection === "stand" ? active?.name
+  const heading = activeSection === "feature" ? active?.name
     : activeSection === "property" ? "Property Overview"
     : activeSection === "actions" ? "Management Actions"
     : activeSection === "resources" ? "Resources"
     : activeSection === "section" ? activeResource?.title : "Full document";
-  const crumbSection = activeSection === "stand" ? "Features" : activeSection === "section" ? "Resources" : "Management plan";
+  const crumbSection = activeSection === "feature" ? "Features" : activeSection === "section" ? "Resources" : "Management plan";
 
   return (
     <div className="plan-workspace relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
@@ -254,19 +254,19 @@ export function PlanWorkspace({
               Property Overview
             </button>
             <div className="template-label-small mt-3 mb-1 px-2 text-text-secondary">Features</div>
-            {standFeatures.map((feature) => (
+            {planFeatures.map((feature) => (
               <button
                 key={feature.id}
                 type="button"
-                onClick={() => selectStand(feature.id)}
-                aria-current={activeSection === "stand" && feature.id === activeId ? "page" : undefined}
-                className={navClass(activeSection === "stand" && feature.id === activeId, "flex items-center gap-2 pl-4")}
+                onClick={() => selectFeature(feature.id)}
+                aria-current={activeSection === "feature" && feature.id === activeId ? "page" : undefined}
+                className={navClass(activeSection === "feature" && feature.id === activeId, "flex items-center gap-2 pl-4")}
               >
                 <span aria-hidden="true" className="size-2.5 shrink-0 bg-surface-header [mask-image:url(/icons/map/pentagon.svg)] [mask-size:contain] [mask-repeat:no-repeat]" />
                 <span className="truncate">{feature.name}</span>
               </button>
             ))}
-            {standFeatures.length === 0 ? <p className="template-body-small px-2 py-1 text-text-secondary">No features yet</p> : null}
+            {planFeatures.length === 0 ? <p className="template-body-small px-2 py-1 text-text-secondary">No features yet</p> : null}
             <button type="button" onClick={() => setActiveSection("actions")} aria-current={activeSection === "actions" ? "page" : undefined} className={navClass(activeSection === "actions", "mt-3")}>Management Actions</button>
             <button type="button" onClick={() => setActiveSection("resources")} aria-current={activeSection === "resources" ? "page" : undefined} className={navClass(activeSection === "resources")}>Resources</button>
             {sections.map((section) => (
@@ -321,17 +321,17 @@ export function PlanWorkspace({
             <FullProjectDocument
               projectTitle={currentProjectTitle}
               overviewFields={propertyFields}
-              features={standFeatures}
-              documents={Object.fromEntries(standFeatures.map((feature) => [
-                feature.id, saveState.content[`stand:${feature.id}`] ?? documents[feature.id],
+              features={planFeatures}
+              documents={Object.fromEntries(planFeatures.map((feature) => [
+                feature.id, saveState.content[`feature:${feature.id}`] ?? documents[feature.id],
               ]))}
               actions={projectActions}
               links={links}
               actionEditors={actionEditors}
               sections={sections.map(sectionWithDraft)}
               canEdit={canEdit}
-              onSelectStand={selectStand}
-              onContentChange={(id, content) => changeDocument(`stand:${id}`, content)}
+              onSelectFeature={selectFeature}
+              onContentChange={(id, content) => changeDocument(`feature:${id}`, content)}
               onSectionContentChange={(id, content) => changeDocument(`section:${id}`, content)}
               onSaveOverviewField={saveOverviewField}
             />
@@ -376,14 +376,14 @@ export function PlanWorkspace({
               onContentChange={(content) => changeDocument(`section:${activeResource.id}`, content)}
             />
           ) : active ? (
-            <StandEditor
+            <FeatureEditor
               key={active.id}
               feature={active}
-              actions={actionsForStand(projectActions, links, active.id)}
-              initialContent={saveState.content[`stand:${active.id}`] ?? documents[active.id]}
+              actions={actionsForFeature(projectActions, links, active.id)}
+              initialContent={saveState.content[`feature:${active.id}`] ?? documents[active.id]}
               canEdit={canEdit}
-              onRename={renameStand}
-              onContentChange={(id, content) => changeDocument(`stand:${id}`, content)}
+              onRename={renameFeature}
+              onContentChange={(id, content) => changeDocument(`feature:${id}`, content)}
             />
           ) : (
             <div className="flex flex-1 items-center justify-center text-text-secondary">

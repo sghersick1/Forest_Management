@@ -1,4 +1,4 @@
-export type DocumentKey = `stand:${string}` | `section:${string}`;
+export type DocumentKey = `feature:${string}` | `section:${string}`;
 
 type Drafts = Partial<Record<DocumentKey, unknown[]>>;
 type SaveState = {

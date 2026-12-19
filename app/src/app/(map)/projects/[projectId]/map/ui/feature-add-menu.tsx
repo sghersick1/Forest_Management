@@ -68,7 +68,7 @@ export function FeatureAddMenu({ className, attributeNames, onCreated, tipBind, 
         <AddFieldPopup
           triggerRef={triggerRef}
           projectId={projectId}
-          standId={selectedFeature}
+          featureId={selectedFeature}
           attributeNames={attributeNames}
           onCreated={onCreated}
           onClose={() => setFieldOpen(false)}

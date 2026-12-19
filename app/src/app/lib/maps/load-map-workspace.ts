@@ -2,7 +2,7 @@
  * One load for the map route and one for the plan route.
  * Both share the same core: the user, project, map, role, actions, and action links.
  * Each route adds only what its screen shows, and every read runs in the same parallel batch.
- * The map adds resources and the account. The plan adds stand documents and document sections.
+ * The map adds resources and the account. The plan adds feature documents and document sections.
  * The role comes from this load, so a route must not read it again.
  */
 
@@ -14,7 +14,7 @@ import { getActionFeatures } from "@/app/lib/actions/action-features";
 import type { ActionFeatureLink } from "@/app/lib/actions/action-feature-links";
 import { getProjectActions, type ProjectAction } from "@/app/lib/actions/actions";
 import { getSessionAccount, type Account } from "@/app/lib/auth/user-account";
-import { getStandDocuments } from "@/app/lib/maps/stand-documents";
+import { getFeatureDocuments } from "@/app/lib/maps/feature-documents";
 import { getMap, type ProjectMap } from "@/app/lib/maps/maps";
 import type { MapFeature } from "@/app/lib/maps/map-features";
 import { getProjectDocumentSections, type ProjectDocumentSection } from "@/app/lib/projects/document-sections";
@@ -70,7 +70,7 @@ const loadMapExtras: ExtrasLoader<MapExtras> = async ({ projectId, supabase, ses
 
 const loadPlanExtras: ExtrasLoader<PlanExtras> = async ({ projectId, supabase }) => {
   const [documents, sections] = await Promise.all([
-    getStandDocuments(projectId, supabase),
+    getFeatureDocuments(projectId, supabase),
     getProjectDocumentSections(projectId, supabase),
   ]);
   return { documents, sections };

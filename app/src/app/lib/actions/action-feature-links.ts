@@ -54,11 +54,11 @@ export function linksAfterToggle(
 }
 
 // Actions linked to this feature, in the project's action order.
-export function actionsForStand<T extends { id: number }>(
+export function actionsForFeature<T extends { id: number }>(
   actions: readonly T[],
   links: readonly ActionFeatureLink[],
-  standId: string,
+  featureId: string,
 ): T[] {
-  const ids = new Set(links.filter((link) => link.featureId === standId).map((link) => link.actionId));
+  const ids = new Set(links.filter((link) => link.featureId === featureId).map((link) => link.actionId));
   return actions.filter((action) => ids.has(action.id));
 }

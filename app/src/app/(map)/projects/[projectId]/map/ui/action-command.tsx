@@ -76,7 +76,7 @@ export function ActionList({ featureId }: { featureId?: string } = {}) {
           Actions
         </p> : <div className="flex min-w-0 flex-1 items-center gap-1 rounded-[4px] bg-surface-canvas px-1 focus-within:outline-1 focus-within:outline-border-selected">
           <img src="/icons/map/search-outline.svg" alt="" width={20} height={20} />
-          <input aria-label="Search stand actions" placeholder="Search actions…" value={actionQuery} onChange={(event) => setActionQuery(event.target.value)} className="template-body-small min-w-0 flex-1 border-0 bg-transparent py-1 text-text-primary outline-none placeholder:text-text-tertiary" />
+          <input aria-label="Search feature actions" placeholder="Search actions…" value={actionQuery} onChange={(event) => setActionQuery(event.target.value)} className="template-body-small min-w-0 flex-1 border-0 bg-transparent py-1 text-text-primary outline-none placeholder:text-text-tertiary" />
         </div>}
         {selectedAction !== null ? (
           <div role="group" aria-label="Action navigation" className="ml-auto flex items-center gap-1">

@@ -1,6 +1,6 @@
 # Map
 
-A core functionality of our product is the [map](../../app/src/app/components/map/map.tsx). It provides foresters (project editors) the ability draw stands, select parcels, access soil data, and link attributes. It provides landowners (project viewers) the ability to view their property information in context.
+A core functionality of our product is the [map](../../app/src/app/components/map/map.tsx). It provides foresters (project editors) the ability draw features, select parcels, access soil data, and link attributes. It provides landowners (project viewers) the ability to view their property information in context.
 
 ## Tech stack
 

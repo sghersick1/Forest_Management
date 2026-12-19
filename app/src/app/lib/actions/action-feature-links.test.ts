@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { actionsForStand, highlightedFeatureIds, linkedFeatureIds, linksAfterToggle, type ActionFeatureLink } from "./action-feature-links";
+import { actionsForFeature, highlightedFeatureIds, linkedFeatureIds, linksAfterToggle, type ActionFeatureLink } from "./action-feature-links";
 
 const actionId = 8;
 const otherActionId = 9;
@@ -37,13 +37,13 @@ describe("action feature links", () => {
     expect(highlightedFeatureIds(links, null, null, [first])).toEqual([]);
   });
 
-  it("projects the same saved actions in project order onto each stand", () => {
+  it("projects the same saved actions in project order onto each feature", () => {
     const actions = [{ id: actionId, description: "First\n\n  - keep spacing" }, { id: otherActionId, description: "Second" }];
-    expect(actionsForStand(actions, links, first)).toEqual(actions);
-    expect(actionsForStand(actions, links, second)).toEqual([actions[0]]);
+    expect(actionsForFeature(actions, links, first)).toEqual(actions);
+    expect(actionsForFeature(actions, links, second)).toEqual([actions[0]]);
     const removed = linksAfterToggle(links, actionId, first);
-    expect(actionsForStand(actions, removed.links, first)).toEqual([actions[1]]);
-    expect(actionsForStand(actions, removed.links, second)).toEqual([actions[0]]);
+    expect(actionsForFeature(actions, removed.links, first)).toEqual([actions[1]]);
+    expect(actionsForFeature(actions, removed.links, second)).toEqual([actions[0]]);
   });
 
   it("links a feature, then unlinks it on the next toggle", () => {

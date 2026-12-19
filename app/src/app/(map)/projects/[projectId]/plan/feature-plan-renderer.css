@@ -1,0 +1,45 @@
+.feature-plan-text {
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.feature-plan-text :is(p, blockquote, pre, figure, ul, ol) { margin-block: 0.4em; }
+.feature-plan-text :is(p, summary, li, th, td, blockquote, figcaption) { white-space: pre-wrap; }
+.feature-plan-text :is(h1, h2, h3, h4, h5, h6) { margin-block: 0.75em 0.25em; font-weight: 700; }
+.feature-plan-text h1 { font-size: 1.4rem; }
+.feature-plan-text h2 { font-size: 1.1rem; }
+.feature-plan-text h3 { font-size: 1rem; }
+
+.feature-plan-text ul { list-style: disc; padding-inline-start: 1.35em; }
+.feature-plan-text ol { list-style: decimal; padding-inline-start: 1.35em; }
+.feature-plan-text .feature-plan-checklist { list-style: none; padding-inline-start: 0; }
+.feature-plan-nested { padding-inline-start: 1em; }
+
+.feature-plan-text summary { cursor: pointer; }
+.feature-plan-text a { color: var(--text-primary); text-decoration: underline; }
+.feature-plan-text blockquote { border-inline-start: 2px solid var(--border-map); padding-inline-start: 0.75em; }
+.feature-plan-text code { background: var(--surface-actions); }
+.feature-plan-text pre { overflow-x: auto; background: var(--surface-actions); padding: 0.5em; }
+.feature-plan-text :is(img, video, audio) { max-width: 100%; }
+.feature-plan-text figcaption { color: var(--text-secondary); font-size: 0.9em; }
+.feature-plan-table { overflow-x: auto; margin-block: 0.4em; }
+.feature-plan-table :is(th, td) { border: 1px solid var(--border-map); padding: 0.25em 0.5em; }
+.feature-plan-table th { font-weight: 600; }
+
+.feature-plan-text.feature-plan-field {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  letter-spacing: 0.4px;
+}
+.feature-plan-field :is(p, blockquote, pre, figure, ul, ol) { margin-block: 0; }
+.feature-plan-text.feature-plan-field :is(h1, h2, h3, h4, h5, h6) {
+  margin-block: 0.25rem 0;
+  font-size: 9px;
+  font-weight: 400;
+  line-height: 16px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}

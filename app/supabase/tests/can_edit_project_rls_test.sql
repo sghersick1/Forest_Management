@@ -107,7 +107,7 @@ VALUES
     'f1111111-1111-4111-8111-111111111111',
     current_setting('test.project_id')::bigint,
     '{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,0]]]}'::jsonb,
-    'Stand',
+    'Feature',
     ''
   ),
   (
@@ -193,7 +193,7 @@ SELECT throws_ok(
       'f3333333-3333-4333-8333-333333333333',
       current_setting('test.project_id')::bigint,
       '{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,0]]]}'::jsonb,
-      'Viewer stand'
+      'Viewer feature'
     )
   $$,
   '42501',
@@ -207,7 +207,7 @@ WHERE id = 'f1111111-1111-4111-8111-111111111111';
 
 SELECT is(
   (SELECT name FROM public.map_features WHERE id = 'f1111111-1111-4111-8111-111111111111'),
-  'Stand',
+  'Feature',
   'a viewer cannot rename a feature'
 );
 
@@ -327,12 +327,12 @@ SELECT is(
 );
 
 UPDATE public.map_features
-SET name = 'Stand renamed'
+SET name = 'Feature renamed'
 WHERE id = 'f1111111-1111-4111-8111-111111111111';
 
 SELECT is(
   (SELECT name FROM public.map_features WHERE id = 'f1111111-1111-4111-8111-111111111111'),
-  'Stand renamed',
+  'Feature renamed',
   'an editor can rename a feature'
 );
 
@@ -343,7 +343,7 @@ SELECT lives_ok(
       'f3333333-3333-4333-8333-333333333333',
       current_setting('test.project_id')::bigint,
       '{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,0]]]}'::jsonb,
-      'Editor stand'
+      'Editor feature'
     )
   $$,
   'an editor can insert a feature'

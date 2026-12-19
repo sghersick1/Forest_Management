@@ -2,12 +2,12 @@
 
 import { useId, useRef, useState } from "react";
 
-export type StandOption = { id: string; name: string };
+export type FeatureOption = { id: string; name: string };
 
-export function AssociatedStands({ stands, selectedIds, onChange }: {
-  stands: StandOption[];
+export function AssociatedFeatures({ features, selectedIds, onChange }: {
+  features: FeatureOption[];
   selectedIds: string[];
-  onChange?: (standId: string, linked: boolean) => Promise<void>;
+  onChange?: (featureId: string, linked: boolean) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -22,7 +22,7 @@ export function AssociatedStands({ stands, selectedIds, onChange }: {
   }
 
   if (!onChange) {
-    const names = stands.filter((stand) => selected.has(stand.id)).map((stand) => stand.name);
+    const names = features.filter((feature) => selected.has(feature.id)).map((feature) => feature.name);
     return (
       <div className="template-body-small break-words text-text-secondary">
         <p className="template-body-small-emphasized text-text-primary">Associated Features</p>
@@ -31,7 +31,7 @@ export function AssociatedStands({ stands, selectedIds, onChange }: {
     );
   }
 
-  const matches = stands.filter((stand) => stand.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const matches = features.filter((feature) => feature.name.toLowerCase().includes(query.trim().toLowerCase()));
 
   function close() {
     setOpen(false);
@@ -81,34 +81,34 @@ export function AssociatedStands({ stands, selectedIds, onChange }: {
             className="template-body-small w-full rounded-[4px] border border-border-map px-2 py-1 text-text-primary outline-border-selected"
           />
           <div className="max-h-40 overflow-y-auto">
-            {matches.length ? matches.map((stand) => (
-              <label key={stand.id} className="template-body-small flex items-center gap-2 rounded-[4px] px-2 py-1 hover:bg-surface-actions">
+            {matches.length ? matches.map((feature) => (
+              <label key={feature.id} className="template-body-small flex items-center gap-2 rounded-[4px] px-2 py-1 hover:bg-surface-actions">
                 <input
                   type="checkbox"
-                  checked={selected.has(stand.id)}
-                  aria-disabled={Object.hasOwn(pending, stand.id)}
+                  checked={selected.has(feature.id)}
+                  aria-disabled={Object.hasOwn(pending, feature.id)}
                   onChange={async (event) => {
-                    if (Object.hasOwn(pending, stand.id)) return;
+                    if (Object.hasOwn(pending, feature.id)) return;
                     const linked = event.target.checked;
-                    setPending((changes) => ({ ...changes, [stand.id]: linked }));
+                    setPending((changes) => ({ ...changes, [feature.id]: linked }));
                     setFailed(false);
                     try {
-                      await onChange(stand.id, linked);
+                      await onChange(feature.id, linked);
                     } catch {
                       setFailed(true);
                     } finally {
                       setPending((changes) => {
                         const next = { ...changes };
-                        delete next[stand.id];
+                        delete next[feature.id];
                         return next;
                       });
                     }
                   }}
                   className="size-3.5 shrink-0 accent-border-selected"
                 />
-                <span className="min-w-0 break-words">{stand.name}</span>
+                <span className="min-w-0 break-words">{feature.name}</span>
               </label>
-            )) : <p className="template-body-small px-2 py-1 text-text-secondary">{stands.length ? "No matching features." : "No features yet."}</p>}
+            )) : <p className="template-body-small px-2 py-1 text-text-secondary">{features.length ? "No matching features." : "No features yet."}</p>}
           </div>
         </div>
       ) : null}

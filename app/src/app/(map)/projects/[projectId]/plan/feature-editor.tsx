@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import type { ProjectAction } from "@/app/lib/actions/actions";
-import { StandManagementActions } from "../actions/stand-management-actions";
+import { FeatureManagementActions } from "../actions/feature-management-actions";
 import type { MapFeature } from "@/app/lib/maps/map-features";
 import { SentenceField } from "@/app/components/texts/sentence-field";
 import { polygonAcres, formatAcres } from "../map/logic/polygon-acres";
-import { StandDocumentContent } from "./stand-document-content";
+import { FeatureDocumentContent } from "./feature-document-content";
 
-export function StandEditor({
+export function FeatureEditor({
   feature,
   actions,
   initialContent,
@@ -58,14 +58,14 @@ export function StandEditor({
             {metadataError ? <p role="alert" className="template-body-small text-red-700">Feature name failed to save.</p> : null}
           </div>
         </header>
-        <StandDocumentContent
+        <FeatureDocumentContent
           description={feature.description}
           initialContent={initialContent}
           canEdit={canEdit}
           onContentChange={(content) => onContentChange(feature.id, content)}
         />
         <div className="mt-6 border-t border-border-map px-8 pt-4">
-          <StandManagementActions actions={actions} />
+          <FeatureManagementActions actions={actions} />
         </div>
       </div>
     </section>

@@ -1,7 +1,7 @@
 import type { ProjectAction } from "@/app/lib/actions/actions";
 import { ActionDescription } from "./action-description";
 
-export function StandManagementActions({ actions, onOpenAction, onHoverAction }: {
+export function FeatureManagementActions({ actions, onOpenAction, onHoverAction }: {
   actions: ProjectAction[];
   onOpenAction?: (id: number) => void;
   onHoverAction?: (id: number | null) => void;

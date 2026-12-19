@@ -10,7 +10,7 @@ export function isDocumentBlock(value: unknown): value is DocumentBlock {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-export const standTemplate = [
+export const featureTemplate = [
   { type: "heading", props: { level: 2 }, content: "Current Conditions" },
   { type: "paragraph" },
   { type: "heading", props: { level: 2 }, content: "Feature History" },
@@ -23,12 +23,12 @@ export const standTemplate = [
 
 // Earlier builds inserted a copy of the map description into each document.
 // Only omit that pair when it still matches the map and has no authored formatting or children.
-export function standPlanBlocks(content: unknown[], description: string): DocumentBlock[] {
+export function featurePlanBlocks(content: unknown[], description: string): DocumentBlock[] {
   const blocks = content.filter(isDocumentBlock);
-  const index = blocks.findIndex((block) => block.id === "stand-description");
+  const index = blocks.findIndex((block) => block.id === "feature-description");
   const paragraph = blocks[index];
   const heading = blocks[index - 1];
-  if (paragraph?.type === "paragraph" && heading?.id === "stand-description-heading" &&
+  if (paragraph?.type === "paragraph" && heading?.id === "feature-description-heading" &&
       heading.type === "heading" && hasDefaultDescriptionProps(heading) && hasDefaultDescriptionProps(paragraph) &&
       plainText(heading) === "Description" && plainText(paragraph) === description) {
     return [...blocks.slice(0, index - 1), ...blocks.slice(index + 1)];

@@ -1,8 +1,8 @@
 # Drawing
 
-`MapStage` mounts `PolygonSketch` beside `Map` on the project map page. Landing maps do not draw. The sketch code lives in `app/src/app/(map)/projects/[projectId]/map/polygon/`. Saving lives in `app/src/lib/maps`.
+`MapStage` mounts `PolygonSketch` beside `Map` on the project map page. Landing maps do not draw. The sketch code lives in `app/src/app/(map)/projects/[projectId]/map/polygon/`. Saving lives in `app/src/app/lib/maps`.
 
-Finished polygons are stored in `map_features`, one row per polygon. The row `id` is the Terra Draw feature id, a UUID from `crypto.randomUUID()`. That id is the only id. Geometry edits update the same row. Deleting a polygon deletes the row. Drawing the shape again inserts a new UUID. Descriptions, photos, links, and trees are not stored on the feature. Later stand tables will foreign-key this id.
+Finished polygons are stored in `map_features`, one row per polygon. The row `id` is the Terra Draw feature id, a UUID from `crypto.randomUUID()`. That id is the only id. Geometry edits update the same row. Deleting a polygon deletes the row. Drawing the shape again inserts a new UUID. Descriptions, photos, links, and trees are not stored on the feature. Later feature tables will foreign-key this id.
 
 The database is written for one person on a map at a time. Each finalized change (close, reshape end, or delete) replaces the stored set for that map. There is no Realtime channel, and two editors on the same map are not supported. Leaving the page does not clear the rows. The next visit loads them back into Terra Draw with the same ids.
 

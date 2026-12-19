@@ -1,15 +1,15 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { standPlanBlocks, standTemplate } from "./stand-document-blocks";
-import { StandPlanRenderer } from "./stand-plan-renderer";
+import { featurePlanBlocks, featureTemplate } from "./feature-document-blocks";
+import { FeaturePlanRenderer } from "./feature-plan-renderer";
 
 export const PlanBlockEditor = dynamic(() => import("./plan-block-editor"), {
   ssr: false,
   loading: () => <p role="status" className="template-body-small px-8 py-4 text-text-secondary">Loading document…</p>,
 });
 
-export function StandDocumentContent({
+export function FeatureDocumentContent({
   description,
   initialContent,
   canEdit,
@@ -20,7 +20,7 @@ export function StandDocumentContent({
   canEdit: boolean;
   onContentChange?: (content: unknown[]) => void;
 }) {
-  const content = standPlanBlocks(initialContent ?? [], description);
+  const content = featurePlanBlocks(initialContent ?? [], description);
 
   return (
     <section aria-label="Feature document">
@@ -31,10 +31,10 @@ export function StandDocumentContent({
         </div>
       ) : null}
       {canEdit ? (
-        <PlanBlockEditor initialContent={initialContent === undefined ? standTemplate : content} canEdit onChange={onContentChange} showAddBlock />
+        <PlanBlockEditor initialContent={initialContent === undefined ? featureTemplate : content} canEdit onChange={onContentChange} showAddBlock />
       ) : content.length > 0 ? (
         <div className="px-8">
-          <StandPlanRenderer blocks={content} />
+          <FeaturePlanRenderer blocks={content} />
         </div>
       ) : (
         <p className="template-body-medium px-8 text-text-secondary">No feature plan has been written yet.</p>

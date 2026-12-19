@@ -1,15 +1,15 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { actionsForStand, type ActionFeatureLink } from "@/app/lib/actions/action-feature-links";
+import { actionsForFeature, type ActionFeatureLink } from "@/app/lib/actions/action-feature-links";
 import type { ProjectAction } from "@/app/lib/actions/actions";
 import type { MapFeature } from "@/app/lib/maps/map-features";
 import type { ProjectOverviewFieldKey } from "@/app/lib/projects/update-project-overview";
 import type { ProjectDocumentSection } from "@/app/lib/projects/project-document-sections";
 import { formatAcres, polygonAcres } from "../map/logic/polygon-acres";
-import { PlanBlockEditor, StandDocumentContent } from "./stand-document-content";
+import { PlanBlockEditor, FeatureDocumentContent } from "./feature-document-content";
 import { EditableProjectOverview, type OverviewField } from "./editable-project-overview";
-import { StandManagementActions } from "../actions/stand-management-actions";
+import { FeatureManagementActions } from "../actions/feature-management-actions";
 
 export function FullProjectDocument({
   projectTitle,
@@ -21,7 +21,7 @@ export function FullProjectDocument({
   actionEditors,
   sections,
   canEdit,
-  onSelectStand,
+  onSelectFeature,
   onContentChange,
   onSectionContentChange,
   onSaveOverviewField,
@@ -35,7 +35,7 @@ export function FullProjectDocument({
   actionEditors: ReactNode;
   sections: ProjectDocumentSection[];
   canEdit: boolean;
-  onSelectStand: (id: string) => void;
+  onSelectFeature: (id: string) => void;
   onContentChange: (id: string, content: unknown[]) => void;
   onSectionContentChange: (id: string, content: unknown[]) => void;
   onSaveOverviewField: (key: ProjectOverviewFieldKey, value: string) => Promise<void>;
@@ -53,27 +53,27 @@ export function FullProjectDocument({
           <EditableProjectOverview fields={overviewFields} canEdit={canEdit} onSave={onSaveOverviewField} />
         </section>
 
-        <section aria-labelledby="whole-stands" className="mb-8 border-b border-border-map pb-7">
-          <h2 id="whole-stands" className="template-title-medium mb-4 text-text-primary">Features</h2>
+        <section aria-labelledby="whole-features" className="mb-8 border-b border-border-map pb-7">
+          <h2 id="whole-features" className="template-title-medium mb-4 text-text-primary">Features</h2>
           {features.length ? features.map((feature) => {
             const acres = polygonAcres(feature);
             return (
-              <section key={feature.id} aria-labelledby={`whole-stand-${feature.id}`} className="mb-7 last:mb-0">
+              <section key={feature.id} aria-labelledby={`whole-feature-${feature.id}`} className="mb-7 last:mb-0">
                 <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h3 id={`whole-stand-${feature.id}`} className="template-title-medium text-text-primary">{feature.name}</h3>
+                    <h3 id={`whole-feature-${feature.id}`} className="template-title-medium text-text-primary">{feature.name}</h3>
                     {acres !== null ? <p className="template-body-small mt-0.5 text-text-tertiary">{formatAcres(acres)}</p> : null}
                   </div>
-                  <button type="button" onClick={() => onSelectStand(feature.id)} aria-label={`Focus section for ${feature.name}`} className="template-body-small shrink-0 cursor-pointer rounded bg-(--plan-control) px-2 py-1 text-text-primary hover:bg-(--plan-selected)">Focus section</button>
+                  <button type="button" onClick={() => onSelectFeature(feature.id)} aria-label={`Focus section for ${feature.name}`} className="template-body-small shrink-0 cursor-pointer rounded bg-(--plan-control) px-2 py-1 text-text-primary hover:bg-(--plan-selected)">Focus section</button>
                 </div>
-                <StandDocumentContent
+                <FeatureDocumentContent
                   description={feature.description}
                   initialContent={documents[feature.id]}
                   canEdit={canEdit}
                   onContentChange={(content) => onContentChange(feature.id, content)}
                 />
                 <div className="mt-4 px-8">
-                  <StandManagementActions actions={actionsForStand(actions, links, feature.id)} />
+                  <FeatureManagementActions actions={actionsForFeature(actions, links, feature.id)} />
                 </div>
               </section>
             );
