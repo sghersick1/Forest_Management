@@ -51,7 +51,7 @@ Use a native `input type="checkbox"` with `size-3.5 shrink-0 appearance-none rou
 
 ### Context menus: project, feature, action
 
-Files: [project-browser.tsx](../app/src/app/(landing)/projects/project-browser.tsx) and [map-context-menu.tsx](../app/src/app/(map)/projects/[projectId]/map/ui/map-context-menu.tsx).
+Files: [project-browser.tsx](../app/src/app/(landing)/projects/project-browser.tsx) and [map-context-menu.tsx](../app/src/app/(map)/projects/[projectId]/map/shell/map-context-menu.tsx).
 
 - Use `<PopupContainer role="menu" className="fixed z-50 w-48">`, rendered in a portal on `document.body`.
 - Clamp the position to the viewport: `left: max(8, min(x, innerWidth - 200))` and `top: max(8, min(y, innerHeight - 88))`. The 200 is the 192px width plus an 8px margin. Change it if the width changes.
@@ -61,7 +61,7 @@ Files: [project-browser.tsx](../app/src/app/(landing)/projects/project-browser.t
 
 ### Status picker
 
-File: [action-status.tsx](../app/src/app/(map)/projects/[projectId]/map/ui/action-status.tsx). This popup is a keyboard listbox that keeps its own container classes and does not use `PopupContainer`.
+File: [action-status.tsx](../app/src/app/(map)/projects/[projectId]/map/actions/action-status.tsx). This popup is a keyboard listbox that keeps its own container classes and does not use `PopupContainer`.
 
 - The container is `fixed z-50 w-[220px] rounded-[12px] border border-border-map bg-surface-canvas p-1.5 shadow-lg outline-none`.
 - It appears instantly. Do not add an open animation, opacity or scale transition, or `data-entered` state.
@@ -71,7 +71,7 @@ File: [action-status.tsx](../app/src/app/(map)/projects/[projectId]/map/ui/actio
 
 ### Filter dropdown
 
-File: [action-command.tsx](../app/src/app/(map)/projects/[projectId]/map/ui/action-command.tsx).
+File: [action-command.tsx](../app/src/app/(map)/projects/[projectId]/map/actions/action-command.tsx).
 
 - Use `<PopupContainer role="dialog" aria-label="Filter actions by feature" className="absolute right-0 top-full z-30 mt-1 w-56 max-w-[80vw] overflow-hidden">`.
 - Top to bottom:
@@ -97,7 +97,7 @@ File: [share-dialog.tsx](../app/src/app/components/header/share-dialog.tsx).
 
 ### Resources panels
 
-File: [resources-library.tsx](../app/src/app/(map)/projects/[projectId]/map/ui/resources-library.tsx). The library and the create form are two side-by-side `PopupContainer` dialogs with `className="fixed z-50 flex w-[280px] flex-col overflow-hidden"`.
+File: [resources-library.tsx](../app/src/app/(map)/projects/[projectId]/map/resources/resources-library.tsx). The library and the create form are two side-by-side `PopupContainer` dialogs with `className="fixed z-50 flex w-[280px] flex-col overflow-hidden"`.
 
 - The header is `flex h-8 shrink-0 items-center justify-between px-1`, with no bottom border. The title is `template-body-small min-w-0 flex-1 truncate px-2 text-text-primary`. Icon buttons sit in `flex items-center gap-0.5`.
 - Put a `PopupDivider` after each header and after the search bar. Do not use `border-b`.
@@ -119,7 +119,7 @@ No covered popup deviates on shadow. All of them use `shadow-lg`.
 
 ## Excluded
 
-- **Header nav menu** (`ProjectNav` in [map-top-bar.tsx](../app/src/app/(map)/projects/[projectId]/map/ui/map-top-bar.tsx)) is intentionally excluded. It keeps its own container, row, typography, spacing, and shadow. Do not apply these rules or the shared components to it.
+- **Header nav menu** (`ProjectNav` in [map-top-bar.tsx](../app/src/app/(map)/projects/[projectId]/map/shell/map-top-bar.tsx)) is intentionally excluded. It keeps its own container, row, typography, spacing, and shadow. Do not apply these rules or the shared components to it.
 
 ## Checklist
 

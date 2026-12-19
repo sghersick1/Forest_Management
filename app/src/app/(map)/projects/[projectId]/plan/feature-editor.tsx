@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import type { ProjectAction } from "@/app/lib/actions/actions";
-import { FeatureManagementActions } from "../actions/feature-management-actions";
+import { FeatureManagementActions } from "./actions/feature-management-actions";
 import type { MapFeature } from "@/app/lib/maps/map-features";
 import { SentenceField } from "@/app/components/texts/sentence-field";
-import { polygonAcres, formatAcres } from "../map/logic/polygon-acres";
+import { polygonAcres, formatAcres } from "../map/features/polygon-acres";
 import { FeatureDocumentContent } from "./feature-document-content";
 
 export function FeatureEditor({

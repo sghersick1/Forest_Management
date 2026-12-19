@@ -3,8 +3,8 @@
 import { useState } from "react";
 import type { ProjectAction } from "@/app/lib/actions/actions";
 import { linkedFeatureIds, type ActionFeatureLink } from "@/app/lib/actions/action-feature-links";
-import { ActionDescriptionField } from "../actions/action-description";
-import { AssociatedFeatures, type FeatureOption } from "../actions/associated-features";
+import { ActionDescriptionField } from "./actions/action-description";
+import { AssociatedFeatures, type FeatureOption } from "./actions/associated-features";
 import { SentenceField } from "@/app/components/texts/sentence-field";
 
 export function ProjectActionEditor({

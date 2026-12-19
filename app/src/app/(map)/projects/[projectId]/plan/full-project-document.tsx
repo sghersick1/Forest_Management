@@ -6,10 +6,10 @@ import type { ProjectAction } from "@/app/lib/actions/actions";
 import type { MapFeature } from "@/app/lib/maps/map-features";
 import type { ProjectOverviewFieldKey } from "@/app/lib/projects/update-project-overview";
 import type { ProjectDocumentSection } from "@/app/lib/projects/project-document-sections";
-import { formatAcres, polygonAcres } from "../map/logic/polygon-acres";
+import { formatAcres, polygonAcres } from "../map/features/polygon-acres";
 import { PlanBlockEditor, FeatureDocumentContent } from "./feature-document-content";
 import { EditableProjectOverview, type OverviewField } from "./editable-project-overview";
-import { FeatureManagementActions } from "../actions/feature-management-actions";
+import { FeatureManagementActions } from "./actions/feature-management-actions";
 
 export function FullProjectDocument({
   projectTitle,

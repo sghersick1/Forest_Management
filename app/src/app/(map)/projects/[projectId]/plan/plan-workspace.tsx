@@ -7,8 +7,8 @@ import type { ProjectAction } from "@/app/lib/actions/actions";
 import type { MapFeature } from "@/app/lib/maps/map-features";
 import { renameMapFeature } from "@/app/lib/maps/map-actions";
 import { actionsForFeature, type ActionFeatureLink } from "@/app/lib/actions/action-feature-links";
-import { useActionFeatures } from "../map/data/use-action-features";
-import { useMapActions } from "../map/data/use-map-actions";
+import { useActionFeatures } from "../map/actions/use-action-features";
+import { useMapActions } from "../map/actions/use-map-actions";
 import {
   createProjectDocumentSection,
   updateProjectDocumentSection,

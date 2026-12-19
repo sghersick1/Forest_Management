@@ -7,15 +7,15 @@ import { Suspense } from "react";
 import type { MapFeature } from "@/app/lib/maps/map-features";
 import { requestedFeature, requireMapWorkspace } from "@/app/lib/maps/load-map-workspace";
 import { planMode } from "@/app/lib/flags";
-import { MapProvider } from "./state/map-context";
-import { MapTopBar } from "./ui/map-top-bar";
-import { MapStage } from "./ui/map-stage";
-import { CommandSidebar } from "./ui/command-sidebar";
-import { MapContextMenu } from "./ui/map-context-menu";
-import { FeatureDetailsPanel } from "./ui/feature-details-panel";
-import { DetailsSidebar } from "./ui/details-sidebar";
-import { MapToolbar } from "./ui/map-toolbar";
-import { MapToolKeys } from "./state/map-tool-keys";
+import { MapProvider } from "./shared/map-context";
+import { MapTopBar } from "./shell/map-top-bar";
+import { MapStage } from "./shell/map-stage";
+import { CommandSidebar } from "./features/command-sidebar";
+import { MapContextMenu } from "./shell/map-context-menu";
+import { FeatureDetailsPanel } from "./features/feature-details-panel";
+import { DetailsSidebar } from "./actions/details-sidebar";
+import { MapToolbar } from "./shell/map-toolbar";
+import { MapToolKeys } from "./shell/map-tool-keys";
 
 // The map route, with a fallback while the project map loads.
 export default function ProjectMapPage({
