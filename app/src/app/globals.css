@@ -91,6 +91,22 @@ html.panel-resizing .feature-details-panel.is-toggling-size {
   }
 }
 
+/* Map toolbar grows into address search from the bottom-center.
+   Width and height, not scale: the field and results keep their layout. */
+.map-toolbar-shell.is-toggling-size {
+  overflow: hidden;
+  transition:
+    width 200ms var(--ease-out),
+    height 200ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-toolbar-shell.is-toggling-size {
+    overflow: visible;
+    transition: none;
+  }
+}
+
 /* Action list: soft edge under status/age.
    Stops use the end RGB at rising alpha — bare `transparent` mixes through black. */
 .action-row-fade {
