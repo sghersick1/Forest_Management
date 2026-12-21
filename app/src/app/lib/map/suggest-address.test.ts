@@ -91,11 +91,11 @@ describe("suggestAddresses", () => {
     );
     expect(url.searchParams.get("text")).toBe("1840 County");
     expect(url.searchParams.get("category")).toBe("Address");
+    expect(url.searchParams.get("maxSuggestions")).toBe("15");
     expect(url.searchParams.get("f")).toBe("json");
     expect(url.searchParams.get("token")).toBe("test-key");
     expect(url.searchParams.has("location")).toBe(false);
     expect(url.searchParams.has("countryCode")).toBe(false);
-    expect(url.searchParams.has("maxSuggestions")).toBe(false);
   });
 
   it("returns an empty list for no matches, an Esri error, or a failed response", async () => {
@@ -114,5 +114,17 @@ describe("suggestAddresses", () => {
 
     vi.mocked(fetch).mockRejectedValueOnce(new Error("network"));
     await expect(suggestAddresses("1840 County")).resolves.toEqual([]);
+  });
+
+  it("returns at most 15 suggestion texts", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      jsonResponse({
+        suggestions: Array.from({ length: 20 }, (_, index) => ({
+          text: `1840 County Road ${index}`,
+        })),
+      }),
+    );
+
+    await expect(suggestAddresses("1840 County")).resolves.toHaveLength(15);
   });
 });

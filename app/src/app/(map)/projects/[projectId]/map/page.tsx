@@ -52,6 +52,7 @@ async function ProjectMap({
   const workspace = await requireMapWorkspace(projectId);
   const selectedFeature = requestedFeature(workspace.map.features, query.feature);
   const showDocument = await planMode();
+  const locate = query.locate === "1" && workspace.canEdit;
 
   return (
     <MapProvider
@@ -79,7 +80,7 @@ async function ProjectMap({
         <CommandSidebar />
         <DetailsSidebar />
         <FeatureDetailsPanel />
-        <MapToolbar />
+        <MapToolbar startSearch={locate} />
         <MapToolKeys />
         <MapContextMenu />
       </main>

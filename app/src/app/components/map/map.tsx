@@ -12,9 +12,9 @@ setWorkerUrl(
   ).href,
 );
 
-const defaultMapX = -81.3011053204884;
-const defaultMapY = 41.61200295314762;
-const defaultMapZoom = 15;
+const defaultMapX = -95.8345;
+const defaultMapY = 37.9404;
+const defaultMapZoom = 3.4;
 const styleUrl = "/api/basemap/style?v=2";
 
 type MapProps = {

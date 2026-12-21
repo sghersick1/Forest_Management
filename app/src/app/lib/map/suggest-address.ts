@@ -1,9 +1,8 @@
-"use server";
-
 import { createClient } from "@/app/lib/supabase/server";
 
 const SUGGEST_URL =
   "https://geocode-api.arcgis.com/arcgis/rest/services/World/GeocodeServer/suggest";
+const MAX_SUGGESTIONS = 15;
 
 export async function suggestAddresses(text: string): Promise<string[]> {
   const query = text.trim();
@@ -26,6 +25,7 @@ export async function suggestAddresses(text: string): Promise<string[]> {
   const url = new URL(SUGGEST_URL);
   url.searchParams.set("text", query);
   url.searchParams.set("category", "Address");
+  url.searchParams.set("maxSuggestions", String(MAX_SUGGESTIONS));
   url.searchParams.set("f", "json");
   url.searchParams.set("token", token);
 
@@ -47,7 +47,7 @@ export async function suggestAddresses(text: string): Promise<string[]> {
     return [];
   }
 
-  return suggestionTexts(body);
+  return suggestionTexts(body).slice(0, MAX_SUGGESTIONS);
 }
 
 function suggestionTexts(body: unknown): string[] {

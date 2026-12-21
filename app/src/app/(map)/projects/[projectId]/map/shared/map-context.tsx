@@ -6,6 +6,7 @@
  */
 
 import { createContext, useContext, useRef, useState } from "react";
+import type { Map as MapLibreMap } from "maplibre-gl";
 import type { GeoJSONStoreFeatures } from "terra-draw";
 import type { ProjectAction } from "@/app/lib/actions/actions";
 import type { ActionStatus } from "@/app/lib/actions/action-status";
@@ -27,11 +28,15 @@ export type MapMenu = { kind: "feature"; id: string; x: number; y: number } | { 
 
 type MapContextValue = {
   projectId: number;
+  map: MapLibreMap | null;
+  setMap: (map: MapLibreMap | null) => void;
   waitForFeatureWrites: () => Promise<void>;
   contextMenu: MapMenu | null;
   setContextMenu: (menu: MapMenu | null) => void;
   leftSidebarOpen: boolean;
   setLeftSidebarOpen: (open: boolean) => void;
+  parcelsVisible: boolean;
+  setParcelsVisible: (visible: boolean) => void;
   rightSidebarOpen: boolean;
   setRightSidebarOpen: (open: boolean) => void;
   tool: MapTool;
@@ -113,8 +118,10 @@ export function MapProvider({
   initialSelectedFeature?: string | null;
   children: React.ReactNode;
 }) {
+  const [map, setMap] = useState<MapLibreMap | null>(null);
   const [contextMenu, setContextMenuState] = useState<MapMenu | null>(null);
   const [leftSidebarOpen, setLeftSidebarOpen] = useState(true);
+  const [parcelsVisible, setParcelsVisible] = useState(false);
   const [renameNewAction, setRenameNewAction] = useState<number | null>(null);
   const [rightSidebarOpen, setRightSidebarOpenState] = useState(true);
   const [tool, setToolState] = useState<MapTool>("pointer");
@@ -313,11 +320,15 @@ export function MapProvider({
     <MapContext.Provider
       value={{
         projectId,
+        map,
+        setMap,
         waitForFeatureWrites,
         contextMenu,
         setContextMenu,
         leftSidebarOpen,
         setLeftSidebarOpen,
+        parcelsVisible,
+        setParcelsVisible,
         rightSidebarOpen,
         setRightSidebarOpen,
         tool,

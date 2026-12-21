@@ -3,11 +3,13 @@
 /*
  * The feature list in the left sidebar.
  * A row selects that feature. In link mode, a row toggles the link.
+ * Parcels sit above the list as a labeled switch.
  */
 
 import { useEffect, useRef, useState } from "react";
 import { useMap } from "../shared/map-context";
 import { FeatureListRow } from "./feature-list-row";
+import { ParcelSwitch } from "./parcel-switch";
 import { ToolTip, useToolTip } from "../shared/tool-tip";
 
 const headerButtonClass =
@@ -25,6 +27,8 @@ export function FeatureBar() {
     toggleLinkedFeature,
     hoverFeature,
     setHoverFeature,
+    parcelsVisible,
+    setParcelsVisible,
   } = useMap();
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
@@ -84,6 +88,19 @@ export function FeatureBar() {
         )}
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1.5 py-2">
+        <div
+          className="flex w-full cursor-pointer items-center gap-2 rounded-[4px] px-[6.2px] py-1 hover:bg-surface-translucent-placeholder-2"
+          onClick={() => setParcelsVisible(!parcelsVisible)}
+        >
+          <span id="parcels-label" className="template-body-small min-w-0 flex-1 truncate text-text-primary">
+            Parcels
+          </span>
+          <ParcelSwitch
+            checked={parcelsVisible}
+            labelledBy="parcels-label"
+            onCheckedChange={setParcelsVisible}
+          />
+        </div>
         {visibleFeatures.map((feature) => {
           const id = String(feature.id);
           const name = typeof feature.properties.name === "string" ? feature.properties.name : id;

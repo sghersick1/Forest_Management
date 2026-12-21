@@ -2,70 +2,33 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { geocodeAddress } from "@/app/lib/map/geocode-address";
-import {
-  createProject,
-  type NewProjectInput,
-  type ProjectMapPoint,
-} from "@/app/lib/projects/projects";
+import { createProject, type NewProjectInput } from "@/app/lib/projects/projects";
 import { createClient } from "@/app/lib/supabase/server";
 
-export type CreateProjectState = {
-  error: string | null;
+const emptyProject: NewProjectInput = {
+  address: "",
+  name: "",
+  phone: "",
+  email: "",
+  company: "",
 };
 
-export async function submitNewProject(
-  _state: CreateProjectState,
-  formData: FormData,
-): Promise<CreateProjectState> {
-  const input: NewProjectInput = {
-    address: String(formData.get("address") ?? ""),
-    name: String(formData.get("name") ?? ""),
-    phone: String(formData.get("phone") ?? ""),
-    email: String(formData.get("email") ?? ""),
-    company: String(formData.get("company") ?? ""),
-  };
-
+/** Creates an untitled project and opens its map for address lookup. */
+export async function createAndOpenProject(): Promise<string | null> {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
   const authId = data?.claims.sub;
   if (error || typeof authId !== "string") {
-    return { error: "Not signed in." };
+    return "Not signed in.";
   }
 
   let project;
   try {
-    project = await createProject(
-      authId,
-      input,
-      supabase,
-      await mapPointForAddress(input.address),
-    );
+    project = await createProject(authId, emptyProject, supabase);
   } catch (caught) {
-    const message =
-      caught instanceof Error ? caught.message : "Could not create the project.";
-    return { error: message };
+    return caught instanceof Error ? caught.message : "Could not create the project.";
   }
 
   revalidatePath("/projects");
-  redirect(`/projects/${project.id}/map`);
-}
-
-async function mapPointForAddress(
-  address: string,
-): Promise<ProjectMapPoint | undefined> {
-  const singleLine = address.trim();
-  if (!singleLine) {
-    return undefined;
-  }
-
-  try {
-    const match = await geocodeAddress(singleLine);
-    if (!match) {
-      return undefined;
-    }
-    return { x: match.x, y: match.y };
-  } catch {
-    return undefined;
-  }
+  redirect(`/projects/${project.id}/map?locate=1`);
 }

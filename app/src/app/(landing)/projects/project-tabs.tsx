@@ -81,7 +81,7 @@ export function ProjectTabs({ children }: { children: ReactNode }) {
         hidden={active !== "resources"}
         className={`${panelClass} px-10 pt-4`}
       >
-        <h1 className="template-body-large-light text-text-primary">Resources</h1>
+        <h1 className="template-title-large text-text-primary">Resources</h1>
       </div>
     </>
   );
