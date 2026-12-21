@@ -38,8 +38,9 @@ describe("parcel tile features", () => {
     const urls = fetchMock.mock.calls.map((call) => new URL(String(call[0])));
     expect(urls.some((url) => url.searchParams.get("returnCountOnly") === "true")).toBe(true);
     const page = urls.find((url) => url.searchParams.get("f") === "pbf");
+    expect(page).toBeDefined();
     expect(page?.searchParams.get("resultType")).toBe("tile");
-    expect(page?.origin + page?.pathname).toBe(
+    expect(`${page?.origin ?? ""}${page?.pathname ?? ""}`).toBe(
       "https://services2.arcgis.com/MlJ0G8iWUyC7jAmu/ArcGIS/rest/services/OhioStatewidePacels_full_view/FeatureServer/0/query",
     );
   });
