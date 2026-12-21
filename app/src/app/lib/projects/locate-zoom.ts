@@ -1,10 +1,15 @@
 import type { GeocodeMatch } from "@/app/lib/map/geocode-address";
 
+export type LocateViewport = {
+  width: number;
+  height: number;
+};
+
 const locatePointZoom = 16;
 const locateMaxZoom = 17;
 const locatePadding = 72;
-const locateMapWidth = 1024;
-const locateMapHeight = 640;
+const fallbackMapWidth = 320;
+const fallbackMapHeight = 280;
 const tileSize = 512;
 
 function mercatorY(latitude: number): number {
@@ -13,8 +18,28 @@ function mercatorY(latitude: number): number {
   return 0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI);
 }
 
+function readViewport(viewport?: LocateViewport): LocateViewport {
+  if (
+    !viewport ||
+    !Number.isFinite(viewport.width) ||
+    !Number.isFinite(viewport.height) ||
+    viewport.width <= 0 ||
+    viewport.height <= 0
+  ) {
+    return { width: fallbackMapWidth, height: fallbackMapHeight };
+  }
+
+  return {
+    width: Math.min(Math.max(viewport.width, 160), 4096),
+    height: Math.min(Math.max(viewport.height, 160), 4096),
+  };
+}
+
 /** Zoom that frames a geocode match the same way the map search fly does. */
-export function zoomForLocateMatch(match: GeocodeMatch): number {
+export function zoomForLocateMatch(
+  match: GeocodeMatch,
+  viewport?: LocateViewport,
+): number {
   if (
     !(match.extent_xmin < match.extent_xmax) ||
     !(match.extent_ymin < match.extent_ymax)
@@ -22,8 +47,11 @@ export function zoomForLocateMatch(match: GeocodeMatch): number {
     return locatePointZoom;
   }
 
-  const width = locateMapWidth - locatePadding * 2;
-  const height = locateMapHeight - locatePadding * 2;
+  const size = readViewport(viewport);
+  const padX = Math.min(locatePadding, Math.max(0, (size.width - 32) / 2));
+  const padY = Math.min(locatePadding, Math.max(0, (size.height - 32) / 2));
+  const width = size.width - padX * 2;
+  const height = size.height - padY * 2;
   const dx = (match.extent_xmax - match.extent_xmin) / 360;
   const dy = Math.abs(
     mercatorY(match.extent_ymax) - mercatorY(match.extent_ymin),

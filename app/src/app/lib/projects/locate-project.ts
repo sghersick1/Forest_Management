@@ -4,7 +4,10 @@ import { revalidatePath } from "next/cache";
 import { getCurrentUserId } from "@/app/lib/auth/user-account";
 import { geocodeAddress, type GeocodeMatch } from "@/app/lib/map/geocode-address";
 import { updateMapCamera } from "@/app/lib/maps/maps";
-import { zoomForLocateMatch } from "@/app/lib/projects/locate-zoom";
+import {
+  zoomForLocateMatch,
+  type LocateViewport,
+} from "@/app/lib/projects/locate-zoom";
 import {
   canEditProject,
   getProject,
@@ -20,6 +23,7 @@ export type LocateProjectResult =
 export async function locateProject(
   projectId: number,
   address: string,
+  viewport?: LocateViewport,
 ): Promise<LocateProjectResult> {
   if (!Number.isInteger(projectId) || projectId <= 0) {
     return { ok: false, error: "Could not find that address." };
@@ -59,7 +63,7 @@ export async function locateProject(
   try {
     await updateMapCamera(
       projectId,
-      { x: match.x, y: match.y, zoom: zoomForLocateMatch(match) },
+      { x: match.x, y: match.y, zoom: zoomForLocateMatch(match, viewport) },
       supabase,
     );
   } catch {

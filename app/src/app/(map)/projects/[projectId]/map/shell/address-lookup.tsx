@@ -177,7 +177,14 @@ export function AddressLookup({ onClose }: { onClose: () => void }) {
     setPending(true);
     setError(null);
 
-    const result = await locateProject(projectId, singleLine);
+    const container = map?.getContainer();
+    const result = await locateProject(
+      projectId,
+      singleLine,
+      container
+        ? { width: container.clientWidth, height: container.clientHeight }
+        : undefined,
+    );
     if (!result.ok) {
       setPending(false);
       setError(result.error);

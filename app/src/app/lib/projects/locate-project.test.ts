@@ -98,11 +98,25 @@ describe("zoomForLocateMatch", () => {
     expect(zoomForLocateMatch(match)).toBeGreaterThan(10);
     expect(zoomForLocateMatch(match)).toBeLessThanOrEqual(17);
   });
+
+  it("uses a lower zoom for a smaller map than for a large map", () => {
+    const city = {
+      ...match,
+      extent_xmin: -81.8,
+      extent_ymin: 41.3,
+      extent_xmax: -81.4,
+      extent_ymax: 41.7,
+    };
+    expect(zoomForLocateMatch(city, { width: 360, height: 320 })).toBeLessThan(
+      zoomForLocateMatch(city, { width: 1200, height: 800 }),
+    );
+  });
 });
 
 describe("locateProject", () => {
   it("stores the framing zoom instead of the project's current zoom", async () => {
-    await expect(locateProject(9, "9550 Sperry Rd")).resolves.toEqual({
+    const viewport = { width: 900, height: 640 };
+    await expect(locateProject(9, "9550 Sperry Rd", viewport)).resolves.toEqual({
       ok: true,
       match,
       title: "Untitled",
@@ -110,7 +124,7 @@ describe("locateProject", () => {
 
     expect(updateMapCamera).toHaveBeenCalledWith(
       9,
-      { x: match.x, y: match.y, zoom: zoomForLocateMatch(match) },
+      { x: match.x, y: match.y, zoom: zoomForLocateMatch(match, viewport) },
       expect.anything(),
     );
     expect(updateMapCamera.mock.calls[0]?.[1].zoom).not.toBe(3.4);

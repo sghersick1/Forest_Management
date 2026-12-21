@@ -10,4 +10,4 @@ The map toolbar search looks up addresses and Ohio parcels. `suggestParcels` in 
 
 `rankLocationSuggestions` merges the two sources. A parcel-like query lists parcels first. Any other query lists addresses first. The All tab returns at most 15 rows. The Address tab and the Parcel tab each return at most 15 of their own type. The search field placeholder is `Search address or parcel`.
 
-Picking an address saves the project address and camera through `locateProject`. The stored zoom frames the match. The address is written only after that camera save succeeds. Search does not rename the project. An untitled project stays Untitled until you rename it.
+Picking an address saves the project address and camera through `locateProject`. The stored zoom frames the match on the current map size. The address is written only after that camera save succeeds. Search does not rename the project. An untitled project stays Untitled until you rename it.
