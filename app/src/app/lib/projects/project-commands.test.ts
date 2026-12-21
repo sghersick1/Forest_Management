@@ -38,17 +38,17 @@ const createdProject = {
   phone: "(218) 555-0148",
   email: "mara@northlineforestry.com",
   company: "Northline Forestry",
-  mapX: -81.3011053204884,
-  mapY: 41.61200295314762,
-  mapZoom: 15,
+  mapX: -95.8345,
+  mapY: 37.9404,
+  mapZoom: 3.4,
   createdAt: "2026-10-30T00:00:00.000Z",
   editedAt: "2026-10-30T00:00:00.000Z",
 };
 
 const defaultCamera = {
-  camera_x: -81.3011053204884,
-  camera_y: 41.61200295314762,
-  map_zoom: 15,
+  camera_x: -95.8345,
+  camera_y: 37.9404,
+  map_zoom: 3.4,
 };
 
 function createClient(results: {
@@ -149,7 +149,7 @@ describe("createProject", () => {
     ).resolves.toMatchObject({
       mapX: -91.8,
       mapY: 47.9,
-      mapZoom: 15,
+      mapZoom: 3.4,
     });
 
     expect(projectInsert).toHaveBeenCalledWith({
