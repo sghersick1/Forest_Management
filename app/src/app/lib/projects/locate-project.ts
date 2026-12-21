@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getCurrentUserId } from "@/app/lib/auth/user-account";
 import { geocodeAddress, type GeocodeMatch } from "@/app/lib/map/geocode-address";
 import { updateMapCamera } from "@/app/lib/maps/maps";
+import { zoomForLocateMatch } from "@/app/lib/projects/locate-zoom";
 import {
   canEditProject,
   getProject,
@@ -55,6 +56,16 @@ export async function locateProject(
     return { ok: false, error: "Could not find that address." };
   }
 
+  try {
+    await updateMapCamera(
+      projectId,
+      { x: match.x, y: match.y, zoom: zoomForLocateMatch(match) },
+      supabase,
+    );
+  } catch {
+    return { ok: false, error: "Could not save that address." };
+  }
+
   const { error: projectError } = await supabase
     .from("projects")
     .update({
@@ -64,16 +75,6 @@ export async function locateProject(
     .eq("id", projectId);
 
   if (projectError) {
-    return { ok: false, error: "Could not save that address." };
-  }
-
-  try {
-    await updateMapCamera(
-      projectId,
-      { x: match.x, y: match.y, zoom: project.mapZoom },
-      supabase,
-    );
-  } catch {
     return { ok: false, error: "Could not save that address." };
   }
 

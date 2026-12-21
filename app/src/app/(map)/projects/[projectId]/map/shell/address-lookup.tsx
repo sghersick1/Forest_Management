@@ -104,6 +104,7 @@ export function AddressLookup({ onClose }: { onClose: () => void }) {
       setSuggestions(
         rankLocationSuggestions(query, tab, addresses ?? [], parcels ?? []),
       );
+      setHighlighted(0);
     }
 
     async function loadAddresses() {
@@ -352,7 +353,10 @@ export function AddressLookup({ onClose }: { onClose: () => void }) {
             }
             if (event.key === "Enter") {
               event.preventDefault();
-              const selected = suggestions[highlighted];
+              const selected =
+                highlighted >= 0 && highlighted < suggestions.length
+                  ? suggestions[highlighted]
+                  : undefined;
               if (selected) {
                 choose(selected);
                 return;

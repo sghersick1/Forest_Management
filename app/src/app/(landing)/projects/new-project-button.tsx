@@ -41,14 +41,14 @@ export function NewProjectButton() {
           setError(null);
           void createAndOpenProject()
             .then((message) => {
-              if (message) setError(message);
-            })
-            .catch((caught: unknown) => {
-              if (!isNextRedirect(caught)) {
-                setError("Could not create the project.");
+              if (message) {
+                setError(message);
+                busy.current = false;
               }
             })
-            .finally(() => {
+            .catch((caught: unknown) => {
+              if (isNextRedirect(caught)) return;
+              setError("Could not create the project.");
               busy.current = false;
             });
         }}

@@ -142,10 +142,10 @@ export function MapToolbar({ startSearch = false }: { startSearch?: boolean }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "s" || event.repeat || !isCommandShortcut(event)) return;
-      event.preventDefault();
       if (!canEditRef.current || linkingRef.current) return;
       if (isTypingTarget(event.target) && !searchingRef.current) return;
       if (closingRef.current) return;
+      event.preventDefault();
       openSearch();
     };
     window.addEventListener("keydown", onKey, true);
@@ -182,7 +182,8 @@ export function MapToolbar({ startSearch = false }: { startSearch?: boolean }) {
   }
 
   function onSizeTransitionEnd(event: React.TransitionEvent<HTMLDivElement>) {
-    if (event.target !== event.currentTarget || event.propertyName !== "width") return;
+    if (event.target !== event.currentTarget) return;
+    if (event.propertyName !== "width" && event.propertyName !== "height") return;
     if (closing) {
       setClosing(false);
       setSearching(false);

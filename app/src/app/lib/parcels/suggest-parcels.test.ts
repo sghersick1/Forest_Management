@@ -90,6 +90,12 @@ describe("suggestParcels", () => {
     expect(urls.every((url) => !(url.searchParams.get("where") ?? "").includes("StateParcelID"))).toBe(
       true,
     );
+    expect(urls.every((url) => url.searchParams.get("orderByFields") === "LocalParcelID")).toBe(
+      true,
+    );
+    expect(urls.some((url) => (url.searchParams.get("where") ?? "").includes("LocalParcelID = '1840'"))).toBe(
+      true,
+    );
   });
 
   it("searches StateParcelID with a short prefix for a state-like query", async () => {
@@ -114,9 +120,18 @@ describe("suggestParcels", () => {
     expect(wheres.some((where) => where.includes("LocalParcelID LIKE '13008%'"))).toBe(
       true,
     );
-    const stateWhere = wheres.find((where) => where.includes("StateParcelID"));
+    const stateWhere = wheres.find((where) => where.includes("StateParcelID LIKE"));
     expect(stateWhere).toBeDefined();
     expect(stateWhere).toContain("StateParcelID LIKE '39023-13008%'");
+    expect(
+      vi.mocked(fetch).mock.calls.some((call) => {
+        const url = new URL(String(call[0]));
+        return (
+          (url.searchParams.get("where") ?? "").includes("StateParcelID LIKE") &&
+          url.searchParams.get("orderByFields") === "StateParcelID"
+        );
+      }),
+    ).toBe(true);
     expect(stateWhere).not.toContain("39023-1300800035304");
     expect(
       [...(stateWhere ?? "").matchAll(/LIKE '([^']+)'/g)].every(
@@ -239,6 +254,28 @@ describe("suggestParcels", () => {
 
     await expect(suggestParcels("57-01300012")).resolves.toEqual([
       { objectId: 81, parcelId: "57-013-00-012-00" },
+    ]);
+  });
+
+  it("keeps an exact ID that the unordered prefix page omitted", async () => {
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      const where = new URL(String(input)).searchParams.get("where") ?? "";
+      if (where.includes("LocalParcelID = '1840000048006'")) {
+        return jsonResponse({
+          features: [feature(91, "1840000048006", "39001-1840000048006")],
+        });
+      }
+      if (where.includes("LocalParcelID LIKE '1840000048006%'")) {
+        return jsonResponse({
+          features: [feature(92, "18400000480061")],
+        });
+      }
+      return jsonResponse({ features: [] });
+    });
+
+    await expect(suggestParcels("1840000048006")).resolves.toEqual([
+      { objectId: 91, parcelId: "1840000048006" },
+      { objectId: 92, parcelId: "18400000480061" },
     ]);
   });
 

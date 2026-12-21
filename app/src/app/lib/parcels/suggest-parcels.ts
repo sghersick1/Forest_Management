@@ -41,6 +41,7 @@ export async function suggestParcels(text: string): Promise<ParcelSuggestion[]> 
     ...(remainder.length >= 3 ? localPunctuatedPatterns(remainder) : []),
   ]);
   const typedHasPunctuation = /[-.]/.test(typed);
+  const exactWhere = exactIdWhere(typed, stripped, stateLike);
   const prefixWhere = likeWhere("LocalParcelID", prefixPatterns);
   const punctuatedWheres = chunkPatterns(punctuatedPatterns)
     .map((patterns) => likeWhere("LocalParcelID", patterns))
@@ -51,6 +52,7 @@ export async function suggestParcels(text: string): Promise<ParcelSuggestion[]> 
 
   // Keep unpunctuated prefixes off the punctuated pages. A broad prefix can fill
   // the 50-row page and hide stored IDs that only match after hyphens or dots.
+  const exactPromise = queryParcelRows(exactWhere);
   const prefixPromise = queryParcelRows(prefixWhere);
   const statePromise = stateWhere
     ? queryParcelRows(stateWhere)
@@ -59,7 +61,8 @@ export async function suggestParcels(text: string): Promise<ParcelSuggestion[]> 
     ? Promise.resolve([] as Array<ParcelRow[] | null>)
     : Promise.all(punctuatedWheres.map((where) => queryParcelRows(where)));
 
-  const [prefixRows, punctuatedPages, stateRows] = await Promise.all([
+  const [exactRows, prefixRows, punctuatedPages, stateRows] = await Promise.all([
+    exactPromise,
     prefixPromise,
     punctuatedPromise,
     statePromise,
@@ -67,7 +70,7 @@ export async function suggestParcels(text: string): Promise<ParcelSuggestion[]> 
 
   let extraPages = punctuatedPages;
   const prefixMatches = rankedMatches(
-    [...(prefixRows ?? []), ...(stateRows ?? [])],
+    [...(exactRows ?? []), ...(prefixRows ?? []), ...(stateRows ?? [])],
     stripped,
     remainder,
     stateLike,
@@ -79,10 +82,12 @@ export async function suggestParcels(text: string): Promise<ParcelSuggestion[]> 
   }
 
   const extraRows = extraPages.flatMap((page) => page ?? []);
+  const exactFailed = exactRows === null;
   const prefixFailed = prefixWhere !== null && prefixRows === null;
   const extraFailed =
     extraPages.length === 0 || extraPages.every((page) => page === null);
   if (
+    exactFailed &&
     prefixFailed &&
     extraFailed &&
     (stateRows === null || stateRows.length === 0)
@@ -93,7 +98,12 @@ export async function suggestParcels(text: string): Promise<ParcelSuggestion[]> 
   const matches =
     extraRows.length > 0
       ? rankedMatches(
-          [...(prefixRows ?? []), ...extraRows, ...(stateRows ?? [])],
+          [
+            ...(exactRows ?? []),
+            ...(prefixRows ?? []),
+            ...extraRows,
+            ...(stateRows ?? []),
+          ],
           stripped,
           remainder,
           stateLike,
@@ -239,6 +249,36 @@ function likeWhere(field: "LocalParcelID" | "StateParcelID", patterns: string[])
   return patterns.map((pattern) => `${field} LIKE '${pattern}'`).join(" OR ");
 }
 
+function exactIdWhere(
+  typed: string,
+  stripped: string,
+  stateLike: boolean,
+): string {
+  const ids = unique(
+    [typed.replace(/\s+/g, ""), stripped].filter((id) => id.length > 0),
+  );
+  const clauses = ids.map((id) => `LocalParcelID = '${escapeLike(id)}'`);
+  if (stateLike) {
+    for (const id of ids) {
+      clauses.push(`StateParcelID = '${escapeLike(id)}'`);
+    }
+    const remainder = stripped.slice(5);
+    if (remainder.length > 0) {
+      clauses.push(
+        `StateParcelID = '${escapeLike(`${stripped.slice(0, 5)}-${remainder}`)}'`,
+      );
+    }
+  }
+  return clauses.join(" OR ");
+}
+
+function orderByFields(where: string): string {
+  if (where.includes("StateParcelID") && !where.includes("LocalParcelID")) {
+    return "StateParcelID";
+  }
+  return "LocalParcelID";
+}
+
 function escapeLike(value: string): string {
   return value.replace(/'/g, "''");
 }
@@ -300,6 +340,7 @@ async function queryParcelRows(where: string | null): Promise<ParcelRow[] | null
   url.searchParams.set("outFields", "OBJECTID,LocalParcelID,StateParcelID");
   url.searchParams.set("returnGeometry", "false");
   url.searchParams.set("resultRecordCount", String(PAGE_SIZE));
+  url.searchParams.set("orderByFields", orderByFields(where));
   url.searchParams.set("f", "json");
 
   let response: Response;
