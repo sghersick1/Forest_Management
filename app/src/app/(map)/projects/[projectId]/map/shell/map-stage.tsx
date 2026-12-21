@@ -13,6 +13,7 @@ import { updateMapCamera } from "@/app/lib/maps/map-actions";
 import { useLatest } from "@/app/hooks/use-latest";
 import { useMap } from "../shared/map-context";
 import { SketchSession } from "../sketch/sketch-session";
+import { installParcelSource } from "./parcel-source";
 import { installSoilSource } from "./soil-source";
 
 const cameraDelayMs = 500;
@@ -31,7 +32,7 @@ export function MapStage({
   mapZoom: number;
   focusFeature?: MapPolygon;
 }) {
-  const { canEdit } = useMap();
+  const { canEdit, parcelsVisible, setMap: setMapInstance } = useMap();
   const canEditRef = useLatest(canEdit);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const beforeRemove = useRef<(() => void) | null>(null);
@@ -43,6 +44,11 @@ export function MapStage({
     if (!map) return;
     return installSoilSource(map);
   }, [map]);
+
+  useEffect(() => {
+    if (!map || !parcelsVisible) return;
+    return installParcelSource(map);
+  }, [map, parcelsVisible]);
 
   useEffect(() => {
     if (!map || !focusFeature?.coordinates[0]?.length) return;
@@ -87,7 +93,10 @@ export function MapStage({
         mapX={openedCamera.mapX}
         mapY={openedCamera.mapY}
         mapZoom={openedCamera.mapZoom}
-        onReady={setMap}
+        onReady={(next) => {
+          setMap(next);
+          setMapInstance(next);
+        }}
         beforeRemove={beforeRemove}
       />
       <SketchSession map={map} beforeRemove={beforeRemove} />
