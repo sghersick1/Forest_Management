@@ -2,13 +2,20 @@
 
 /*
  * Expanded map-toolbar search.
- * The results card sits above the search field. A chosen address zooms the map.
+ * The results card sits above the search field. A chosen address or parcel zooms the map.
  */
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { GeocodeMatch } from "@/app/lib/map/geocode-address";
+import {
+  rankLocationSuggestions,
+  type LocationSuggestion,
+  type SearchTab,
+} from "@/app/lib/map/rank-location-suggestions";
 import { suggestAddresses } from "@/app/lib/map/suggest-address";
+import { locateParcel } from "@/app/lib/parcels/locate-parcel";
+import { suggestParcels } from "@/app/lib/parcels/suggest-parcels";
 import { locateProject } from "@/app/lib/projects/locate-project";
 import { useMap } from "../shared/map-context";
 
@@ -21,7 +28,10 @@ const searchTabs = [
   { id: "parcel", label: "Parcel" },
 ] as const;
 
-type SearchTab = (typeof searchTabs)[number]["id"];
+type FlyMatch = Pick<
+  GeocodeMatch,
+  "x" | "y" | "extent_xmin" | "extent_ymin" | "extent_xmax" | "extent_ymax"
+>;
 
 export function AddressLookup({ onClose }: { onClose: () => void }) {
   const router = useRouter();
@@ -30,12 +40,12 @@ export function AddressLookup({ onClose }: { onClose: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const requestRef = useRef(0);
-  const pendingMatch = useRef<GeocodeMatch | null>(null);
+  const pendingMatch = useRef<FlyMatch | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const [tab, setTab] = useState<SearchTab>("all");
   const [address, setAddress] = useState("");
-  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [suggestions, setSuggestions] = useState<LocationSuggestion[]>([]);
   const [highlighted, setHighlighted] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -75,16 +85,23 @@ export function AddressLookup({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const query = address.trim();
     const request = ++requestRef.current;
-    if (tab === "parcel" || query.length < 3) {
+    if (query.length < 3) {
       setSuggestions([]);
       return;
     }
 
     const timer = window.setTimeout(() => {
-      void suggestAddresses(query).then(
-        (next) => {
+      void Promise.all([
+        tab === "parcel"
+          ? Promise.resolve([])
+          : suggestAddresses(query).catch(() => []),
+        tab === "address"
+          ? Promise.resolve([])
+          : suggestParcels(query).catch(() => []),
+      ]).then(
+        ([addresses, parcels]) => {
           if (request !== requestRef.current) return;
-          setSuggestions(next);
+          setSuggestions(rankLocationSuggestions(query, tab, addresses, parcels));
           setHighlighted(0);
         },
         () => {
@@ -97,7 +114,7 @@ export function AddressLookup({ onClose }: { onClose: () => void }) {
     return () => window.clearTimeout(timer);
   }, [address, tab]);
 
-  function flyToMatch(instance: NonNullable<typeof map>, match: GeocodeMatch) {
+  function flyToMatch(instance: NonNullable<typeof map>, match: FlyMatch) {
     const bounds: [[number, number], [number, number]] = [
       [match.extent_xmin, match.extent_ymin],
       [match.extent_xmax, match.extent_ymax],
@@ -110,6 +127,15 @@ export function AddressLookup({ onClose }: { onClose: () => void }) {
       return;
     }
     instance.flyTo({ center: [match.x, match.y], zoom: 16, speed: locateFlySpeed });
+  }
+
+  function flyAndClose(match: FlyMatch) {
+    if (map) {
+      flyToMatch(map, match);
+    } else {
+      pendingMatch.current = match;
+    }
+    onClose();
   }
 
   async function locate(nextAddress: string) {
@@ -129,18 +155,38 @@ export function AddressLookup({ onClose }: { onClose: () => void }) {
       return;
     }
 
-    if (map) {
-      flyToMatch(map, result.match);
-    } else {
-      pendingMatch.current = result.match;
-    }
-
-    onClose();
+    flyAndClose(result.match);
     router.replace(`/projects/${projectId}/map`);
     router.refresh();
   }
 
-  const showResults = tab !== "parcel" && suggestions.length > 0 && !error;
+  async function locateParcelMatch(objectId: number) {
+    if (pending) return;
+
+    requestRef.current += 1;
+    setSuggestions([]);
+    setPending(true);
+    setError(null);
+
+    const result = await locateParcel(objectId);
+    if (!result.ok) {
+      setPending(false);
+      setError(result.error);
+      return;
+    }
+
+    flyAndClose(result.match);
+  }
+
+  function choose(suggestion: LocationSuggestion) {
+    if (suggestion.kind === "parcel") {
+      void locateParcelMatch(suggestion.objectId);
+      return;
+    }
+    void locate(suggestion.text);
+  }
+
+  const showResults = suggestions.length > 0 && !error;
 
   function selectTab(next: SearchTab) {
     setTab(next);
@@ -191,12 +237,12 @@ export function AddressLookup({ onClose }: { onClose: () => void }) {
         </div>
         <div
           id="address-lookup-results"
-          role={tab === "parcel" ? "tabpanel" : "listbox"}
-          aria-label={tab === "parcel" ? "Parcel results" : "Address results"}
+          role="listbox"
+          aria-label="Search results"
           aria-labelledby={`address-lookup-tab-${tab}`}
           className="flex min-h-0 flex-1 flex-col overflow-hidden"
         >
-          {error && tab !== "parcel" ? (
+          {error ? (
             <p role="alert" className="template-body-small flex min-h-0 flex-1 items-center justify-center px-4 text-center text-text-tertiary">
               {error}
             </p>
@@ -205,26 +251,34 @@ export function AddressLookup({ onClose }: { onClose: () => void }) {
               ref={listRef}
               className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-2 pt-2 pb-2"
             >
-              {suggestions.map((suggestion, index) => (
-                <li key={`${suggestion}-${index}`} role="presentation">
-                  <button
-                    type="button"
-                    role="option"
-                    data-suggestion-index={index}
-                    aria-selected={index === highlighted}
-                    disabled={pending}
-                    className={`template-body-small block w-full cursor-pointer rounded-md p-2 text-left text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected disabled:cursor-wait ${
-                      index === highlighted
-                        ? "bg-surface-translucent-placeholder-2"
-                        : "hover:bg-surface-translucent-placeholder-2"
-                    }`}
-                    onMouseEnter={() => setHighlighted(index)}
-                    onClick={() => void locate(suggestion)}
-                  >
-                    <span className="block truncate">{suggestion}</span>
-                  </button>
-                </li>
-              ))}
+              {suggestions.map((suggestion, index) => {
+                const label =
+                  suggestion.kind === "parcel" ? suggestion.parcelId : suggestion.text;
+                const key =
+                  suggestion.kind === "parcel"
+                    ? `parcel-${suggestion.objectId}`
+                    : `${suggestion.text}-${index}`;
+                return (
+                  <li key={key} role="presentation">
+                    <button
+                      type="button"
+                      role="option"
+                      data-suggestion-index={index}
+                      aria-selected={index === highlighted}
+                      disabled={pending}
+                      className={`template-body-small block w-full cursor-pointer rounded-md p-2 text-left text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-selected disabled:cursor-wait ${
+                        index === highlighted
+                          ? "bg-surface-translucent-placeholder-2"
+                          : "hover:bg-surface-translucent-placeholder-2"
+                      }`}
+                      onMouseEnter={() => setHighlighted(index)}
+                      onClick={() => choose(suggestion)}
+                    >
+                      <span className="block truncate">{label}</span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="template-body-small flex min-h-0 flex-1 items-center justify-center text-text-tertiary">
@@ -242,8 +296,8 @@ export function AddressLookup({ onClose }: { onClose: () => void }) {
           aria-autocomplete="list"
           aria-expanded={showResults}
           aria-controls="address-lookup-results"
-          aria-label="Search address"
-          placeholder="Search address"
+          aria-label="Search address or parcel"
+          placeholder="Search address or parcel"
           disabled={pending}
           className="template-body-small min-w-0 flex-1 border-0 bg-transparent text-text-primary outline-none placeholder:text-text-tertiary disabled:opacity-50"
           onChange={(event) => {
@@ -270,8 +324,14 @@ export function AddressLookup({ onClose }: { onClose: () => void }) {
             }
             if (event.key === "Enter") {
               event.preventDefault();
-              if (tab === "parcel") return;
-              void locate(suggestions[highlighted] ?? address);
+              const selected = suggestions[highlighted];
+              if (selected) {
+                choose(selected);
+                return;
+              }
+              if (tab !== "parcel") {
+                void locate(address);
+              }
             }
           }}
         />

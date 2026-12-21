@@ -8,7 +8,6 @@ import {
   canEditProject,
   getProject,
   getProjectRole,
-  projectTitle,
 } from "@/app/lib/projects/projects";
 import { createClient } from "@/app/lib/supabase/server";
 
@@ -16,7 +15,7 @@ export type LocateProjectResult =
   | { ok: true; match: GeocodeMatch; title: string }
   | { ok: false; error: string };
 
-/** Saves the address, names an untitled project, and stores the map center. */
+/** Saves the address and stores the map center. Search does not rename the project. */
 export async function locateProject(
   projectId: number,
   address: string,
@@ -56,22 +55,10 @@ export async function locateProject(
     return { ok: false, error: "Could not find that address." };
   }
 
-  const nextTitle =
-    !project.title || project.title === "Untitled"
-      ? projectTitle({
-          address: singleLine,
-          name: project.contactName ?? "",
-          phone: project.phone ?? "",
-          email: project.email ?? "",
-          company: project.company ?? "",
-        })
-      : project.title;
-
   const { error: projectError } = await supabase
     .from("projects")
     .update({
       address: singleLine,
-      Title: nextTitle,
       edited_at: new Date().toISOString(),
     })
     .eq("id", projectId);
@@ -92,5 +79,5 @@ export async function locateProject(
 
   revalidatePath("/projects");
   revalidatePath(`/projects/${projectId}`, "layout");
-  return { ok: true, match, title: nextTitle };
+  return { ok: true, match, title: project.title ?? "Untitled" };
 }

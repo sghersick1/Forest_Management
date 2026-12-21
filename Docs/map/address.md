@@ -1,7 +1,13 @@
 # Address lookup
 
-Both functions are server actions in `app/src/app/lib/map`. They require a signed-in session (`auth.getClaims().sub`) and `ESRI_API_KEY`.
+Address functions are server actions in `app/src/app/lib/map`. They require a signed-in session (`auth.getClaims().sub`) and `ESRI_API_KEY`.
 
 `suggestAddresses` calls the ArcGIS World Geocoding Service `suggest` endpoint with `category=Address` and `maxSuggestions=15`. Input shorter than 3 characters returns `[]`. A signed-out caller returns `[]`. A missing key throws. The new-project dialog waits 300ms after typing, ignores stale responses, and does not search again after the user picks a suggestion. Suggestions are address strings only. The dialog does not keep Esri `magicKey` values.
 
 `geocodeAddress` calls `findAddressCandidates` with `outSR=4326` and `maxLocations=1`. The address must be non-empty and at most 200 characters. An optional `magicKey` is sent when present; project creation does not pass one. The function returns the highest-scoring candidate's point, score, and extent, or `null` when the caller is signed out, the request fails, or no candidate is usable. The extent is not stored.
+
+The map toolbar search looks up addresses and Ohio parcels. `suggestParcels` in `app/src/app/lib/parcels` queries `LocalParcelID` and `StateParcelID` on the Ohio statewide parcel layer. That layer is the same FeatureServer the State of Ohio Parcel Viewer searches. The viewer matches only the typed `LocalParcelID` prefix, so hyphens must be typed as stored. Our search treats hyphens and dots as optional. A query with no hyphen or dot searches separator insertions on a separate page from the unpunctuated prefix, so a broad digit prefix cannot hide stored IDs that only match after punctuation is restored. Short IDs use separator insertions. Once the stripped ID is longer than 7 characters, search inserts separators into the first 7 characters and also uses a punctuation-insensitive `LIKE` pattern. If the typed text already has a hyphen or dot and that prefix finds nothing, search retries with the same punctuation-optional patterns. `locateParcel` loads one parcel extent by `OBJECTID` so the map can zoom. Picking a parcel does not turn parcel outlines on and does not highlight the parcel.
+
+`rankLocationSuggestions` merges the two sources. A parcel-like query lists parcels first. Any other query lists addresses first. The All tab returns at most 15 rows. The Address tab and the Parcel tab each return at most 15 of their own type. The search field placeholder is `Search address or parcel`.
+
+Picking an address saves the project address and camera through `locateProject`. Search does not rename the project. An untitled project stays Untitled until you rename it.

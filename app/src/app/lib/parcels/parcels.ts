@@ -5,7 +5,7 @@ import {
   type ParcelTile,
 } from "./parcel-tiles";
 
-const PARCEL_QUERY_URL =
+export const PARCEL_QUERY_URL =
   "https://services2.arcgis.com/MlJ0G8iWUyC7jAmu/ArcGIS/rest/services/OhioStatewidePacels_full_view/FeatureServer/0/query";
 const TILE_PAGE_SIZE = 4000;
 
