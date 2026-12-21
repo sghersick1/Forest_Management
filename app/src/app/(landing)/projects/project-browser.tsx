@@ -125,15 +125,14 @@ export function ProjectBrowser({
   return (
     <div className="@container flex min-h-0 w-full flex-1 flex-col overflow-y-auto px-10">
       <div className="flex w-full items-center gap-2 pt-4">
-        <h1 className="template-body-large-light text-text-primary">Projects</h1>
-        <label className="ml-auto flex h-6 w-[280px] max-w-full items-center rounded-[6px] bg-surface-translucent-placeholder text-text-primary focus-within:outline-1 focus-within:outline-border-selected">
+        <label className="ml-auto flex h-7 w-[280px] max-w-full min-w-0 items-center rounded-[6px] bg-surface-translucent-placeholder text-text-primary focus-within:outline-1 focus-within:outline-border-selected">
           <svg
-            width="12"
-            height="12"
+            width="14"
+            height="14"
             viewBox="0 0 17.6 17.6"
             fill="none"
             aria-hidden="true"
-            className="ml-2 shrink-0 text-text-tertiary"
+            className="ml-2.5 shrink-0 text-text-tertiary"
           >
             <path
               d="M15.0222 7.9111C15.0222 11.8385 11.8385 15.0222 7.9111 15.0222C3.98375 15.0222 0.8 11.8385 0.8 7.9111C0.8 3.98375 3.98375 0.8 7.9111 0.8C11.8385 0.8 15.0222 3.98375 15.0222 7.9111Z"
@@ -162,7 +161,7 @@ export function ProjectBrowser({
             }}
             placeholder="Search projects"
             aria-label="Search projects"
-            className="template-body-small min-w-0 flex-1 bg-transparent px-2 text-text-primary outline-none placeholder:text-text-tertiary"
+            className="template-body-small h-full min-w-0 flex-1 bg-transparent px-2 text-text-primary outline-none placeholder:text-text-tertiary"
           />
         </label>
         <NewProjectButton />
