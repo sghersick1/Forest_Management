@@ -11,11 +11,10 @@ import type { GeocodeMatch } from "@/app/lib/map/geocode-address";
 import {
   rankLocationSuggestions,
   type LocationSuggestion,
+  type ParcelSuggestion,
   type SearchTab,
 } from "@/app/lib/map/rank-location-suggestions";
-import { suggestAddresses } from "@/app/lib/map/suggest-address";
 import { locateParcel } from "@/app/lib/parcels/locate-parcel";
-import { suggestParcels } from "@/app/lib/parcels/suggest-parcels";
 import { locateProject } from "@/app/lib/projects/locate-project";
 import { useMap } from "../shared/map-context";
 
@@ -90,28 +89,57 @@ export function AddressLookup({ onClose }: { onClose: () => void }) {
       return;
     }
 
-    const timer = window.setTimeout(() => {
-      void Promise.all([
-        tab === "parcel"
-          ? Promise.resolve([])
-          : suggestAddresses(query).catch(() => []),
-        tab === "address"
-          ? Promise.resolve([])
-          : suggestParcels(query).catch(() => []),
-      ]).then(
-        ([addresses, parcels]) => {
-          if (request !== requestRef.current) return;
-          setSuggestions(rankLocationSuggestions(query, tab, addresses, parcels));
-          setHighlighted(0);
-        },
-        () => {
-          if (request !== requestRef.current) return;
-          setSuggestions([]);
-        },
-      );
-    }, 300);
+    setSuggestions([]);
+    setHighlighted(0);
 
-    return () => window.clearTimeout(timer);
+    const controller = new AbortController();
+    let addresses: string[] | null = tab === "parcel" ? [] : null;
+    let parcels: ParcelSuggestion[] | null = tab === "address" ? [] : null;
+
+    function paint() {
+      if (request !== requestRef.current) return;
+      const addressesArrived = tab !== "parcel" && addresses !== null;
+      const parcelsArrived = tab !== "address" && parcels !== null;
+      if (!addressesArrived && !parcelsArrived) return;
+      setSuggestions(
+        rankLocationSuggestions(query, tab, addresses ?? [], parcels ?? []),
+      );
+    }
+
+    async function loadAddresses() {
+      try {
+        addresses = await fetchSuggestions<string>(
+          "/api/suggest-addresses",
+          query,
+          controller.signal,
+        );
+      } catch (error) {
+        if (isAbortError(error)) return;
+        addresses = [];
+      }
+      paint();
+    }
+
+    async function loadParcels() {
+      try {
+        parcels = await fetchSuggestions<ParcelSuggestion>(
+          "/api/suggest-parcels",
+          query,
+          controller.signal,
+        );
+      } catch (error) {
+        if (isAbortError(error)) return;
+        parcels = [];
+      }
+      paint();
+    }
+
+    if (tab !== "parcel") void loadAddresses();
+    if (tab !== "address") void loadParcels();
+
+    return () => {
+      controller.abort();
+    };
   }, [address, tab]);
 
   function flyToMatch(instance: NonNullable<typeof map>, match: FlyMatch) {
@@ -337,5 +365,29 @@ export function AddressLookup({ onClose }: { onClose: () => void }) {
         />
       </div>
     </div>
+  );
+}
+
+async function fetchSuggestions<T>(
+  path: string,
+  query: string,
+  signal: AbortSignal,
+): Promise<T[]> {
+  const response = await fetch(`${path}?q=${encodeURIComponent(query)}`, {
+    signal,
+  });
+  if (!response.ok) {
+    return [];
+  }
+  const body: unknown = await response.json();
+  return Array.isArray(body) ? (body as T[]) : [];
+}
+
+function isAbortError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "name" in error &&
+    error.name === "AbortError"
   );
 }

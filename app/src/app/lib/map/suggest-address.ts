@@ -1,5 +1,3 @@
-"use server";
-
 import { createClient } from "@/app/lib/supabase/server";
 
 const SUGGEST_URL =

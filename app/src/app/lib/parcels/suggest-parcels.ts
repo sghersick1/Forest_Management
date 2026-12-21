@@ -1,5 +1,3 @@
-"use server";
-
 import type { ParcelSuggestion } from "@/app/lib/map/rank-location-suggestions";
 import { PARCEL_QUERY_URL } from "@/app/lib/parcels/parcels";
 import { createClient } from "@/app/lib/supabase/server";
